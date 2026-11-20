@@ -1,0 +1,23 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Tools
+.pytest_cache/
+.ruff_cache/
+
+# Local data, models and measurement output
+data/
+models/
+results/
+
+# Secrets never belong in the repo
+.env
+.env.*

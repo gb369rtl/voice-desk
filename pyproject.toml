@@ -1,0 +1,45 @@
+[project]
+name = "voice-desk"
+version = "0.1.0"
+description = "A voice support agent: speech in, tool calls, speech out, and it stops talking the moment the caller interrupts"
+readme = "README.md"
+authors = [
+    { name = "Geetam", email = "gb369rtl@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "anthropic>=2.11.0",
+    "fastapi>=0.165.0",
+    "google-genai>=3.6.1",
+    "numpy>=2.5.5",
+    "openai>=3.57.0",
+    "pydantic>=2.14.4",
+    "pyyaml>=6.0.3",
+    "uvicorn>=0.54.0",
+]
+
+[project.optional-dependencies]
+# The local speech engines: Silero VAD and Smart Turn (onnxruntime), faster-whisper, Piper, Kokoro.
+# They need model files too: `voice-desk models list`. Without them the stand-in engines are used.
+speech = [
+    "faster-whisper>=1.2.1",
+    "kokoro-onnx>=0.6.1",
+    "onnxruntime>=1.32.0",
+    "piper-tts>=1.8.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14.0"]
+build-backend = "uv_build"
+
+[project.scripts]
+voice-desk = "voice_desk.cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28.1",
+    "pytest>=9.2.0",
+]
