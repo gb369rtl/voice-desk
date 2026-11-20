@@ -62,6 +62,10 @@ def respond(request: Request) -> Turn:
     if re.search(r"\b(returns?|refunds?|damaged|broken|delivery times?|how long do deliver(?:y|ies) take|how long)\b", said) and not digits_in(said):
         return Turn(tool_calls=[("search_articles", {"query": said})])
     booking = re.search(r"booking (?:under|for) ([a-z]+ [a-z]+) on (\w+ \d+)", said)
+    if not booking and re.search(r"\b(yes|yeah|yep|correct|right|that's it)\b", said):  # confirming an earlier booking read-back
+        for m in reversed(msgs[:-1]):
+            if isinstance(m, UserMessage) and (booking := re.search(r"booking (?:under|for) ([a-z]+ [a-z]+) on (\w+ \d+)", m.text.lower())):
+                break
     if booking:
         return Turn(tool_calls=[("find_booking", {"name": booking.group(1), "date": booking.group(2)})])
     number = digits_in(said) or (_caller_number(msgs) if re.search(r"\b(yes|yeah|yep|correct|right|that's it)\b", said) else None)
