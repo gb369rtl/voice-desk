@@ -59,7 +59,7 @@ def respond(request: Request) -> Turn:
         return Turn(tool_calls=[("transfer", {"summary": f"Caller asked for a person. They said: {_last_caller(msgs)}"})])
     if re.search(r"\b(bye|goodbye|that's all|nothing else|no thanks|no thank you)\b", said):
         return Turn("Thanks for calling. Goodbye.")
-    if re.search(r"\b(returns?|refunds?|damaged|broken|deliver(?:y|ies)?|delivery times?|how long)\b", said) and not digits_in(said):
+    if re.search(r"\b(returns?|refunds?|damaged|broken|delivery times?|how long do deliver(?:y|ies) take|how long)\b", said) and not digits_in(said):
         return Turn(tool_calls=[("search_articles", {"query": said})])
     booking = re.search(r"booking (?:under|for) ([a-z]+ [a-z]+) on (\w+ \d+)", said)
     if booking:
