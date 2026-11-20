@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice Desk · call console</title>
+<link rel="icon" href="/favicon.ico" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chivo:ital,wght@0,400;0,600;0,700;1,400&family=Chivo+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="/static/onair.css">
+</head>
+<body>
+<header class="desk-head">
+  <div class="call-id"><span class="label">Call</span> <span id="call-id" class="mono">not connected</span></div>
+  <div class="line"><span class="label">Line</span> <span id="line-state">idle</span></div>
+  <div class="lamp" id="lamp" role="status" aria-live="polite" aria-label="on air">On air</div>
+  <div class="readout"><span class="label">End of speech to first audio</span>
+    <span class="big mono" id="ttfa">—</span><span class="sub mono" id="ttfa-p50"></span></div>
+  <div class="readout"><span class="label">Interruption to silence</span>
+    <span class="big mono" id="its">—</span><span class="sub mono" id="its-p50"></span></div>
+  <div class="actions">
+    <button id="start" type="button">Start a call</button>
+    <button id="hangup" type="button" disabled>Hang up</button>
+  </div>
+</header>
+
+<main class="desk">
+  <section class="strips" aria-label="pipeline stages">
+    <div class="strip" data-stage="vad">
+      <h2>Voice detection</h2>
+      <div class="well"><div class="meter" id="meter"><i></i></div><span class="mono well-text" id="vad-text">mic off</span></div>
+    </div>
+    <div class="strip" data-stage="stt">
+      <h2>Speech to text</h2>
+      <div class="well"><p id="stt-text" class="well-text"><span class="settled"></span><span class="unsettled"></span></p></div>
+    </div>
+    <div class="strip" data-stage="agent">
+      <h2>Agent</h2>
+      <div class="well"><p id="agent-text" class="well-text">waiting</p></div>
+    </div>
+    <div class="strip" data-stage="tts">
+      <h2>Text to speech</h2>
+      <div class="well"><p id="tts-text" class="well-text">—</p></div>
+    </div>
+    <div class="strip" data-stage="play">
+      <h2>Playback</h2>
+      <div class="well"><p id="play-text" class="well-text mono">—</p></div>
+    </div>
+    <form class="typed" id="typed" autocomplete="off">
+      <label for="typed-text">Say it by typing <small>(when the server has no speech recogniser)</small></label>
+      <div><input id="typed-text" type="text" placeholder="Where is my order? It's 4471." disabled><button type="submit" disabled id="typed-send">Send</button></div>
+    </form>
+    <p class="echo mono" id="echo-note"></p>
+  </section>
+
+  <section class="log" aria-label="broadcast log">
+    <div class="log-head"><span>Time</span><span>Who</span><span>What was said</span></div>
+    <ol id="log"></ol>
+  </section>
+</main>
+
+<section class="calls" aria-label="earlier calls">
+  <h2>Call log</h2>
+  <div class="calls-grid">
+    <ul id="call-list"></ul>
+    <div id="call-detail"><p class="hint">Pick a call to see its turns and the time each stage took.</p></div>
+  </div>
+</section>
+
+<template id="turn-bar">
+  <div class="bar" role="img">
+    <span class="seg vad"></span><span class="seg stt"></span><span class="seg agent"></span><span class="seg tts"></span>
+    <i class="budget" aria-hidden="true"></i>
+  </div>
+</template>
+<script src="/static/client.js"></script>
+</body>
+</html>
