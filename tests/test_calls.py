@@ -62,3 +62,11 @@ def test_the_model_wait_shows_up_in_time_to_first_audio(delay):
     fast = run(TestCall("fast", [Step("say", "How do returns work?")]))
     slow = run(TestCall("slow", [Step("say", "How do returns work?")]), model_delay=delay)
     assert slow["ttfa_ms"][0] - fast["ttfa_ms"][0] > delay * 1000 * 0.8
+
+
+def test_the_agent_does_not_pause_on_its_own_echo():
+    r = run(TestCall("echo", [Step("say", "Is order 4471 on its way?")], order="4471", echo_gain=0.08))
+    assert r["false_interruptions_resumed"] == 0 and r["completed"]
+    cut = run(TestCall("echo-cut", [Step("say", "Where is order 4472?"), Step("interrupt", "Can it come tomorrow instead?", after_ms=1000)],
+                       order="4472", echo_gain=0.08))
+    assert cut["interrupt_ms"] and cut["interrupt_ms"][0] < 400 and cut["missed_barge_ins"] == 0

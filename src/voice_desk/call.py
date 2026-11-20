@@ -32,7 +32,7 @@ from typing import Any
 import numpy as np
 
 from .agent import Agent
-from .audio import FRAME, FRAME_MS, SAMPLE_RATE, float_to_pcm16, pcm16_to_float
+from .audio import FRAME, FRAME_MS, SAMPLE_RATE, float_to_pcm16, pcm16_to_float, rms_dbfs
 from .engines.asr import Asr, Transcript
 from .engines.tts import Tts
 from .engines.turn import TurnCheck, TurnPolicy
@@ -54,6 +54,7 @@ class Settings:
     pre_roll_ms: float = 300  # audio kept from before speech was detected
     barge_in_ms: float = 200  # speech during playback needed to pause it
     gap_ms: float = 160  # a gap shorter than this, between words, does not reset the count
+    echo_margin_db: float = 15  # while the agent plays, the caller must be within this of its level to count
     confirm_ms: float = 700  # speech that confirms a barge-in even before any words are recognised
     resume_after_ms: float = 400  # silence after a pause with no words: a false interruption, so resume
     partial_every_ms: float = 300
@@ -83,6 +84,7 @@ class SentChunk:
     chars: tuple[int, int]  # the span of the turn's spoken text this chunk carries
     sent_at: float
     played: int = 0
+    level_db: float = -120.0  # the chunk's loudness, for telling the caller from the agent's own echo
 
 
 @dataclass
@@ -110,6 +112,13 @@ class Speech:
 
     def finished(self) -> bool:
         return self.done_synth and all(c.played >= c.samples for c in self.chunks)
+
+    def playing_level_db(self) -> float | None:
+        """The loudness of the chunk the phone is playing now, from its acknowledgements."""
+        for c in self.chunks:
+            if c.played < c.samples:
+                return c.level_db if c.played > 0 or c is self.chunks[0] else None
+        return None
 
 
 class CallSession:
@@ -244,6 +253,13 @@ class CallSession:
         self.history_audio.append(frame)
         del self.history_audio[: -int(SAMPLE_RATE * 2 / FRAME)]
         speech = self.engines.vad.prob(frame) >= self.threshold
+        if speech and self.state == "agent" and not self.paused and self.speech is not None:
+            # Double-talk check (the Geigel detector's idea): while the agent's audio plays, a frame is the caller only
+            # if it is within echo_margin_db of what is being played. Echo left after the browser's echo cancellation
+            # is far quieter than that; a person talking over the agent is not.
+            playing = self.speech.playing_level_db()
+            if playing is not None and rms_dbfs(frame) < playing - self.s.echo_margin_db:
+                speech = False
         if self.state in ("idle", "caller"):
             await self._listen(frame, speech)
         elif self.state == "agent":
@@ -437,7 +453,7 @@ class CallSession:
             lo = chars[0] + int((chars[1] - chars[0]) * done / total)
             done += len(c.audio)
             hi = chars[0] + int((chars[1] - chars[0]) * done / total)
-            sent = SentChunk(self.chunk_ids, len(c.audio), c.rate, (lo, hi), time.perf_counter())
+            sent = SentChunk(self.chunk_ids, len(c.audio), c.rate, (lo, hi), time.perf_counter(), level_db=rms_dbfs(c.audio))
             speech.chunks.append(sent)
             if len(speech.chunks) == 1:
                 if speech_end is not None:
