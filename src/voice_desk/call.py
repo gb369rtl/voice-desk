@@ -53,6 +53,7 @@ class Settings:
     start_ms: float = 96  # speech needed to open a caller turn
     pre_roll_ms: float = 300  # audio kept from before speech was detected
     barge_in_ms: float = 200  # speech during playback needed to pause it
+    gap_ms: float = 160  # a gap shorter than this, between words, does not reset the count
     confirm_ms: float = 700  # speech that confirms a barge-in even before any words are recognised
     resume_after_ms: float = 400  # silence after a pause with no words: a false interruption, so resume
     partial_every_ms: float = 300
@@ -497,9 +498,9 @@ class CallSession:
         elif self.barge_onset is not None:
             self.barge_audio.append(frame)
             self.barge_silence_ms += FRAME_MS
-            if not self.paused:
+            if not self.paused and self.barge_silence_ms >= self.s.gap_ms:
                 self.barge_ms = 0.0
-                self.barge_onset = None  # too short to count: a click or a cough
+                self.barge_onset = None  # it stopped before it counted: a click or a cough
         if not self.paused and self.barge_ms >= self.s.barge_in_ms:
             self.paused = True
             await self.emit("pause")

@@ -42,6 +42,15 @@ from .store import Store
 CALLER_PITCH = 120.0
 
 
+def _speech_rms() -> float:
+    sample = voice_like("where is my order please it is four four seven one", SAMPLE_RATE, CALLER_PITCH)
+    active = sample[np.abs(sample) > 1e-4]  # the RMS of speech while it is sounding, as SNR is usually defined
+    return float(np.sqrt(np.mean(active ** 2)))
+
+
+SPEECH_RMS = _speech_rms()
+
+
 @dataclass
 class Step:
     kind: str  # say | interrupt | backchannel | cough
@@ -191,7 +200,7 @@ class Caller:
             mic[: len(echo)] += echo * self.call.echo_gain
         self.echo_buffer = self.echo_buffer[FRAME:] if len(self.echo_buffer) > FRAME else np.zeros(0, dtype=np.float32)
         if self.call.noise_snr_db is not None:
-            level = 0.3 / np.sqrt(2.3) * 10 ** (-self.call.noise_snr_db / 20)
+            level = SPEECH_RMS * 10 ** (-self.call.noise_snr_db / 20)  # SNR against the caller's speech level, as RMS
             mic += self.rng.normal(0, level, FRAME).astype(np.float32)
         await self.session.on_audio(float_to_pcm16(mic))
         self.pos += FRAME
@@ -228,33 +237,24 @@ class Caller:
                 return
 
     async def wait_for_audio(self, heard_ms: float, timeout_s: float = 20.0) -> bool:
-        """Keep the line open until the agent's audio has been playing for heard_ms."""
+        """Keep the line open until the agent's current answer has been playing for heard_ms."""
         deadline = time.perf_counter() + timeout_s
-        start = None
         while time.perf_counter() < deadline and not self.phone.ended:
             await self.frame()
-            if self.phone.playing and start is None:
-                start = time.perf_counter()
-            if start is not None and (time.perf_counter() - start) * 1000 >= heard_ms and self.phone.playing:
+            if self.phone.playing and self.phone.heard_started and (time.perf_counter() - self.phone.heard_started[-1]) * 1000 >= heard_ms:
                 return True
         return False
 
-    async def answer_readback(self) -> None:
-        recent = self.phone.spoken_text[self.heard_upto:]  # what the agent said since the caller last spoke
-        self.heard_upto = len(self.phone.spoken_text)
-        line = next((x for x in reversed(recent) if "just to check" in x.lower()), "")
-        if not line or not self.call.order:
-            return
-        heard = digits_in(line)
-        await self.idle(300)
-        if heard == self.call.order:
-            reply = "Yes, that's right."
-        else:
-            reply = f"No, it's {spell(self.call.order)}."
-        self.results["steps"].append({"readback": line, "reply": reply})
-        end = await self.speak(reply)
-        await self._first_audio(end)
-        await self.answer_readback()
+    async def wait_for_turn_text(self, timeout_s: float = 30.0) -> None:
+        """Keep the line open until the agent has finished writing this answer (it may still be playing)."""
+        deadline = time.perf_counter() + timeout_s
+        while time.perf_counter() < deadline and not self.phone.ended:
+            task, speech = self.session.agent_task, self.session.speech
+            written = task is None or task.done()
+            spoken = speech is None or speech.done_synth  # every sentence has been synthesised and announced
+            if self.session.state != "agent" or (written and spoken):
+                return
+            await self.frame()
 
     async def _first_audio(self, speech_end: float) -> None:
         """Wait for the agent's answer to start playing; record the time from the end of speech."""
@@ -264,23 +264,45 @@ class Caller:
             await self.frame()
             if len(self.phone.heard_started) > n:
                 self.results["ttfa_ms"].append(round((self.phone.heard_started[n] - speech_end) * 1000, 1))
+                return
+
+    async def respond_to_answer(self, overlap_next: bool) -> None:
+        """After the caller has spoken: answer read-backs truthfully, then either let the answer play out,
+        or return while it is still playing, if the next step talks over it."""
+        while not self.phone.ended:
+            await self.wait_for_turn_text()
+            recent = self.phone.spoken_text[self.heard_upto:]
+            line = next((x for x in reversed(recent) if "just to check" in x.lower()), "")
+            if not line or not self.call.order:
                 break
-        await self.wait_for_agent()
+            self.heard_upto = len(self.phone.spoken_text)
+            await self.wait_for_agent()  # a read-back is a question: hear it out, then answer
+            await self.idle(300)
+            reply = "Yes, that's right." if digits_in(line) == self.call.order else f"No, it's {spell(self.call.order)}."
+            self.results["steps"].append({"readback": line, "reply": reply})
+            end = await self.speak(reply)
+            await self._first_audio(end)
+        self.heard_upto = len(self.phone.spoken_text)
+        if not overlap_next:
+            await self.wait_for_agent()
 
     async def run(self) -> dict[str, Any]:
         self.next_due = time.perf_counter()
         await self.wait_for_agent()  # the greeting
-        for step in self.call.steps:
+        steps = self.call.steps
+        for i, step in enumerate(steps):
             if self.phone.ended:
                 break
+            overlap_next = i + 1 < len(steps) and steps[i + 1].kind in ("interrupt", "backchannel", "cough")
             if step.kind == "say":
                 await self.idle(400)
                 end = await self.speak(step.text, step.pause_after_word, step.pause_ms)
                 await self._first_audio(end)
-                await self.answer_readback()
+                await self.respond_to_answer(overlap_next)
             elif step.kind == "interrupt":
                 if not await self.wait_for_audio(step.after_ms):
                     self.results["steps"].append({"interrupt": "the agent was not speaking"})
+                    self.results["missed_barge_ins"] += 1
                     continue
                 onset = time.perf_counter()
                 n_silenced = len(self.phone.silenced_at)
@@ -291,7 +313,7 @@ class Caller:
                 else:
                     self.results["missed_barge_ins"] += 1
                 await self._first_audio(end)
-                await self.answer_readback()
+                await self.respond_to_answer(overlap_next)
             elif step.kind in ("backchannel", "cough"):
                 if not await self.wait_for_audio(step.after_ms):
                     continue
@@ -308,7 +330,8 @@ class Caller:
                     self.results["false_stops"] += 1
                 if len(self.phone.silenced_at) > pauses_before:
                     self.results["false_pauses"] += 1
-                await self.wait_for_agent()
+                if not overlap_next:
+                    await self.wait_for_agent()
         if not self.phone.ended:
             await self.session.on_control({"type": "hangup"})
         return self.results

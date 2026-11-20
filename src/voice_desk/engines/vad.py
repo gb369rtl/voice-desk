@@ -53,20 +53,28 @@ class SileroVad:
 
 
 class EnergyVad:
-    """Loudness over an adaptive noise floor, mapped to a 0-1 score."""
+    """Loudness over a tracked noise floor, mapped to a 0-1 score.
+
+    The floor is a low percentile of the last few seconds of frame levels (minimum
+    statistics), so it learns steady background noise even when the noise is there from
+    the first frame, and speech, which comes and goes, does not drag it up."""
 
     name = "energy"
 
-    def __init__(self, margin_db: float = 18.0, floor_db: float = -60.0, adapt: float = 0.02):
-        self.margin_db, self.initial_floor, self.adapt = margin_db, floor_db, adapt
+    def __init__(self, margin_db: float = 10.0, floor_db: float = -60.0, window_s: float = 5.0, percentile: float = 5.0):
+        from collections import deque
+
+        self.margin_db, self.initial_floor, self.percentile = margin_db, floor_db, percentile
+        self.levels: deque[float] = deque(maxlen=int(window_s * 1000 / 32))
         self.reset()
 
     def reset(self) -> None:
+        self.levels.clear()
         self.floor = self.initial_floor
 
     def prob(self, frame: np.ndarray) -> float:
         db = rms_dbfs(frame)
-        score = 1.0 / (1.0 + np.exp(-(db - self.floor - self.margin_db) / 2.0))
-        if score < 0.5:  # learn the floor only from frames that are not speech
-            self.floor += self.adapt * (db - self.floor)
-        return float(score)
+        self.levels.append(db)
+        if len(self.levels) >= 8:
+            self.floor = float(np.percentile(np.fromiter(self.levels, float), self.percentile))
+        return float(1.0 / (1.0 + np.exp(-(db - self.floor - self.margin_db) / 2.0)))
