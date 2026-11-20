@@ -1,0 +1,110 @@
+# The scripted test calls. Every run hears the same thing.
+# kind: say (wait for the agent, then speak), interrupt (speak over the agent after it has played after_ms),
+#       backchannel ("uh-huh" over the agent: must not stop it), cough (a 150 ms burst over the agent: must not stop it).
+# order: the number the caller means; read-backs are answered against it.
+# noise_snr_db: background noise; echo_gain: agent voice left in the mic after echo cancellation;
+# mishear_rate: share of utterances with a number in which one digit is misheard.
+calls:
+  - name: order-status
+    order: "4471"
+    steps:
+      - {kind: say, text: "Hi, where is my order? It's 4471."}
+  - name: order-asked-for-number
+    order: "4472"
+    steps:
+      - {kind: say, text: "I'm calling about a delivery."}
+      - {kind: say, text: "The number is 4472."}
+  - name: mid-sentence-pause
+    order: "5180"
+    steps:
+      - {kind: say, text: "My order number is um 5180 and it's late", pause_after_word: 4, pause_ms: 900}
+  - name: misheard-number
+    order: "6203"
+    mishear_rate: 1.0
+    seed: 3
+    steps:
+      - {kind: say, text: "Where's order 6203 please?"}
+  - name: misheard-sometimes
+    order: "4471"
+    mishear_rate: 0.5
+    seed: 11
+    steps:
+      - {kind: say, text: "Can you check order 4471 for me?"}
+  - name: noisy-line
+    order: "4472"
+    noise_snr_db: 15
+    steps:
+      - {kind: say, text: "Hello, what's happening with order 4472?"}
+  - name: echo-on-the-line
+    order: "4471"
+    echo_gain: 0.08
+    steps:
+      - {kind: say, text: "Is order 4471 on its way?"}
+  - name: returns-question
+    steps:
+      - {kind: say, text: "How do returns and refunds work?"}
+  - name: booking
+    steps:
+      - {kind: say, text: "I have a booking under Priya Shah on March 12, what time is it?"}
+  - name: wants-a-person
+    expect: transferred
+    steps:
+      - {kind: say, text: "I'd like to speak to a person please."}
+  - name: interrupt-wrong-number
+    order: "4472"
+    steps:
+      - {kind: say, text: "Where is order 4471?"}
+      - {kind: interrupt, after_ms: 900, text: "Sorry, I meant order 4472."}
+  - name: interrupt-early
+    order: "5180"
+    steps:
+      - {kind: say, text: "What's the status of order 5180?"}
+      - {kind: interrupt, after_ms: 300, text: "Actually, is it still coming this week?"}
+  - name: interrupt-late
+    order: "6203"
+    steps:
+      - {kind: say, text: "Check order 6203 for me."}
+      - {kind: interrupt, after_ms: 2500, text: "Okay, and how do returns work?"}
+  - name: interrupt-in-noise
+    order: "4471"
+    noise_snr_db: 15
+    steps:
+      - {kind: say, text: "Order 4471, where is it?"}
+      - {kind: interrupt, after_ms: 1200, text: "Hang on, can I get a refund instead?"}
+  - name: interrupt-with-echo
+    order: "4472"
+    echo_gain: 0.08
+    steps:
+      - {kind: say, text: "Where is order 4472?"}
+      - {kind: interrupt, after_ms: 1000, text: "Can it come tomorrow instead?"}
+  - name: backchannel-then-interrupt
+    order: "5180"
+    steps:
+      - {kind: say, text: "Order 5180 please."}
+      - {kind: backchannel, after_ms: 600, text: "uh-huh"}
+      - {kind: say, text: "Thanks, and how long do deliveries take?"}
+      - {kind: interrupt, after_ms: 800, text: "Never mind, that's all, thank you."}
+  - name: cough-during-answer
+    order: "6203"
+    steps:
+      - {kind: say, text: "What about order 6203?"}
+      - {kind: cough, after_ms: 700}
+  - name: slow-lookup-interrupted
+    order: "4471"
+    tool_latency_s: 1.5
+    steps:
+      - {kind: say, text: "Where is my order 4471?"}
+      - {kind: interrupt, after_ms: 600, text: "Wait, I want to ask about returns."}
+  - name: tool-fails
+    order: "4472"
+    failing: [lookup_order]
+    expect: transferred
+    steps:
+      - {kind: say, text: "Where's my order 4472?"}
+      - {kind: say, text: "Yes please, put me through to someone."}
+  - name: two-questions-and-interrupt
+    order: "6203"
+    noise_snr_db: 20
+    steps:
+      - {kind: say, text: "Hi, I have a question about order 6203."}
+      - {kind: interrupt, after_ms: 1500, text: "And is there a way to change the delivery day?"}
