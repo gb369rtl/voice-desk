@@ -41,9 +41,12 @@ calls:
     steps:
       - {kind: say, text: "Is order 4471 on its way?"}
   - name: returns-question
+    expect_said: "30 days"
     steps:
       - {kind: say, text: "How do returns and refunds work?"}
   - name: booking
+    means: "Priya Shah on March 12"
+    expect_said: "10:30 am"
     steps:
       - {kind: say, text: "I have a booking under Priya Shah on March 12, what time is it?"}
   - name: wants-a-person

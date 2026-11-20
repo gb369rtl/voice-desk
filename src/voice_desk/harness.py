@@ -74,6 +74,8 @@ class TestCall:
     failing: list[str] = field(default_factory=list)
     expect: str = "answered"  # answered | transferred
     seed: int = 0
+    means: str | None = None  # for a name or date read back: what the caller actually said (confirmed if the read-back has it)
+    expect_said: str | None = None  # completed only if the agent says this
 
 
 def load_calls(path: str | Path) -> list[TestCall]:
@@ -273,12 +275,15 @@ class Caller:
             await self.wait_for_turn_text()
             recent = self.phone.spoken_text[self.heard_upto:]
             line = next((x for x in reversed(recent) if "just to check" in x.lower()), "")
-            if not line or not self.call.order:
+            if not line or not (self.call.order or self.call.means):
                 break
             self.heard_upto = len(self.phone.spoken_text)
             await self.wait_for_agent()  # a read-back is a question: hear it out, then answer
             await self.idle(300)
-            reply = "Yes, that's right." if digits_in(line) == self.call.order else f"No, it's {spell(self.call.order)}."
+            if self.call.order and digits_in(line):
+                reply = "Yes, that's right." if digits_in(line) == self.call.order else f"No, it's {spell(self.call.order)}."
+            else:
+                reply = "Yes, that's right." if (self.call.means or "").lower() in line.lower() else f"No, it's {self.call.means}."
             self.results["steps"].append({"readback": line, "reply": reply})
             end = await self.speak(reply)
             await self._first_audio(end)
@@ -357,7 +362,8 @@ async def run_call(call: TestCall, agent_factory, engines_factory, settings: Set
     if call.expect == "transferred":
         completed = session.ended == "transferred" or (phone.ended == "transferred")
     else:
-        completed = phone.ended != "transferred" and (call.order is None or (call.order in looked_up and spell(call.order) in spoken))
+        completed = (phone.ended != "transferred" and (call.order is None or (call.order in looked_up and spell(call.order) in spoken))
+                     and (call.expect_said is None or call.expect_said.lower() in spoken))
     return {
         "call": call.name, "engines": engines.describe(), **results,
         "false_cutoffs": session.metrics["false_cutoffs"], "false_interruptions_resumed": session.metrics["false_interruptions"],

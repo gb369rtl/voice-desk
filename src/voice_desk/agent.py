@@ -72,7 +72,7 @@ class ReadBack:
             return digits, f"Just to check, that's order {spell(digits)}. Is that right?" if digits else "What's the order number?"
         if tool == "find_booking":
             value = f"{str(args.get('name', '')).strip().lower()}|{str(args.get('date', '')).strip().lower()}"
-            return value, f"Just to check, a booking under {str(args.get('name', '')).strip()} on {str(args.get('date', '')).strip()}. Is that right?"
+            return value, f"Just to check, a booking under {str(args.get('name', '')).strip().title()} on {str(args.get('date', '')).strip().title()}. Is that right?"
         return None
 
 
