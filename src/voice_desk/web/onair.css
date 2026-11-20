@@ -1,0 +1,94 @@
+/* On Air: a broadcast desk in brushed aluminium. Dark only inside small recessed meter wells.
+   Each stage has one ink, reused in its strip, the log and the timing bar. The red is the lamp, and only the lamp. */
+:root {
+  --alu: #E2E4E1; --strip: #D3D6D2; --well: #202326;
+  --ink: #16181A; --ink-2: #464B50;
+  --well-text: #E8EAE7; --well-dim: #A9AFB4;
+  --meter-ok: #6FCF7F; --meter-hot: #F2B134; --meter-clip: #FF6B5E;
+  --onair: #C8231B;
+  --s-vad: #1D5A86; --s-stt: #0D6656; --s-agent: #7A4600; --s-tts: #8A2A55;
+  --focus: #16181A;
+  --sans: "Chivo", "Segoe UI", system-ui, sans-serif;
+  --mono: "Chivo Mono", ui-monospace, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--alu); color: var(--ink); font: 16px/24px var(--sans); }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+button { font: 600 14px var(--sans); color: var(--ink); background: var(--strip); border: 1px solid var(--ink-2); border-radius: 2px; padding: 6px 14px; cursor: pointer; }
+button:disabled { color: var(--ink-2); cursor: default; opacity: .6; }
+.label { color: var(--ink-2); font-size: 13px; }
+
+/* the desk header */
+.desk-head { display: grid; grid-template-columns: auto auto auto 1fr 1fr auto; gap: 1px; background: var(--ink-2); border-bottom: 1px solid var(--ink-2); }
+.desk-head > * { background: var(--alu); padding: 10px 16px; display: flex; flex-direction: column; justify-content: center; }
+.lamp { margin: 8px; padding: 6px 16px; background: var(--strip); color: var(--ink-2); border: 1px solid var(--ink-2); border-radius: 2px; font-weight: 700; text-align: center; }
+.lamp.on { background: var(--onair); color: #fff; border-color: var(--onair); }
+.readout .big { font-size: 28px; line-height: 34px; }
+.readout .sub { color: var(--ink-2); font-size: 13px; }
+.actions { flex-direction: row !important; align-items: center; gap: 8px; }
+
+/* channel strips (5 columns) and the log (7 columns) */
+.desk { display: grid; grid-template-columns: 5fr 7fr; gap: 1px; background: var(--ink-2); min-height: 62vh; }
+.strips { background: var(--alu); padding: 12px; display: grid; gap: 1px; align-content: start; }
+.strip { background: var(--strip); padding: 8px 10px 10px; border-left: 6px solid var(--stage); border-radius: 2px; }
+.strip[data-stage="vad"] { --stage: var(--s-vad); } .strip[data-stage="stt"] { --stage: var(--s-stt); }
+.strip[data-stage="agent"] { --stage: var(--s-agent); } .strip[data-stage="tts"] { --stage: var(--s-tts); }
+.strip[data-stage="play"] { --stage: var(--ink); }
+.strip h2 { margin: 0 0 6px; font-size: 14px; font-weight: 600; color: var(--stage); }
+.well { background: var(--well); border-radius: 2px; padding: 8px 10px; min-height: 40px; display: flex; align-items: center; gap: 10px; }
+.well-text { margin: 0; color: var(--well-text); font-size: 15px; line-height: 22px; overflow-wrap: anywhere; }
+.well .mono { color: var(--well-dim); font-size: 13px; }
+.unsettled { font-style: italic; color: var(--well-dim); }
+.meter { position: relative; width: 140px; height: 10px; background: #2c3034; border-radius: 1px; flex: none; }
+.meter i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--meter-ok); }
+.meter i.hot { background: var(--meter-hot); } .meter i.clip { background: var(--meter-clip); }
+.typed { background: var(--strip); padding: 8px 10px; border-radius: 2px; }
+.typed label { display: block; font-size: 14px; font-weight: 600; } .typed small { font-weight: 400; color: var(--ink-2); }
+.typed div { display: flex; gap: 6px; margin-top: 6px; }
+.typed input { flex: 1; font: 15px var(--sans); padding: 5px 8px; border: 1px solid var(--ink-2); border-radius: 2px; background: #F4F5F3; color: var(--ink); }
+.echo { color: var(--ink-2); font-size: 12px; margin: 4px 2px; }
+
+/* the broadcast log: a log, not chat bubbles */
+.log { background: var(--alu); padding: 12px 16px; overflow: auto; max-height: 75vh; }
+.log-head { display: grid; grid-template-columns: 80px 70px 1fr; color: var(--ink-2); font-size: 13px; border-bottom: 1px solid var(--ink-2); padding-bottom: 4px; }
+.log ol { list-style: none; margin: 0; padding: 0; }
+.row { display: grid; grid-template-columns: 80px 70px 1fr; padding: 8px 0; border-bottom: 1px solid var(--strip); }
+.row .t { font-family: var(--mono); font-size: 13px; color: var(--ink-2); }
+.row .who { font-weight: 600; font-size: 14px; }
+.row.caller .who { color: var(--s-stt); } .row.agent .who { color: var(--s-agent); }
+.row .partial { font-style: italic; color: var(--ink-2); }
+.row .unheard { color: var(--ink-2); text-decoration: line-through; transition: color 150ms; }
+.row .tag { display: inline-block; font-size: 12px; line-height: 18px; padding: 0 6px; margin-left: 6px; border: 1px solid var(--ink-2); border-radius: 2px; color: var(--ink-2); text-decoration: none; }
+.row .tool { display: block; margin: 4px 0 0 16px; font: 13px/20px var(--mono); color: var(--s-agent); }
+.row .readback { display: block; margin: 4px 0 0 16px; font-size: 13px; color: var(--s-stt); }
+.row .cut { display: block; margin-top: 4px; font: 13px var(--mono); color: var(--ink); border-left: 3px solid var(--ink); padding-left: 6px; }
+
+/* the per-turn timing bar: 0 to 1,500 ms, the stage inks, the budget tick */
+.bar { position: relative; display: flex; height: 12px; margin: 6px 0 2px; background: var(--strip); border-radius: 1px; max-width: 520px; }
+.bar .seg { height: 100%; }
+.bar .vad { background: var(--s-vad); } .bar .stt { background: var(--s-stt); } .bar .agent { background: var(--s-agent); } .bar .tts { background: var(--s-tts); }
+.bar .budget { position: absolute; right: 0; top: -3px; bottom: -3px; width: 2px; background: var(--ink); }
+.bar-legend { font: 12px var(--mono); color: var(--ink-2); }
+.bar-legend b { font-weight: 600; color: var(--ink); }
+.bar-legend .over { color: var(--ink); text-decoration: underline; }
+
+/* earlier calls */
+.calls { padding: 12px 16px 24px; border-top: 1px solid var(--ink-2); }
+.calls h2 { font-size: 16px; margin: 0 0 8px; }
+.calls-grid { display: grid; grid-template-columns: 280px 1fr; gap: 16px; }
+#call-list { list-style: none; margin: 0; padding: 0; max-height: 50vh; overflow: auto; }
+#call-list button { width: 100%; text-align: left; margin-bottom: 1px; font-weight: 400; display: flex; justify-content: space-between; gap: 8px; }
+#call-list button[aria-current="true"] { background: var(--alu); border-color: var(--ink); font-weight: 600; }
+#call-detail table { border-collapse: collapse; font-size: 14px; width: 100%; }
+#call-detail th { text-align: right; color: var(--ink-2); font-weight: 400; font-size: 12px; padding: 2px 8px; border-bottom: 1px solid var(--ink-2); }
+#call-detail th:first-child, #call-detail td:first-child, #call-detail td.text { text-align: left; }
+#call-detail td { text-align: right; padding: 3px 8px; border-bottom: 1px solid var(--strip); font-family: var(--mono); font-size: 13px; }
+#call-detail td.text { font-family: var(--sans); font-size: 14px; max-width: 40ch; }
+.hint { color: var(--ink-2); }
+
+@media (max-width: 900px) {
+  .desk-head { grid-template-columns: 1fr 1fr; }
+  .desk, .calls-grid { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .row .unheard { transition: none; } }
