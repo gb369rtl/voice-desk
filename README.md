@@ -65,7 +65,7 @@ The `local` engines are:
 7. **The agent.** It streams its answer. Each finished sentence goes straight to speech, and the audio is sent in numbered chunks. The moment a lookup starts, a bridge line ("Let me check that order.") is spoken while the tool runs.
 8. **Read-back.** If the model asks to look up an order number, or a booking by name and date, that the caller has not confirmed, the tool does not run. The agent reads the value back digit by digit and waits. A "no, it's ..." starts the read-back again with the new number.
 9. **Playback.** The browser reports which chunk is playing and how many samples have played.
-10. **Barge-in.** While the agent speaks, 200 ms of caller speech sends `pause`. The interruption is then judged:
+10. **Barge-in.** While the agent speaks, a frame counts as the caller only if it is within 15 dB of the level of the audio being played (a double-talk check, the idea behind the Geigel detector). Echo left after echo cancellation is far quieter than that; a person talking over the agent is not. Gaps of up to 160 ms between words do not reset the count. 200 ms of caller speech sends `pause`. The interruption is then judged:
     - Real words, or 700 ms of talking, confirm it. The server sends `stop`, cancels the model's stream, trims the history to the words that were played, and the caller's interrupting speech becomes the start of their next turn.
     - A cough or an "uh-huh" sends `resume`, and the answer carries on from where it paused.
 11. **Memory.** The history keeps only what was heard. A sentence cut off mid-way is kept up to the last whole word heard, marked `[the caller interrupted here]`.
@@ -100,7 +100,7 @@ A simulated caller speaks each call into a real call session, frame by frame in 
 ## Tests
 
 ```sh
-uv run pytest     # 22 tests, about 4 minutes: six of them are whole calls in real time
+uv run pytest     # 23 tests, about 4 minutes: seven of them are whole calls in real time
 ```
 
 ## Layout
@@ -130,4 +130,5 @@ src/voice_desk/
 9. **Time to first audio is measured at the caller**, from the acoustic end of speech to audio playing. The design counted to the first audio sent. Both are recorded.
 10. **No default real model.** The voice loop's first-words time decides the call's feel, so the model is a measured choice (`--llm`). Haiku 5.5 is suggested over Opus 5.5 for the reason above.
 11. **Dropped the hosted-platform comparison sentence.** The design's "medians between 1.7 and 3.2 seconds" could not be traced to a published benchmark.
-12. **The transport is a WebSocket, as designed.** WebRTC is the usual production choice for browser audio. On one machine a WebSocket is enough, and it keeps every byte visible.
+12. **A double-talk check was added.** The design relied on the browser's echo cancellation alone. The test calls showed that with the echo left after weak cancellation, the agent paused on its own voice about 50 times a call. Every pause was resumed, but playback stuttered. The server knows what it is playing, so it compares levels before counting a frame as the caller.
+13. **The transport is a WebSocket, as designed.** WebRTC is the usual production choice for browser audio. On one machine a WebSocket is enough, and it keeps every byte visible.
