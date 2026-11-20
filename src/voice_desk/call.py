@@ -1,0 +1,631 @@
+"""One call: audio in, turns detected, the agent answering in speech, and barge-in.
+
+The session runs on the event loop. Heavy work (speech recognition, the model, speech
+synthesis) runs in worker threads, so a frame of caller audio is never kept waiting.
+
+Barge-in, in two steps (pause first, discard later):
+1. While the agent's audio is playing, `barge_in_ms` of caller speech pauses playback at
+   once ("pause"). This is the interruption-to-silence time.
+2. If what the caller says turns out to be words (and not only "uh-huh"), or they keep
+   talking for `confirm_ms`, the interruption is confirmed: the rest of the answer is
+   dropped ("stop"), the model's stream is cancelled, the history keeps only what was
+   heard, and the caller's speech becomes the start of their next turn. If it was a
+   cough or a backchannel, playback resumes where it paused ("resume").
+
+Messages to the client: JSON for control, and binary audio frames of
+[uint32 chunk id][uint32 sample rate][PCM16 mono]. The client acknowledges playback with
+{"type": "playing", "chunk": n} and {"type": "played", "chunk": n, "samples": k}.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import re
+import struct
+import threading
+import time
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
+from typing import Any
+
+import numpy as np
+
+from .agent import Agent
+from .audio import FRAME, FRAME_MS, SAMPLE_RATE, float_to_pcm16, pcm16_to_float
+from .engines.asr import Asr, Transcript
+from .engines.tts import Tts
+from .engines.turn import TurnCheck, TurnPolicy
+from .engines.vad import Vad
+from .sentences import SentenceSplitter
+from .store import Store
+
+BACKCHANNEL = re.compile(r"^(?:\s*(?:uh[- ]?huh|mm[- ]?hmm|mhm|mm|okay|ok|yeah|yep|yes|right|sure|got it|i see|ah|oh)[.,!?]?)+\s*$", re.IGNORECASE)
+GREETING = "Hi, you're through to the support desk. How can I help?"
+REPEAT = "Sorry, I didn't catch that. Could you say it again?"
+STILL_THERE = "Are you still there?"
+GOODBYE = "I'll end the call now. Goodbye."
+
+
+@dataclass
+class Settings:
+    vad_threshold: float = 0.5
+    start_ms: float = 96  # speech needed to open a caller turn
+    pre_roll_ms: float = 300  # audio kept from before speech was detected
+    barge_in_ms: float = 200  # speech during playback needed to pause it
+    confirm_ms: float = 700  # speech that confirms a barge-in even before any words are recognised
+    resume_after_ms: float = 400  # silence after a pause with no words: a false interruption, so resume
+    partial_every_ms: float = 300
+    min_confidence: float = 0.4
+    silence_prompt_s: float = 8.0
+    end_after_prompt_s: float = 8.0
+    false_starts_to_raise: int = 3  # this many sounds with no words raise the detection threshold for the call
+    raised_threshold: float = 0.75
+
+
+@dataclass
+class Engines:
+    vad: Vad
+    asr: Asr
+    tts: Tts
+    turn: TurnPolicy
+
+    def describe(self) -> dict[str, str]:
+        return {"vad": self.vad.name, "asr": self.asr.name, "tts": self.tts.name, "turn": self.turn.name}
+
+
+@dataclass
+class SentChunk:
+    id: int
+    samples: int
+    rate: int
+    chars: tuple[int, int]  # the span of the turn's spoken text this chunk carries
+    sent_at: float
+    played: int = 0
+
+
+@dataclass
+class Speech:
+    """One stretch of agent speech (a turn's answer, or a fixed line)."""
+
+    turn: int
+    interruptible: bool = True
+    chunks: list[SentChunk] = field(default_factory=list)
+    text: str = ""
+    done_synth: bool = False
+    first_audio_at: float | None = None
+
+    def heard_chars(self) -> int:
+        heard = 0
+        for c in self.chunks:
+            if c.played >= c.samples:
+                heard = c.chars[1]
+            elif c.played > 0:
+                heard = c.chars[0] + int((c.chars[1] - c.chars[0]) * c.played / max(c.samples, 1))
+                break
+            else:
+                break
+        return heard
+
+    def finished(self) -> bool:
+        return self.done_synth and all(c.played >= c.samples for c in self.chunks)
+
+
+class CallSession:
+    def __init__(self, call_id: str, engines: Engines, agent: Agent, send: Callable[[Any], Awaitable[None]], store: Store | None = None,
+                 settings: Settings | None = None):
+        self.id, self.engines, self.agent, self.send = call_id, engines, agent, send
+        self.store = store or Store()
+        self.s = settings or Settings()
+        self.threshold = self.s.vad_threshold
+        self.t0 = time.perf_counter()
+        self.mic_pos = 0  # samples received
+        self.history_audio: list[np.ndarray] = []  # the last few seconds, for pre-roll
+        self.state = "idle"  # idle | caller | agent | ended
+        self.turn = 0
+        self.speech_ms = 0.0
+        self.silence_ms = 0.0
+        self.utterance: list[np.ndarray] = []
+        self.utt_start = 0
+        self.speech_end_at: float | None = None
+        self.speech_end_sample = 0
+        self.partial = Transcript("", 0.0)
+        self.partials: list[str] = []
+        self.last_partial_at = 0.0
+        self.asr_busy = False
+        self.speech: Speech | None = None
+        self.chunk_ids = 0
+        self.cancel = threading.Event()
+        self.agent_task: asyncio.Task | None = None
+        self.paused = False
+        self.barge_ms = 0.0
+        self.barge_onset: float | None = None
+        self.barge_audio: list[np.ndarray] = []
+        self.barge_onset_sample = 0
+        self.barge_silence_ms = 0.0
+        self.false_starts = 0
+        self.last_activity = time.perf_counter()
+        self.prompted = False
+        self.ended: str | None = None
+        self.metrics: dict[str, Any] = {"turns": [], "interruptions": [], "false_interruptions": 0, "false_cutoffs": 0}
+        self.store.start_call(call_id, engines.describe())
+        self.idle_task: asyncio.Task | None = None
+        self.fixup: asyncio.Task | None = None  # trimming or rolling back the agent's history; the next turn waits for it
+        self.last_utterance: list[np.ndarray] = []
+        self.last_utt_start = 0
+        self.tail_audio: list[np.ndarray] = []  # audio after a turn was ended, until the agent speaks: a cut-off turn reopens with it
+        self.ended_after: str | None = None
+        self.end_after_line = False
+
+    # ---- helpers -------------------------------------------------------------
+    def now_ms(self) -> float:
+        return (time.perf_counter() - self.t0) * 1000
+
+    async def emit(self, kind: str, **data: Any) -> None:
+        await self.send({"type": kind, "t": round(self.now_ms(), 1), **data})
+
+    def event(self, kind: str, detail: Any = None) -> None:
+        self.store.event(self.id, self.now_ms(), kind, detail)
+
+    def timing(self, stage: str, ms: float) -> None:
+        self.store.timing(self.id, self.turn, stage, ms)
+        self.metrics["turns"][-1]["stages"][stage] = round(ms, 1) if self.metrics["turns"] else None
+
+    # ---- lifecycle -----------------------------------------------------------
+    async def start(self) -> None:
+        self.metrics["turns"].append({"turn": 0, "stages": {}, "caller": "", "agent": GREETING})
+        await self.say(GREETING, interruptible=True)
+        self.idle_task = asyncio.create_task(self._watch_silence())
+
+    async def close(self, how: str = "caller hung up") -> None:
+        if self.ended:
+            return
+        self.ended = how
+        self.state = "ended"
+        self.cancel.set()
+        if self.agent_task is not None:
+            self.agent_task.cancel()
+        if self.idle_task is not None:
+            self.idle_task.cancel()
+        self.store.end_call(self.id, how)
+        self.event("end", how)
+        try:
+            await self.emit("end", how=how)
+        except Exception:
+            pass
+
+    # ---- input from the client -----------------------------------------------
+    async def on_control(self, msg: dict[str, Any]) -> None:
+        kind = msg.get("type")
+        sp = self.speech
+        if kind in ("played", "playing") and sp is not None:
+            for c in sp.chunks:
+                if c.id == msg.get("chunk"):
+                    if kind == "playing" and sp.first_audio_at is None:
+                        sp.first_audio_at = time.perf_counter()
+                        if self.speech_end_at is not None and sp.turn == self.turn and self.turn > 0:
+                            self.timing("end_of_speech_to_first_audio_heard", (sp.first_audio_at - self.speech_end_at) * 1000)
+                    if kind == "played":
+                        c.played = max(c.played, int(msg.get("samples", c.samples)))
+            if sp.finished() and self.state == "agent" and (self.agent_task is None or self.agent_task.done()):
+                await self._agent_done()
+        elif kind == "hangup":
+            await self.close("caller hung up")
+        elif kind == "typed":
+            await self.typed_turn(str(msg.get("text", "")))
+
+    async def typed_turn(self, text: str) -> None:
+        """A caller turn given as text (the console's stand-in mode, with no speech recogniser)."""
+        if not text.strip() or self.state == "ended":
+            return
+        if self.state == "agent" and self.speech is not None and self.speech.chunks and not self.speech.finished():
+            self.barge_audio = self.barge_audio or [np.zeros(FRAME, dtype=np.float32)]
+            self.barge_onset_sample = self.mic_pos
+            await self._barge_in_confirmed("typed")
+        self.state = "agent"
+        self.turn += 1
+        self.speech = None
+        self.metrics["turns"].append({"turn": self.turn, "stages": {}, "caller": text, "agent": "", "interrupted": False})
+        self.store.turn(self.id, self.turn, caller_text=text)
+        await self.emit("final", text=text, confidence=1.0, turn=self.turn, typed=True)
+        if self.fixup is not None:
+            await self.fixup
+        self.cancel = threading.Event()
+        self.agent_task = asyncio.create_task(self._agent_turn(text, time.perf_counter()))
+
+    async def on_audio(self, pcm: bytes) -> None:
+        if self.state == "ended":
+            return
+        frame = pcm16_to_float(pcm)
+        if len(frame) != FRAME:
+            frame = np.pad(frame, (0, max(FRAME - len(frame), 0)))[:FRAME]
+        self.mic_pos += FRAME
+        self.history_audio.append(frame)
+        del self.history_audio[: -int(SAMPLE_RATE * 2 / FRAME)]
+        speech = self.engines.vad.prob(frame) >= self.threshold
+        if self.state in ("idle", "caller"):
+            await self._listen(frame, speech)
+        elif self.state == "agent":
+            if self.turn > 0 and (self.speech is None or not self.speech.chunks) and len(self.tail_audio) < 400:
+                self.tail_audio.append(frame)
+            await self._watch_barge_in(frame, speech)
+
+    # ---- the caller's turn ----------------------------------------------------
+    async def _listen(self, frame: np.ndarray, speech: bool) -> None:
+        if self.state == "idle":
+            self.speech_ms = self.speech_ms + FRAME_MS if speech else 0.0
+            if self.speech_ms >= self.s.start_ms:
+                pre = int(self.s.pre_roll_ms / FRAME_MS)
+                self._begin_turn(self.history_audio[-pre:], self.mic_pos - pre * FRAME)
+            return
+        self.utterance.append(frame)
+        if speech:
+            self.silence_ms = 0.0
+            self.speech_end_at = None
+            self.last_activity = time.perf_counter()
+        else:
+            onset = self.speech_end_at is None
+            if onset:
+                self.speech_end_at = time.perf_counter() - FRAME_MS / 1000  # the frame before was the last with speech
+                self.speech_end_sample = self.mic_pos - FRAME
+            self.silence_ms += FRAME_MS
+        now = time.perf_counter()
+        due = (now - self.last_partial_at) * 1000 >= self.s.partial_every_ms and self.silence_ms < 400
+        if not self.asr_busy and (due or (not speech and self.silence_ms == FRAME_MS)):  # and once as soon as the caller stops
+            self.last_partial_at = now
+            asyncio.create_task(self._run_partial())
+        policy = self.engines.turn
+        if self.silence_ms >= policy.min_silence_ms:
+            audio = np.concatenate(self.utterance)
+            done = await asyncio.to_thread(policy.is_done, TurnCheck(self.silence_ms, self.partial.text, audio)) \
+                if hasattr(policy, "session") else policy.is_done(TurnCheck(self.silence_ms, self.partial.text, audio))
+            if done and self.state == "caller":
+                self.state = "agent"  # stop collecting; the rest runs off the frame path
+                asyncio.create_task(self._end_turn())
+
+    def _begin_turn(self, pre: list[np.ndarray], start_sample: int) -> None:
+        self.state = "caller"
+        self.utterance = list(pre)
+        self.utt_start = start_sample
+        self.silence_ms = 0.0
+        self.speech_end_at = None
+        self.partial = Transcript("", 0.0)
+        self.partials = []
+        self.last_partial_at = time.perf_counter()
+        self.prompted = False
+        self.event("caller_starts")
+
+    async def _run_partial(self) -> None:
+        if not self.utterance or self.state != "caller":
+            return
+        self.asr_busy = True
+        try:
+            audio = np.concatenate(self.utterance)
+            t = await asyncio.to_thread(self.engines.asr.transcribe, audio, self.utt_start, False)
+        finally:
+            self.asr_busy = False
+        if self.state != "caller":
+            return
+        self.partial = t
+        self.partials.append(t.text)
+        settled = _common_words(self.partials[-2:]) if len(self.partials) >= 2 else ""
+        await self.emit("partial", text=t.text, settled=settled)
+
+    async def _end_turn(self) -> None:
+        decided_at = time.perf_counter()
+        audio = np.concatenate(self.utterance)
+        self.last_utterance, self.last_utt_start = list(self.utterance), self.utt_start
+        self.tail_audio = []
+        self.turn += 1
+        self.speech = None
+        self.metrics["turns"].append({"turn": self.turn, "stages": {}, "caller": "", "agent": "", "interrupted": False})
+        speech_end = self.speech_end_at or decided_at
+        self.timing("endpoint_wait", (decided_at - speech_end) * 1000)
+        t = time.perf_counter()
+        final = await asyncio.to_thread(self.engines.asr.transcribe, audio, self.utt_start, True)
+        self.timing("asr_final", (time.perf_counter() - t) * 1000)
+        self.metrics["turns"][-1]["caller"] = final.text
+        self.store.turn(self.id, self.turn, caller_text=final.text)
+        await self.emit("final", text=final.text, confidence=round(final.confidence, 3), turn=self.turn)
+        self.event("caller_turn", {"text": final.text, "confidence": final.confidence})
+        if not final.text.strip():
+            self.false_starts += 1
+            self.event("false_start", self.false_starts)
+            if self.false_starts >= self.s.false_starts_to_raise and self.threshold < self.s.raised_threshold:
+                self.threshold = self.s.raised_threshold
+                self.event("threshold_raised", self.threshold)
+            self.state = "idle"
+            self.speech_ms = 0.0
+            return
+        if final.confidence < self.s.min_confidence:
+            await self.say(REPEAT, turn=self.turn)
+            return
+        if self.fixup is not None:
+            await self.fixup  # the previous turn's history is settled before the agent reads it
+        self.cancel = threading.Event()
+        self.agent_task = asyncio.create_task(self._agent_turn(final.text, speech_end))
+
+    # ---- the agent's turn -----------------------------------------------------
+    async def _agent_turn(self, text: str, speech_end: float) -> None:
+        loop = asyncio.get_running_loop()
+        pieces: asyncio.Queue[str | None] = asyncio.Queue()
+        speech = self._new_speech(self.turn)
+        started = time.perf_counter()
+        first_text: list[float] = []
+
+        def on_text(piece: str) -> None:
+            if not first_text:
+                first_text.append(time.perf_counter())
+            loop.call_soon_threadsafe(pieces.put_nowait, piece)
+
+        def on_tool(name: str, args: dict, phase: str) -> None:
+            loop.call_soon_threadsafe(asyncio.ensure_future, self.emit("tool", name=name, arguments=args, phase=phase))
+
+        speaker = asyncio.create_task(self._speak_stream(speech, pieces, speech_end))
+        try:
+            result = await asyncio.to_thread(self.agent.respond, text, on_text, on_tool, self.cancel)
+        except Exception as exc:  # the model or a tool broke: say so, and offer a person
+            self.event("agent_error", f"{type(exc).__name__}: {exc}")
+            from .agent import TurnResult
+
+            line = "Sorry, something went wrong on my side. Would you like me to pass you to a colleague?"
+            on_text(line)
+            result = TurnResult([line], "error")
+        finally:
+            pieces.put_nowait(None)
+        if first_text:
+            self.timing("llm_first_text", (first_text[0] - started) * 1000)
+        for tool in result.tools:
+            self.store.tool_call(self.id, self.turn, tool["tool"], tool["arguments"], tool.get("result"), tool.get("ms", 0), tool["status"])
+        if self.agent.readback.log:
+            self.store.turn(self.id, self.turn, readback=self.agent.readback.log[-1])
+        await speaker
+        self.metrics["turns"][-1].update(agent="".join(result.spoken), stop=result.stop, tools=result.tools)
+        self.store.turn(self.id, self.turn, agent_text="".join(result.spoken))
+        if result.stop == "transfer":
+            speech.interruptible = False
+            self.ended_after = "transferred"
+        if speech.finished() and self.state == "agent":
+            await self._agent_done()
+
+    def _new_speech(self, turn: int, interruptible: bool = True) -> Speech:
+        self.speech = Speech(turn, interruptible)
+        self.paused = False
+        self.barge_ms = 0.0
+        self.barge_onset = None
+        return self.speech
+
+    async def _speak_stream(self, speech: Speech, pieces: asyncio.Queue, speech_end: float | None) -> None:
+        splitter = SentenceSplitter()
+        spoken = ""
+        offset = 0
+        first_sentence_logged = False
+        while True:
+            piece = await pieces.get()
+            sentences = splitter.flush() if piece is None else splitter.feed(piece)
+            if piece is not None:
+                spoken += piece
+                speech.text = spoken
+            for sentence in sentences:
+                if self.cancel.is_set():
+                    break
+                start = spoken.find(sentence, offset)
+                start = offset if start < 0 else start
+                end = start + len(sentence)
+                offset = end
+                if not first_sentence_logged and speech_end is not None:
+                    self.timing("first_sentence_ready", (time.perf_counter() - speech_end) * 1000)
+                    first_sentence_logged = True
+                await self._synthesize(speech, sentence, (start, end), speech_end)
+            if piece is None:
+                break
+        speech.text = spoken
+        speech.done_synth = True
+
+    async def _synthesize(self, speech: Speech, sentence: str, chars: tuple[int, int], speech_end: float | None) -> None:
+        t = time.perf_counter()
+        chunks = await asyncio.to_thread(lambda: list(self.engines.tts.synthesize(sentence)))
+        if not speech.chunks and speech_end is not None:
+            self.timing("tts_first_audio", (time.perf_counter() - t) * 1000)
+        if self.cancel.is_set() or self.speech is not speech:
+            return
+        total = sum(len(c.audio) for c in chunks) or 1
+        done = 0
+        for c in chunks:
+            self.chunk_ids += 1
+            lo = chars[0] + int((chars[1] - chars[0]) * done / total)
+            done += len(c.audio)
+            hi = chars[0] + int((chars[1] - chars[0]) * done / total)
+            sent = SentChunk(self.chunk_ids, len(c.audio), c.rate, (lo, hi), time.perf_counter())
+            speech.chunks.append(sent)
+            if len(speech.chunks) == 1:
+                if speech_end is not None:
+                    self.timing("end_of_speech_to_first_audio_sent", (sent.sent_at - speech_end) * 1000)
+                await self.emit("speaking", turn=speech.turn)
+            await self.send(struct.pack("<II", sent.id, c.rate) + float_to_pcm16(c.audio))
+        await self.emit("sentence", text=sentence, turn=speech.turn, chars=list(chars))
+
+    async def say(self, text: str, turn: int | None = None, interruptible: bool = True) -> None:
+        """Speak a fixed line (greeting, asking to repeat, a prompt) without the model."""
+        self.state = "agent"
+        self.cancel = threading.Event()
+        speech = self._new_speech(self.turn if turn is None else turn, interruptible)
+        q: asyncio.Queue = asyncio.Queue()
+        q.put_nowait(text)
+        q.put_nowait(None)
+        await self._speak_stream(speech, q, None)
+        self.agent_task = None
+        if speech.finished():
+            await self._agent_done()
+
+    async def _agent_done(self) -> None:
+        """Everything the agent said this turn has been played."""
+        sp = self.speech
+        if sp is None or self.state != "agent":
+            return
+        self.state = "idle"
+        self.speech_ms = 0.0
+        self.last_activity = time.perf_counter()
+        await self.emit("listening")
+        if self.ended_after:
+            await self.close(self.ended_after)
+        elif self.end_after_line:
+            await self.close("no response")
+
+    # ---- barge-in -------------------------------------------------------------
+    async def _watch_barge_in(self, frame: np.ndarray, speech: bool) -> None:
+        sp = self.speech
+        playing = sp is not None and sp.chunks and not sp.finished()
+        if not playing and self.turn > 0 and (sp is None or not sp.chunks) and self.ended is None:
+            # The agent has not started speaking yet. Speech now means the caller was not finished: the turn was cut off.
+            self.barge_ms = self.barge_ms + FRAME_MS if speech else 0.0
+            if self.barge_ms >= self.s.start_ms:
+                await self._caller_continued()
+            return
+        if not playing or not sp.interruptible:
+            self.barge_ms = 0.0
+            return
+        if speech:
+            if self.barge_onset is None:
+                self.barge_onset = time.perf_counter() - FRAME_MS / 1000
+                self.barge_onset_sample = self.mic_pos - FRAME
+                self.barge_audio = self.history_audio[-int(self.s.pre_roll_ms / FRAME_MS):]
+            else:
+                self.barge_audio.append(frame)
+            self.barge_ms += FRAME_MS
+            self.barge_silence_ms = 0.0
+        elif self.barge_onset is not None:
+            self.barge_audio.append(frame)
+            self.barge_silence_ms += FRAME_MS
+            if not self.paused:
+                self.barge_ms = 0.0
+                self.barge_onset = None  # too short to count: a click or a cough
+        if not self.paused and self.barge_ms >= self.s.barge_in_ms:
+            self.paused = True
+            await self.emit("pause")
+            ms = (time.perf_counter() - self.barge_onset) * 1000
+            self.event("barge_in_pause", {"ms": ms})
+            self.metrics["interruptions"].append({"turn": self.turn, "pause_ms": round(ms, 1), "outcome": None})
+            asyncio.create_task(self._confirm_barge_in())
+        elif self.paused and self.barge_silence_ms >= self.s.resume_after_ms and not self.asr_busy:
+            self.asr_busy = True  # claimed now, so the judgement is not scheduled twice
+            asyncio.create_task(self._judge_barge_in(final=True, claimed=True))
+
+    async def _confirm_barge_in(self) -> None:
+        while self.paused and self.state == "agent":
+            if self.barge_ms >= self.s.confirm_ms:
+                await self._barge_in_confirmed("kept talking")
+                return
+            await self._judge_barge_in(final=False)
+            await asyncio.sleep(0.1)
+
+    async def _judge_barge_in(self, final: bool, claimed: bool = False) -> None:
+        if not self.paused or not self.barge_audio or (self.asr_busy and not claimed):
+            if claimed:
+                self.asr_busy = False
+            return
+        self.asr_busy = True
+        try:
+            audio = np.concatenate(self.barge_audio)
+            start = self.mic_pos - len(audio)  # barge_audio runs up to the latest frame
+            t = await asyncio.to_thread(self.engines.asr.transcribe, audio, start, final)
+        finally:
+            self.asr_busy = False
+        if not self.paused:
+            return
+        words = t.text.strip()
+        if words and not BACKCHANNEL.match(words):
+            await self._barge_in_confirmed(words)
+        elif final:
+            self.paused = False
+            self.barge_ms = 0.0
+            self.barge_onset = None
+            self.metrics["false_interruptions"] += 1
+            if self.metrics["interruptions"]:
+                self.metrics["interruptions"][-1]["outcome"] = f"resumed ({words or 'no words'})"
+            self.event("barge_in_resumed", words)
+            await self.emit("resume")
+
+    async def _barge_in_confirmed(self, why: str) -> None:
+        sp = self.speech
+        self.paused = False
+        self.cancel.set()
+        await self.emit("stop")
+        heard = sp.heard_chars() if sp is not None else 0
+        kept = sp.text[:heard] if sp is not None else ""
+        if sp is not None and sp.turn == self.turn and self.turn > 0:
+            self.fixup = asyncio.create_task(self._keep_heard_after(self.agent_task, heard))
+        if self.metrics["interruptions"]:
+            self.metrics["interruptions"][-1].update(outcome="stopped", why=why, heard_chars=heard)
+        if self.metrics["turns"]:
+            self.metrics["turns"][-1].update(interrupted=True, heard=kept)
+        self.store.turn(self.id, self.turn, interrupted=1, heard_text=kept)
+        self.event("barge_in_stopped", {"why": why, "heard": kept})
+        await self.emit("heard", turn=self.turn, chars=heard, text=kept)
+        # The caller's interrupting speech is the start of their next turn.
+        start = self.mic_pos - sum(len(a) for a in self.barge_audio)
+        self._begin_turn(list(self.barge_audio), start)
+        self.barge_audio = []
+        self.barge_onset = None
+        self.barge_ms = 0.0
+
+    async def _keep_heard_after(self, task: asyncio.Task | None, heard: int) -> None:
+        """Trim the history once the agent's thread has stopped writing it."""
+        if task is not None:
+            await asyncio.gather(task, return_exceptions=True)
+        kept = self.agent.keep_heard(heard)
+        if self.metrics["turns"]:
+            for t in reversed(self.metrics["turns"]):
+                if t.get("interrupted") and "heard_in_history" not in t:
+                    t["heard_in_history"] = kept
+                    break
+
+    async def _caller_continued(self) -> None:
+        """The caller spoke again before the agent had said anything: undo the agent's turn and reopen the caller's."""
+        self.cancel.set()
+        task = self.agent_task
+        self.metrics["false_cutoffs"] += 1
+        if self.metrics["turns"]:
+            self.metrics["turns"][-1]["cut_off"] = True
+        self.event("caller_continued", {"turn": self.turn})
+        await self.emit("caller_continued", turn=self.turn)
+
+        async def rollback() -> None:
+            if task is not None:
+                await asyncio.gather(task, return_exceptions=True)
+            self.agent.undo_turn()
+
+        self.fixup = asyncio.create_task(rollback())
+        self.turn -= 1  # the turn did not happen; it is reopened with all its audio
+        self.metrics["turns"].pop()
+        self._begin_turn(self.last_utterance + self.tail_audio, self.last_utt_start)  # contiguous: nothing the caller said is lost
+        self.barge_ms = 0.0
+
+    # ---- silence on the line ---------------------------------------------------
+    async def _watch_silence(self) -> None:
+        while self.state != "ended":
+            await asyncio.sleep(0.25)
+            if self.state != "idle":
+                continue
+            quiet = time.perf_counter() - self.last_activity
+            if not self.prompted and quiet >= self.s.silence_prompt_s:
+                self.prompted = True
+                await self.say(STILL_THERE)
+            elif self.prompted and quiet >= self.s.end_after_prompt_s:
+                self.end_after_line = True
+                await self.say(GOODBYE, interruptible=False)
+
+
+def _common_words(texts: list[str]) -> str:
+    """The words that stayed the same across the last two partial transcripts."""
+    a, b = (t.split() for t in texts)
+    out = []
+    for x, y in zip(a, b):
+        if x != y:
+            break
+        out.append(x)
+    return " ".join(out)
+
+
+def to_json(msg: Any) -> str:
+    return json.dumps(msg)
