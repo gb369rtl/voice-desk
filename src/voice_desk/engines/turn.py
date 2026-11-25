@@ -45,7 +45,10 @@ class SilencePolicy:
         return check.silence_ms >= self.min_silence_ms
 
 
-TRAILING = re.compile(r"(?:\b(?:and|so|but|or|because|um+|uh+|er+|like|then|which|that|the|a|my|is|it's|of|to|for)|,|-)\s*$", re.IGNORECASE)
+# Trailing off: a joining word or filler (with any punctuation after it), a comma or dash, or an ellipsis, which Whisper
+# writes for a pause in mid-thought.
+TRAILING = re.compile(r"(?:\b(?:and|so|but|or|because|um+|uh+|er+|like|then|which|that|the|a|my|is|it's|of|to|for)(?:\.\.\.|…|,)?|,|-|\.\.\.|…)\s*$",
+                      re.IGNORECASE)
 
 
 class SilenceTextPolicy:
@@ -77,10 +80,12 @@ class SmartTurnPolicy:
         self.last_probability: float | None = None
 
     def probability(self, audio: np.ndarray) -> float:
+        """As the reference inference does: keep the last 8 s, normalise the real audio (do_normalize),
+        then pad with silence at the end to 8 s and take Whisper's 80-bin log-mel features."""
         n = SAMPLE_RATE * self.SECONDS
         audio = audio[-n:].astype(np.float32)
-        audio = np.concatenate([np.zeros(n - len(audio), dtype=np.float32), audio])
-        audio = (audio - audio.mean()) / np.sqrt(audio.var() + 1e-7)  # the extractor's do_normalize
+        audio = (audio - audio.mean()) / np.sqrt(audio.var() + 1e-7)
+        audio = np.concatenate([audio, np.zeros(n - len(audio), dtype=np.float32)])
         mel = self.features(audio, padding=0)[:, : n // 160]
         out = self.session.run(None, {self.input_name: mel[np.newaxis].astype(np.float32)})
         return float(np.asarray(out[0]).reshape(-1)[0])
