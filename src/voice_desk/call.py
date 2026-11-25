@@ -164,6 +164,8 @@ class CallSession:
         self.last_utterance: list[np.ndarray] = []
         self.last_utt_start = 0
         self.tail_audio: list[np.ndarray] = []  # audio after a turn was ended, until the agent speaks: a cut-off turn reopens with it
+        self.pause_checked = False  # the end-of-turn model has been asked about this pause
+        self.partial_job: tuple | None = None  # (future, audio end sample, utterance start) of the latest partial transcription
         self.ended_after: str | None = None
         self.end_after_line = False
 
@@ -292,13 +294,29 @@ class CallSession:
             self.last_partial_at = now
             asyncio.create_task(self._run_partial())
         policy = self.engines.turn
+        if speech:
+            self.pause_checked = False  # a new pause will be judged afresh
         if self.silence_ms >= policy.min_silence_ms:
-            audio = np.concatenate(self.utterance)
-            done = await asyncio.to_thread(policy.is_done, TurnCheck(self.silence_ms, self.partial.text, audio)) \
-                if hasattr(policy, "session") else policy.is_done(TurnCheck(self.silence_ms, self.partial.text, audio))
-            if done and self.state == "caller":
-                self.state = "agent"  # stop collecting; the rest runs off the frame path
-                asyncio.create_task(self._end_turn())
+            if hasattr(policy, "session"):  # a model: ask once per pause, off the frame path
+                if self.silence_ms >= getattr(policy, "fallback_ms", float("inf")):
+                    self._finish_turn()
+                elif not self.pause_checked:
+                    self.pause_checked = True
+                    check = TurnCheck(self.silence_ms, self.partial.text, np.concatenate(self.utterance))
+                    asyncio.create_task(self._model_turn_check(policy, check, self.speech_end_at))
+            elif policy.is_done(TurnCheck(self.silence_ms, self.partial.text, np.concatenate(self.utterance))):
+                self._finish_turn()
+
+    def _finish_turn(self) -> None:
+        if self.state == "caller":
+            self.state = "agent"  # stop collecting; the rest runs off the frame path
+            asyncio.create_task(self._end_turn())
+
+    async def _model_turn_check(self, policy, check: TurnCheck, pause_started: float | None) -> None:
+        done = await asyncio.to_thread(policy.is_done, check)
+        # The answer counts only if the caller is still in the same pause.
+        if done and self.state == "caller" and self.speech_end_at is not None and self.speech_end_at == pause_started:
+            self._finish_turn()
 
     def _begin_turn(self, pre: list[np.ndarray], start_sample: int) -> None:
         self.state = "caller"
@@ -316,9 +334,12 @@ class CallSession:
         if not self.utterance or self.state != "caller":
             return
         self.asr_busy = True
+        audio = np.concatenate(self.utterance)
+        end_sample = self.utt_start + len(audio)
         try:
-            audio = np.concatenate(self.utterance)
-            t = await asyncio.to_thread(self.engines.asr.transcribe, audio, self.utt_start, False)
+            self.partial_job = (asyncio.ensure_future(asyncio.to_thread(self.engines.asr.transcribe, audio, self.utt_start, False)), end_sample,
+                                self.utt_start)
+            t = await self.partial_job[0]
         finally:
             self.asr_busy = False
         if self.state != "caller":
@@ -339,7 +360,15 @@ class CallSession:
         speech_end = self.speech_end_at or decided_at
         self.timing("endpoint_wait", (decided_at - speech_end) * 1000)
         t = time.perf_counter()
-        final = await asyncio.to_thread(self.engines.asr.transcribe, audio, self.utt_start, True)
+        job = self.partial_job
+        if job is not None and job[2] == self.utt_start and job[1] >= self.speech_end_sample + FRAME:
+            # The partial taken when the caller stopped already holds every word: use it (waiting if it is still running)
+            # rather than transcribing the same audio again after the silence wait.
+            final = await asyncio.shield(job[0])
+            self.event("final_from_partial", {"waited_ms": round((time.perf_counter() - t) * 1000, 1)})
+        else:
+            final = await asyncio.to_thread(self.engines.asr.transcribe, audio, self.utt_start, True)
+        self.partial_job = None
         self.timing("asr_final", (time.perf_counter() - t) * 1000)
         self.metrics["turns"][-1]["caller"] = final.text
         self.store.turn(self.id, self.turn, caller_text=final.text)

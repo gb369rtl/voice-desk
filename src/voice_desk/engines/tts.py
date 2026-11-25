@@ -37,6 +37,8 @@ class PiperTts:
         self.voice = PiperVoice.load(str(voice_path))
         self.chunk_ms = chunk_ms
         self.name = f"piper:{Path(voice_path).stem}"
+        for _ in self.synthesize("Hello."):  # the first synthesis loads the phonemiser: about 4 s, so do it before any call
+            pass
 
     def synthesize(self, text: str) -> Iterator[Chunk]:
         for piece in self.voice.synthesize(text):

@@ -51,6 +51,41 @@ def _speech_rms() -> float:
 SPEECH_RMS = _speech_rms()
 
 
+class ToneVoice:
+    """The stand-in caller: a voice-like buzz whose length follows the words."""
+
+    name = "tone"
+    rms = SPEECH_RMS
+
+    def audio(self, text: str) -> np.ndarray:
+        a = voice_like(text, SAMPLE_RATE, CALLER_PITCH)
+        return a[: max(len(a) - int(SAMPLE_RATE * 0.07), 1)]  # drop the trailing gap: speech ends at the last word
+
+
+class PiperVoice:
+    """A real synthetic caller: a Piper voice, resampled to 16 kHz and trimmed, so the end of the audio is the end of speech."""
+
+    def __init__(self, path: str | Path):
+        from .engines.tts import PiperTts
+
+        self.tts = PiperTts(path)
+        self.name = f"piper:{Path(path).stem}"
+        self.cache: dict[str, np.ndarray] = {}
+        sample = self.audio("where is my order please it is four four seven one")
+        active = sample[np.abs(sample) > 1e-3]
+        self.rms = float(np.sqrt(np.mean(active ** 2)))
+
+    def audio(self, text: str) -> np.ndarray:
+        if text not in self.cache:
+            from .audio import resample
+
+            chunks = list(self.tts.synthesize(text))
+            a = resample(np.concatenate([c.audio for c in chunks]), chunks[0].rate, SAMPLE_RATE)
+            loud = np.flatnonzero(np.abs(a) > 0.02 * np.abs(a).max())
+            self.cache[text] = a[loud[0]: loud[-1] + 1] if len(loud) else a
+        return self.cache[text]
+
+
 @dataclass
 class Step:
     kind: str  # say | interrupt | backchannel | cough
@@ -181,8 +216,10 @@ class Phone:
 class Caller:
     """Speaks the call's lines into the session, frame by frame, and records what happened."""
 
-    def __init__(self, call: TestCall, session: CallSession, phone: Phone, asr: ScriptedAsr):
+    def __init__(self, call: TestCall, session: CallSession, phone: Phone, asr, voice=None):
         self.call, self.session, self.phone, self.asr = call, session, phone, asr
+        self.voice = voice or ToneVoice()
+        self.said: list[str] = []
         self.rng = np.random.default_rng(call.seed)
         self.pos = 0  # samples sent
         self.echo_buffer = np.zeros(0, dtype=np.float32)
@@ -202,7 +239,7 @@ class Caller:
             mic[: len(echo)] += echo * self.call.echo_gain
         self.echo_buffer = self.echo_buffer[FRAME:] if len(self.echo_buffer) > FRAME else np.zeros(0, dtype=np.float32)
         if self.call.noise_snr_db is not None:
-            level = SPEECH_RMS * 10 ** (-self.call.noise_snr_db / 20)  # SNR against the caller's speech level, as RMS
+            level = self.voice.rms * 10 ** (-self.call.noise_snr_db / 20)  # SNR against the caller's speech level, as RMS
             mic += self.rng.normal(0, level, FRAME).astype(np.float32)
         await self.session.on_audio(float_to_pcm16(mic))
         self.pos += FRAME
@@ -215,9 +252,10 @@ class Caller:
         parts = [words] if pause_after_word is None else [words[:pause_after_word], words[pause_after_word:]]
         end_time = time.perf_counter()
         for i, part in enumerate(parts):
-            audio = voice_like(" ".join(part), SAMPLE_RATE, CALLER_PITCH)
-            audio = audio[: max(len(audio) - int(SAMPLE_RATE * 0.07), 1)]  # drop the trailing gap: speech ends at the last word
-            self.asr.timeline.append(Spoken(" ".join(part), self.pos, self.pos + len(audio)))
+            audio = self.voice.audio(" ".join(part))
+            self.said.append(" ".join(part))
+            if isinstance(self.asr, ScriptedAsr):
+                self.asr.timeline.append(Spoken(" ".join(part), self.pos, self.pos + len(audio)))
             for f in range(0, len(audio), FRAME):
                 await self.frame(audio[f:f + FRAME])
             end_time = time.perf_counter()
@@ -342,22 +380,27 @@ class Caller:
         return self.results
 
 
-async def run_call(call: TestCall, agent_factory, engines_factory, settings: Settings | None = None, store: Store | None = None) -> dict[str, Any]:
+async def run_call(call: TestCall, agent_factory, engines_factory, settings: Settings | None = None, store: Store | None = None,
+                   voice=None) -> dict[str, Any]:
     asr = ScriptedAsr(mishear=digit_mishear(call.mishear_rate, call.seed) if call.mishear_rate else None)
-    engines = engines_factory(asr)
+    engines = engines_factory(asr)  # a real engine set ignores the scripted recogniser
     desk = Desk(latency_s=call.tool_latency_s, failing=set(call.failing))
     agent = agent_factory(desk)
     phone = Phone()
     session = CallSession(f"{call.name}-{uuid.uuid4().hex[:6]}", engines, agent, phone.receive, store or Store(), settings)
     phone.session = session
-    caller = Caller(call, session, phone, asr)
+    caller = Caller(call, session, phone, engines.asr, voice)
     await session.start()
     results = await caller.run()
     await asyncio.sleep(0.05)
     await session.close("caller hung up")
     looked_up = [t["arguments"].get("order_id") for turn in session.metrics["turns"] for t in turn.get("tools", [])
                  if t["tool"] == "lookup_order" and t["status"] == "ok"]
-    misheard = [i for i, s in enumerate(asr.timeline) if asr.heard.get(i, s.text) != s.text and digits_in(s.text)]
+    if isinstance(engines.asr, ScriptedAsr):
+        misheard = [i for i, s in enumerate(asr.timeline) if asr.heard.get(i, s.text) != s.text and digits_in(s.text)]
+    else:  # a real recogniser: a transcript holding a number the caller never said is a mishearing
+        said = {d for line in caller.said if (d := digits_in(line))}
+        misheard = [t["caller"] for t in session.metrics["turns"] if (d := digits_in(t.get("caller") or "")) and d not in said]
     spoken = " ".join(phone.spoken_text).lower()
     if call.expect == "transferred":
         completed = session.ended == "transferred" or (phone.ended == "transferred")
@@ -386,6 +429,26 @@ def scripted_engines(tts_first_audio_ms: float = 0.0, turn=None):
     return make
 
 
+def local_engines(turn: str = "silence+text", whisper: str = "base.en", models: str | Path = "models"):
+    """Silero VAD, faster-whisper on the CPU (int8), Piper and the chosen end-of-turn policy. The heavy models are
+    loaded once and shared by every call; the voice detector and the turn policy are new for each call."""
+    from .engines.asr import FasterWhisperAsr
+    from .engines.tts import PiperTts
+    from .engines.turn import SilencePolicy, SilenceTextPolicy, SmartTurnPolicy
+    from .engines.vad import SileroVad
+
+    models = Path(models)
+    asr = FasterWhisperAsr(whisper, device="cpu", compute_type="int8", download_root=str(models / "whisper"))
+    tts = PiperTts(models / "en_US-lessac-medium.onnx")
+    smart = SmartTurnPolicy(models / "smart-turn-v3.onnx") if turn == "smart-turn" else None
+
+    def make(_scripted) -> Engines:
+        policy = smart if smart is not None else (SilencePolicy(600) if turn == "silence" else SilenceTextPolicy())
+        return Engines(SileroVad(models / "silero_vad.onnx"), asr, tts, policy)
+
+    return make
+
+
 def policy_agent(first_text_delay: float = 0.0):
     from .policy import policy_llm
 
@@ -395,4 +458,5 @@ def policy_agent(first_text_delay: float = 0.0):
     return make
 
 
-__all__ = ["Caller", "Phone", "Step", "TestCall", "load_calls", "policy_agent", "random", "re", "run_call", "scripted_engines"]
+__all__ = ["Caller", "Phone", "PiperVoice", "Step", "TestCall", "ToneVoice", "load_calls", "local_engines", "policy_agent", "random", "re",
+           "run_call", "scripted_engines"]
