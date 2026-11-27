@@ -304,14 +304,12 @@
     } else if (keyed.length < 24) keyed += key;
     showKeyed();
   }
-  function keypadOn(on) {
+  function keypadOn(on) {  // also clears the entry, and the mark of an offer
     keyButtons().forEach((b) => { b.disabled = !on; });
     keyed = "";
     showKeyed();
-    if (!on) {
-      $("keypad").classList.remove("offered");
-      $("keypad-note").textContent = "An order number, then #. Keyed numbers need no read-back. 0 then # asks for a person.";
-    }
+    $("keypad").classList.remove("offered");
+    $("keypad-note").textContent = "An order number, then #. Keyed numbers need no read-back. 0 then # asks for a person.";
   }
   keyButtons().forEach((b) => b.addEventListener("click", () => press(b.dataset.key)));
   $("keypad").addEventListener("keydown", (e) => {

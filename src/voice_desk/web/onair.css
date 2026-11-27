@@ -152,7 +152,8 @@ button:disabled { color: var(--ink-2); cursor: default; opacity: .6; }
 .handoff dl > div { display: grid; grid-template-columns: 112px 1fr; gap: 8px; font-size: 14px; line-height: 20px; }
 .handoff dt { color: var(--ink-2); }
 .handoff dd { margin: 0; overflow-wrap: anywhere; }
-.handoff ol, .handoff ul { margin: 0; padding-left: 18px; }
+.handoff ol, .log .handoff ol { margin: 0; padding-left: 20px; list-style: decimal; }
+.handoff ul, .log .handoff ul { margin: 0; padding-left: 18px; list-style: square; }
 .transcript { list-style: none; margin: 0 0 16px; padding: 0; }
 .stage-title { font-size: 14px; margin: 16px 0 6px; }
 .table-wrap { overflow-x: auto; }
