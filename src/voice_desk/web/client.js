@@ -533,6 +533,7 @@
       what.querySelector(".unheard").textContent = rest;
       if (rest.trim()) what.querySelector(".unheard").insertAdjacentHTML("afterend", `<span class="tag">not heard</span>`);
     } else what.querySelector(".spoken").textContent = r.text;
+    if (r.disclosed_again) note(what, "readback", "said again that it is an AI: the caller cut in before hearing it");
     for (const x of r.readback) note(what, "readback", `read back: ${x.shown}, waiting for the caller to confirm`);
     for (const t of r.tools) {
       const status = t.status === "read back" ? "not run until the caller confirms" : t.status;

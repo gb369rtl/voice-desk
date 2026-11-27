@@ -110,6 +110,8 @@ Opened any other way over plain http, the console says why the microphone is una
 
 ## How a call works
 
+The call opens with the greeting: "Hi, you're through to the support desk. I'm an AI assistant, and you can ask for a person at any time. How can I help?" If the caller cuts in, or types, before "I'm an AI assistant" has played, the agent's next answer opens with "So you know, I'm an AI assistant, not a person." It does this until the caller has heard it in full once.
+
 1. **Audio in.** The browser records with echo cancellation on, requesting the strongest mode (`"all"`) and showing which mode it actually got. An AudioWorklet resamples to 16 kHz and sends 512-sample frames (32 ms).
 2. **Voice detection.** Each frame gets a speech probability. 96 ms of speech opens a caller turn, keeping 300 ms of audio from before it was detected.
 3. **Partial text.** While the caller speaks, the audio so far is transcribed again every 300 ms, and once more the moment they stop. Words that stay the same across two passes are shown as settled.

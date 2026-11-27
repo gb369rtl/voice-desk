@@ -96,22 +96,28 @@ class Agent:
         self.readback_before: tuple[set[str], str | None, int] = (set(), None, 0)
 
     def respond(self, caller_text: str, on_text: Callable[[str], None], on_tool: Callable[[str, dict, str], None],
-                cancelled: threading.Event) -> TurnResult:
-        """Run one turn. Text goes to on_text as it streams; on_tool(name, args, phase) marks tool starts and ends."""
+                cancelled: threading.Event, preface: str | None = None) -> TurnResult:
+        """Run one turn. Text goes to on_text as it streams; on_tool(name, args, phase) marks tool starts and ends.
+        `preface` is a fixed line said before the model's answer (the AI disclosure, when the greeting was cut short);
+        the caller hears it, but it is not put in the model's mouth."""
         self.turn_start = len(self.history)
         self.readback_before = (set(self.readback.confirmed), self.readback.pending, len(self.readback.log))
         self.readback.caller_said(caller_text)
         self.history.append(UserMessage(caller_text))
         self.segments = []
         result = TurnResult([], "end")
+        owner: list[int | None] = [None]  # the streamed text belongs to the message appended next
+
+        def text(piece: str, who: int | None | str = "stream") -> None:
+            result.spoken.append(piece)
+            self.segments.append((owner[0] if who == "stream" else who, piece))
+            on_text(piece)
+
+        if preface:
+            text(preface, None)
         for _ in range(self.max_steps):
             spoken_before = len(result.spoken)
-            owner: list[int | None] = [len(self.history)]  # the streamed text belongs to the message appended next
-
-            def text(piece: str, who: int | None | str = "stream") -> None:
-                result.spoken.append(piece)
-                self.segments.append((owner[0] if who == "stream" else who, piece))
-                on_text(piece)
+            owner[0] = len(self.history)
 
             resp = self.llm.stream(system=SYSTEM, messages=self.history, tools=TOOLS, on_text=text, cancelled=cancelled.is_set,
                                    max_tokens=self.max_tokens, effort=self.effort)

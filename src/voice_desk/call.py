@@ -44,7 +44,12 @@ from .store import Store
 # "aha" among them (the real-engine test calls of 2026-11-25 stopped an answer on exactly that).
 BACKCHANNEL = re.compile(r"^(?:\s*(?:uh[- ]?huh|u[mh]-?hm+|mm[- ]?hmm|mhm|mm|a-?ha|ah ha|okay|ok|yeah|yep|yes|right|sure|got it|i see|ah|oh)"
                          r"[.,!?]?)+\s*$", re.IGNORECASE)
-GREETING = "Hi, you're through to the support desk. How can I help?"
+# The greeting says plainly that the caller is talking to an AI: 71% of consumers want to know (Five9, 2026-06), and
+# California AB 1609 requires it, spoken on a phone line, from 2027-01-01. If the caller cuts in before that part has
+# played, the next answer opens with it, until it has been heard in full once.
+GREETING = "Hi, you're through to the support desk. I'm an AI assistant, and you can ask for a person at any time. How can I help?"
+DISCLOSED_AT = GREETING.index("I'm an AI assistant,") + len("I'm an AI assistant,")  # heard once this much has played
+DISCLOSE_AGAIN = "So you know, I'm an AI assistant, not a person. "
 REPEAT = "Sorry, I didn't catch that. Could you say it again?"
 STILL_THERE = "Are you still there?"
 GOODBYE = "I'll end the call now. Goodbye."
@@ -171,6 +176,7 @@ class CallSession:
         self.partial_job: tuple | None = None  # (future, audio end sample, utterance start) of the latest partial transcription
         self.ended_after: str | None = None
         self.end_after_line = False
+        self.disclosure: tuple[Speech, int] | None = None  # the speech that carries the AI disclosure, and how much must play
 
     # ---- helpers -------------------------------------------------------------
     def now_ms(self) -> float:
@@ -189,7 +195,7 @@ class CallSession:
     # ---- lifecycle -----------------------------------------------------------
     async def start(self) -> None:
         self.metrics["turns"].append({"turn": 0, "stages": {}, "caller": "", "agent": GREETING})
-        await self.say(GREETING, interruptible=True)
+        self.disclosure = (await self.say(GREETING, interruptible=True), DISCLOSED_AT)
         self.idle_task = asyncio.create_task(self._watch_silence())
 
     async def close(self, how: str = "caller hung up") -> None:
@@ -400,15 +406,30 @@ class CallSession:
         self.agent_task = asyncio.create_task(self._agent_turn(final.text, speech_end))
 
     # ---- the agent's turn -----------------------------------------------------
+    def _disclosure_heard(self) -> bool:
+        """Whether the caller has heard, in full, that they are talking to an AI."""
+        if self.disclosure is None:
+            return True
+        speech, needed = self.disclosure
+        if speech.heard_chars() >= needed:
+            self.disclosure = None
+            return True
+        return False
+
     async def _agent_turn(self, text: str, speech_end: float) -> None:
         loop = asyncio.get_running_loop()
         pieces: asyncio.Queue[str | None] = asyncio.Queue()
         speech = self._new_speech(self.turn)
         started = time.perf_counter()
         first_text: list[float] = []
+        preface = None
+        if not self._disclosure_heard():  # the caller cut the greeting short: say it first, and count it once it has played
+            preface = DISCLOSE_AGAIN
+            self.disclosure = (speech, len(DISCLOSE_AGAIN.rstrip()))
+            self.event("disclosure_again")
 
         def on_text(piece: str) -> None:
-            if not first_text:
+            if not first_text and piece != preface:  # the model's first words, not the fixed line said before them
                 first_text.append(time.perf_counter())
             loop.call_soon_threadsafe(pieces.put_nowait, piece)
 
@@ -417,7 +438,7 @@ class CallSession:
 
         speaker = asyncio.create_task(self._speak_stream(speech, pieces, speech_end))
         try:
-            result = await asyncio.to_thread(self.agent.respond, text, on_text, on_tool, self.cancel)
+            result = await asyncio.to_thread(self.agent.respond, text, on_text, on_tool, self.cancel, preface)
         except Exception as exc:  # the model or a tool broke: say so, and offer a person
             problem = f"{type(exc).__name__}: {str(exc)[:300]}"
             self.event("agent_error", problem)
@@ -504,8 +525,8 @@ class CallSession:
             await self.send(struct.pack("<II", sent.id, c.rate) + float_to_pcm16(c.audio))
         await self.emit("sentence", text=sentence, turn=speech.turn, chars=list(chars))
 
-    async def say(self, text: str, turn: int | None = None, interruptible: bool = True) -> None:
-        """Speak a fixed line (greeting, asking to repeat, a prompt) without the model."""
+    async def say(self, text: str, turn: int | None = None, interruptible: bool = True) -> Speech:
+        """Speak a fixed line (greeting, asking to repeat, a prompt) without the model. Returns its speech, to see what was heard."""
         self.state = "agent"
         self.cancel = threading.Event()
         speech = self._new_speech(self.turn if turn is None else turn, interruptible)
@@ -517,6 +538,7 @@ class CallSession:
         self.agent_task = None
         if speech.finished():
             await self._agent_done()
+        return speech
 
     async def _agent_done(self) -> None:
         """Everything the agent said this turn has been played."""
