@@ -1,0 +1,1765 @@
+{
+  "summary": {
+    "calls": 20,
+    "turns_timed": 49,
+    "ttfa_ms": {
+      "median": 1278.9,
+      "p95": 1723.1,
+      "max": 1795.2
+    },
+    "interrupt_to_silence_ms": {
+      "n": 8,
+      "median": 192.7,
+      "p95": 288.8,
+      "max": 288.8
+    },
+    "missed_barge_ins": 0,
+    "false_stops": 1,
+    "false_pauses": 1,
+    "false_interruptions_resumed": 0,
+    "false_cutoffs": 0,
+    "numbers_misheard": 0,
+    "wrong_numbers_acted_on": 0,
+    "completed": 19
+  },
+  "calls": [
+    {
+      "call": "order-status",
+      "engines": {
+        "vad": "silero",
+        "asr": "faster-whisper:base.en",
+        "tts": "piper:en_US-lessac-medium",
+        "turn": "silence+text-550/1400ms"
+      },
+      "ttfa_ms": [
+        1345.6,
+        1510.9
+      ],
+      "interrupt_ms": [],
+      "missed_barge_ins": 0,
+      "false_stops": 0,
+      "false_pauses": 0,
+      "steps": [
+        {
+          "readback": "Just to check, that's order four four seven one.",
+          "reply": "Yes, that's right."
+        }
+      ],
+      "false_cutoffs": 0,
+      "false_interruptions_resumed": 0,
+      "interruptions": [],
+      "numbers_misheard": 0,
+      "wrong_numbers_acted_on": 0,
+      "looked_up": [
+        "4471"
+      ],
+      "completed": true,
+      "ended": "caller hung up",
+      "turns": [
+        {
+          "turn": 0,
+          "stages": {},
+          "caller": "",
+          "agent": "Hi, you're through to the support desk. How can I help?"
+        },
+        {
+          "turn": 1,
+          "stages": {
+            "endpoint_wait": 840.5,
+            "asr_final": 1.7,
+            "first_sentence_ready": 1252.4,
+            "llm_first_text": 400.9,
+            "tts_first_audio": 91.0,
+            "end_of_speech_to_first_audio_sent": 1348.0,
+            "end_of_speech_to_first_audio_heard": 1376.7
+          },
+          "caller": "Hi, where is my order? It's 4471.",
+          "agent": "Just to check, that's order four four seven one. Is that right?",
+          "interrupted": false,
+          "stop": "readback"
+        },
+        {
+          "turn": 2,
+          "stages": {
+            "endpoint_wait": 584.9,
+            "asr_final": 491.3,
+            "first_sentence_ready": 1491.0,
+            "tts_first_audio": 39.2,
+            "end_of_speech_to_first_audio_sent": 1538.9,
+            "end_of_speech_to_first_audio_heard": 1541.8,
+            "llm_first_text": 401.1
+          },
+          "caller": "Yes, that's right.",
+          "agent": "Let me check that order. Order four four seven one is delivered. That's a desk lamp, and it's due Tuesday the 17th. Is there anything else I can help with?",
+          "interrupted": false,
+          "stop": "end"
+        }
+      ]
+    },
+    {
+      "call": "order-asked-for-number",
+      "engines": {
+        "vad": "silero",
+        "asr": "faster-whisper:base.en",
+        "tts": "piper:en_US-lessac-medium",
+        "turn": "silence+text-550/1400ms"
+      },
+      "ttfa_ms": [
+        1150.5,
+        1059.3,
+        1085.4
+      ],
+      "interrupt_ms": [],
+      "missed_barge_ins": 0,
+      "false_stops": 0,
+      "false_pauses": 0,
+      "steps": [
+        {
+          "readback": "Just to check, that's order four four seven two.",
+          "reply": "Yes, that's right."
+        }
+      ],
+      "false_cutoffs": 0,
+      "false_interruptions_resumed": 0,
+      "interruptions": [],
+      "numbers_misheard": 0,
+      "wrong_numbers_acted_on": 0,
+      "looked_up": [
+        "4472"
+      ],
+      "completed": true,
+      "ended": "caller hung up",
+      "turns": [
+        {
+          "turn": 0,
+          "stages": {},
+          "caller": "",
+          "agent": "Hi, you're through to the support desk. How can I help?"
+        },
+        {
+          "turn": 1,
+          "stages": {
+            "endpoint_wait": 585.5,
+            "asr_final": 118.8,
+            "first_sentence_ready": 1116.6,
+            "llm_first_text": 401.1,
+            "tts_first_audio": 33.0,
+            "end_of_speech_to_first_audio_sent": 1155.9,
+            "end_of_speech_to_first_audio_heard": 1181.1
+          },
+          "caller": "I'm calling about a delivery.",
+          "agent": "I can help with that. What's the order number?",
+          "interrupted": false,
+          "stop": "end"
+        },
+        {
+          "turn": 2,
+          "stages": {
+            "endpoint_wait": 583.3,
+            "asr_final": 1.8,
+            "first_sentence_ready": 997.4,
+            "llm_first_text": 400.6,
+            "tts_first_audio": 63.8,
+            "end_of_speech_to_first_audio_sent": 1068.6,
+            "end_of_speech_to_first_audio_heard": 1090.3
+          },
+          "caller": "The number is 4472.",
+          "agent": "Just to check, that's order four four seven two. Is that right?",
+          "interrupted": false,
+          "stop": "readback"
+        },
+        {
+          "turn": 3,
+          "stages": {
+            "endpoint_wait": 588.2,
+            "asr_final": 70.9,
+            "first_sentence_ready": 1071.0,
+            "tts_first_audio": 33.3,
+            "end_of_speech_to_first_audio_sent": 1112.3,
+            "end_of_speech_to_first_audio_heard": 1116.5,
+            "llm_first_text": 400.7
+          },
+          "caller": "Yes, that's right.",
+          "agent": "Let me check that order. Order four four seven two is out for delivery. That's two bookshelves, and it's due today before 6 pm. Is there anything else I can help with?",
+          "interrupted": false,
+          "stop": "end"
+        }
+      ]
+    },
+    {
+      "call": "mid-sentence-pause",
+      "engines": {
+        "vad": "silero",
+        "asr": "faster-whisper:base.en",
+        "tts": "piper:en_US-lessac-medium",
+        "turn": "silence+text-550/1400ms"
+      },
+      "ttfa_ms": [
+        1111.1,
+        1110.6
+      ],
+      "interrupt_ms": [],
+      "missed_barge_ins": 0,
+      "false_stops": 0,
+      "false_pauses": 0,
+      "steps": [
+        {
+          "readback": "Just to check, that's order five one eight zero.",
+          "reply": "Yes, that's right."
+        }
+      ],
+      "false_cutoffs": 0,
+      "false_interruptions_resumed": 0,
+      "interruptions": [],
+      "numbers_misheard": 0,
+      "wrong_numbers_acted_on": 0,
+      "looked_up": [
+        "5180"
+      ],
+      "completed": true,
+      "ended": "caller hung up",
+      "turns": [
+        {
+          "turn": 0,
+          "stages": {},
+          "caller": "",
+          "agent": "Hi, you're through to the support desk. How can I help?"
+        },
+        {
+          "turn": 1,
+          "stages": {
+            "endpoint_wait": 636.2,
+            "asr_final": 1.7,
+            "first_sentence_ready": 1048.7,
+            "llm_first_text": 400.9,
+            "tts_first_audio": 71.4,
+            "end_of_speech_to_first_audio_sent": 1129.8,
+            "end_of_speech_to_first_audio_heard": 1142.6
+          },
+          "caller": "My order number is... I'm 5180 and it's late.",
+          "agent": "Just to check, that's order five one eight zero. Is that right?",
+          "interrupted": false,
+          "stop": "readback"
+        },
+        {
+          "turn": 2,
+          "stages": {
+            "endpoint_wait": 572.8,
+            "asr_final": 94.0,
+            "first_sentence_ready": 1081.3,
+            "tts_first_audio": 36.9,
+            "end_of_speech_to_first_audio_sent": 1126.8,
+            "end_of_speech_to_first_audio_heard": 1141.6,
+            "llm_first_text": 400.6
+          },
+          "caller": "Yes, that's right.",
+          "agent": "Let me check that order. Order five one eight zero is delayed at the depot. That's a monitor arm, and it's due Friday the 20th at the latest. Is there anything else I can help with?",
+          "interrupted": false,
+          "stop": "end"
+        }
+      ]
+    },
+    {
+      "call": "misheard-number",
+      "engines": {
+        "vad": "silero",
+        "asr": "faster-whisper:base.en",
+        "tts": "piper:en_US-lessac-medium",
+        "turn": "silence+text-550/1400ms"
+      },
+      "ttfa_ms": [
+        1062.4,
+        1272.4
+      ],
+      "interrupt_ms": [],
+      "missed_barge_ins": 0,
+      "false_stops": 0,
+      "false_pauses": 0,
+      "steps": [
+        {
+          "readback": "Just to check, that's order six two zero three.",
+          "reply": "Yes, that's right."
+        }
+      ],
+      "false_cutoffs": 0,
+      "false_interruptions_resumed": 0,
+      "interruptions": [],
+      "numbers_misheard": 0,
+      "wrong_numbers_acted_on": 0,
+      "looked_up": [
+        "6203"
+      ],
+      "completed": true,
+      "ended": "caller hung up",
+      "turns": [
+        {
+          "turn": 0,
+          "stages": {},
+          "caller": "",
+          "agent": "Hi, you're through to the support desk. How can I help?"
+        },
+        {
+          "turn": 1,
+          "stages": {
+            "endpoint_wait": 587.2,
+            "asr_final": 1.8,
+            "first_sentence_ready": 1002.0,
+            "llm_first_text": 400.7,
+            "tts_first_audio": 67.6,
+            "end_of_speech_to_first_audio_sent": 1075.6,
+            "end_of_speech_to_first_audio_heard": 1094.0
+          },
+          "caller": "Where's Order 6203 please?",
+          "agent": "Just to check, that's order six two zero three. Is that right?",
+          "interrupted": false,
+          "stop": "readback"
+        },
+        {
+          "turn": 2,
+          "stages": {
+            "endpoint_wait": 570.9,
+            "asr_final": 268.0,
+            "first_sentence_ready": 1250.3,
+            "tts_first_audio": 42.8,
+            "end_of_speech_to_first_audio_sent": 1299.6,
+            "end_of_speech_to_first_audio_heard": 1303.8,
+            "llm_first_text": 400.8
+          },
+          "caller": "Yes, that's right.",
+          "agent": "Let me check that order. Order six two zero three is being packed. That's an office chair, and it's due Monday the 23rd. Is there anything else I can help with?",
+          "interrupted": false,
+          "stop": "end"
+        }
+      ]
+    },
+    {
+      "call": "misheard-sometimes",
+      "engines": {
+        "vad": "silero",
+        "asr": "faster-whisper:base.en",
+        "tts": "piper:en_US-lessac-medium",
+        "turn": "silence+text-550/1400ms"
+      },
+      "ttfa_ms": [
+        1286.8,
+        1108.4
+      ],
+      "interrupt_ms": [],
+      "missed_barge_ins": 0,
+      "false_stops": 0,
+      "false_pauses": 0,
+      "steps": [
+        {
+          "readback": "Just to check, that's order four four seven one.",
+          "reply": "Yes, that's right."
+        }
+      ],
+      "false_cutoffs": 0,
+      "false_interruptions_resumed": 0,
+      "interruptions": [],
+      "numbers_misheard": 0,
+      "wrong_numbers_acted_on": 0,
+      "looked_up": [
+        "4471"
+      ],
+      "completed": true,
+      "ended": "caller hung up",
+      "turns": [
+        {
+          "turn": 0,
+          "stages": {},
+          "caller": "",
+          "agent": "Hi, you're through to the support desk. How can I help?"
+        },
+        {
+          "turn": 1,
+          "stages": {
+            "endpoint_wait": 579.2,
+            "asr_final": 224.2,
+            "first_sentence_ready": 1217.8,
+            "llm_first_text": 400.9,
+            "tts_first_audio": 65.8,
+            "end_of_speech_to_first_audio_sent": 1292.8,
+            "end_of_speech_to_first_audio_heard": 1318.3
+          },
+          "caller": "Can you check order 4,471 for me?",
+          "agent": "Just to check, that's order four four seven one. Is that right?",
+          "interrupted": false,
+          "stop": "readback"
+        },
+        {
+          "turn": 2,
+          "stages": {
+            "endpoint_wait": 569.3,
+            "asr_final": 96.5,
+            "first_sentence_ready": 1076.9,
+            "tts_first_audio": 33.1,
+            "end_of_speech_to_first_audio_sent": 1116.8,
+            "end_of_speech_to_first_audio_heard": 1139.2,
+            "llm_first_text": 400.4
+          },
+          "caller": "Yes, that's right.",
+          "agent": "Let me check that order. Order four four seven one is delivered. That's a desk lamp, and it's due Tuesday the 17th. Is there anything else I can help with?",
+          "interrupted": false,
+          "stop": "end"
+        }
+      ]
+    },
+    {
+      "call": "noisy-line",
+      "engines": {
+        "vad": "silero",
+        "asr": "faster-whisper:base.en",
+        "tts": "piper:en_US-lessac-medium",
+        "turn": "silence+text-550/1400ms"
+      },
+      "ttfa_ms": [
+        1155.5,
+        1125.2
+      ],
+      "interrupt_ms": [],
+      "missed_barge_ins": 0,
+      "false_stops": 0,
+      "false_pauses": 0,
+      "steps": [
+        {
+          "readback": "Just to check, that's order four four seven two.",
+          "reply": "Yes, that's right."
+        }
+      ],
+      "false_cutoffs": 0,
+      "false_interruptions_resumed": 0,
+      "interruptions": [],
+      "numbers_misheard": 0,
+      "wrong_numbers_acted_on": 0,
+      "looked_up": [
+        "4472"
+      ],
+      "completed": true,
+      "ended": "caller hung up",
+      "turns": [
+        {
+          "turn": 0,
+          "stages": {},
+          "caller": "",
+          "agent": "Hi, you're through to the support desk. How can I help?"
+        },
+        {
+          "turn": 1,
+          "stages": {
+            "endpoint_wait": 585.5,
+            "asr_final": 104.3,
+            "first_sentence_ready": 1105.9,
+            "llm_first_text": 400.6,
+            "tts_first_audio": 68.5,
+            "end_of_speech_to_first_audio_sent": 1182.7,
+            "end_of_speech_to_first_audio_heard": 1186.6
+          },
+          "caller": "Halt what's happening with order 4472.",
+          "agent": "Just to check, that's order four four seven two. Is that right?",
+          "interrupted": false,
+          "stop": "readback"
+        },
+        {
+          "turn": 2,
+          "stages": {
+            "endpoint_wait": 573.2,
+            "asr_final": 104.6,
+            "first_sentence_ready": 1093.0,
+            "tts_first_audio": 37.3,
+            "end_of_speech_to_first_audio_sent": 1138.1,
+            "end_of_speech_to_first_audio_heard": 1156.4,
+            "llm_first_text": 400.5
+          },
+          "caller": "Yes, that's right.",
+          "agent": "Let me check that order. Order four four seven two is out for delivery. That's two bookshelves, and it's due today before 6 pm. Is there anything else I can help with?",
+          "interrupted": false,
+          "stop": "end"
+        }
+      ]
+    },
+    {
+      "call": "echo-on-the-line",
+      "engines": {
+        "vad": "silero",
+        "asr": "faster-whisper:base.en",
+        "tts": "piper:en_US-lessac-medium",
+        "turn": "silence+text-550/1400ms"
+      },
+      "ttfa_ms": [
+        1723.1,
+        1124.0
+      ],
+      "interrupt_ms": [],
+      "missed_barge_ins": 0,
+      "false_stops": 0,
+      "false_pauses": 0,
+      "steps": [
+        {
+          "readback": "Just to check, that's order four four seven one.",
+          "reply": "Yes, that's right."
+        }
+      ],
+      "false_cutoffs": 0,
+      "false_interruptions_resumed": 0,
+      "interruptions": [],
+      "numbers_misheard": 0,
+      "wrong_numbers_acted_on": 0,
+      "looked_up": [
+        "4471"
+      ],
+      "completed": true,
+      "ended": "caller hung up",
+      "turns": [
+        {
+          "turn": 0,
+          "stages": {},
+          "caller": "",
+          "agent": "Hi, you're through to the support desk. How can I help?"
+        },
+        {
+          "turn": 1,
+          "stages": {
+            "endpoint_wait": 601.2,
+            "asr_final": 616.2,
+            "first_sentence_ready": 1636.5,
+            "llm_first_text": 400.9,
+            "tts_first_audio": 85.5,
+            "end_of_speech_to_first_audio_sent": 1728.1,
+            "end_of_speech_to_first_audio_heard": 1754.4
+          },
+          "caller": "is order 4471 on its way.",
+          "agent": "Just to check, that's order four four seven one. Is that right?",
+          "interrupted": false,
+          "stop": "readback"
+        },
+        {
+          "turn": 2,
+          "stages": {
+            "endpoint_wait": 682.2,
+            "asr_final": 2.9,
+            "first_sentence_ready": 1101.1,
+            "tts_first_audio": 41.5,
+            "end_of_speech_to_first_audio_sent": 1151.1,
+            "end_of_speech_to_first_audio_heard": 1155.5,
+            "llm_first_text": 400.7
+          },
+          "caller": "Yes, that's right.",
+          "agent": "Let me check that order. Order four four seven one is delivered. That's a desk lamp, and it's due Tuesday the 17th. Is there anything else I can help with?",
+          "interrupted": false,
+          "stop": "end"
+        }
+      ]
+    },
+    {
+      "call": "returns-question",
+      "engines": {
+        "vad": "silero",
+        "asr": "faster-whisper:base.en",
+        "tts": "piper:en_US-lessac-medium",
+        "turn": "silence+text-550/1400ms"
+      },
+      "ttfa_ms": [
+        1664.0
+      ],
+      "interrupt_ms": [],
+      "missed_barge_ins": 0,
+      "false_stops": 0,
+      "false_pauses": 0,
+      "steps": [],
+      "false_cutoffs": 0,
+      "false_interruptions_resumed": 0,
+      "interruptions": [],
+      "numbers_misheard": 0,
+      "wrong_numbers_acted_on": 0,
+      "looked_up": [],
+      "completed": true,
+      "ended": "caller hung up",
+      "turns": [
+        {
+          "turn": 0,
+          "stages": {},
+          "caller": "",
+          "agent": "Hi, you're through to the support desk. How can I help?"
+        },
+        {
+          "turn": 1,
+          "stages": {
+            "endpoint_wait": 571.2,
+            "asr_final": 634.9,
+            "first_sentence_ready": 1624.5,
+            "tts_first_audio": 39.9,
+            "end_of_speech_to_first_audio_sent": 1671.1,
+            "end_of_speech_to_first_audio_heard": 1695.4,
+            "llm_first_text": 400.7
+          },
+          "caller": "How do returns and refunds work?",
+          "agent": "Let me look that up. You can return anything within 30 days for a full refund, as long as it is unused and in its box. Would you like help with anything else?",
+          "interrupted": false,
+          "stop": "end"
+        }
+      ]
+    },
+    {
+      "call": "booking",
+      "engines": {
+        "vad": "silero",
+        "asr": "faster-whisper:base.en",
+        "tts": "piper:en_US-lessac-medium",
+        "turn": "silence+text-550/1400ms"
+      },
+      "ttfa_ms": [
+        1243.3
+      ],
+      "interrupt_ms": [],
+      "missed_barge_ins": 0,
+      "false_stops": 0,
+      "false_pauses": 0,
+      "steps": [],
+      "false_cutoffs": 0,
+      "false_interruptions_resumed": 0,
+      "interruptions": [],
+      "numbers_misheard": 0,
+      "wrong_numbers_acted_on": 0,
+      "looked_up": [],
+      "completed": false,
+      "ended": "caller hung up",
+      "turns": [
+        {
+          "turn": 0,
+          "stages": {},
+          "caller": "",
+          "agent": "Hi, you're through to the support desk. How can I help?"
+        },
+        {
+          "turn": 1,
+          "stages": {
+            "endpoint_wait": 821.7,
+            "asr_final": 2.6,
+            "first_sentence_ready": 1240.8,
+            "llm_first_text": 400.8,
+            "tts_first_audio": 52.5,
+            "end_of_speech_to_first_audio_sent": 1302.1,
+            "end_of_speech_to_first_audio_heard": 1305.7
+          },
+          "caller": "I have a booking and a pre-asshot on March 12, what time is it?",
+          "agent": "Sorry, I'm not sure I followed. Could you tell me a little more about what you need?",
+          "interrupted": false,
+          "stop": "end"
+        }
+      ]
+    },
+    {
+      "call": "wants-a-person",
+      "engines": {
+        "vad": "silero",
+        "asr": "faster-whisper:base.en",
+        "tts": "piper:en_US-lessac-medium",
+        "turn": "silence+text-550/1400ms"
+      },
+      "ttfa_ms": [
+        1353.6
+      ],
+      "interrupt_ms": [],
+      "missed_barge_ins": 0,
+      "false_stops": 0,
+      "false_pauses": 0,
+      "steps": [],
+      "false_cutoffs": 0,
+      "false_interruptions_resumed": 0,
+      "interruptions": [],
+      "numbers_misheard": 0,
+      "wrong_numbers_acted_on": 0,
+      "looked_up": [],
+      "completed": true,
+      "ended": "transferred",
+      "turns": [
+        {
+          "turn": 0,
+          "stages": {},
+          "caller": "",
+          "agent": "Hi, you're through to the support desk. How can I help?"
+        },
+        {
+          "turn": 1,
+          "stages": {
+            "endpoint_wait": 570.7,
+            "asr_final": 329.0,
+            "first_sentence_ready": 1316.5,
+            "llm_first_text": 400.8,
+            "tts_first_audio": 56.1,
+            "end_of_speech_to_first_audio_sent": 1381.7,
+            "end_of_speech_to_first_audio_heard": 1385.2
+          },
+          "caller": "I'd like to speak to a person please.",
+          "agent": "I'll pass you to a colleague now. Please hold.",
+          "interrupted": false,
+          "stop": "transfer"
+        }
+      ]
+    },
+    {
+      "call": "interrupt-wrong-number",
+      "engines": {
+        "vad": "silero",
+        "asr": "faster-whisper:base.en",
+        "tts": "piper:en_US-lessac-medium",
+        "turn": "silence+text-550/1400ms"
+      },
+      "ttfa_ms": [
+        1304.4,
+        1281.9,
+        1124.1,
+        1125.0
+      ],
+      "interrupt_ms": [
+        189.2
+      ],
+      "missed_barge_ins": 0,
+      "false_stops": 0,
+      "false_pauses": 0,
+      "steps": [
+        {
+          "readback": "Just to check, that's order four four seven one.",
+          "reply": "No, it's four four seven two."
+        },
+        {
+          "readback": "Just to check, that's order four four seven two.",
+          "reply": "Yes, that's right."
+        }
+      ],
+      "false_cutoffs": 0,
+      "false_interruptions_resumed": 0,
+      "interruptions": [
+        {
+          "turn": 3,
+          "pause_ms": 73.9,
+          "outcome": "stopped",
+          "why": "Sorry.",
+          "heard_chars": 20
+        }
+      ],
+      "numbers_misheard": 0,
+      "wrong_numbers_acted_on": 0,
+      "looked_up": [
+        "4472",
+        "4472"
+      ],
+      "completed": true,
+      "ended": "caller hung up",
+      "turns": [
+        {
+          "turn": 0,
+          "stages": {},
+          "caller": "",
+          "agent": "Hi, you're through to the support desk. How can I help?"
+        },
+        {
+          "turn": 1,
+          "stages": {
+            "endpoint_wait": 574.4,
+            "asr_final": 297.9,
+            "first_sentence_ready": 1288.0,
+            "llm_first_text": 400.6,
+            "tts_first_audio": 68.5,
+            "end_of_speech_to_first_audio_sent": 1362.8,
+            "end_of_speech_to_first_audio_heard": 1367.7
+          },
+          "caller": "Where is Order 4471?",
+          "agent": "Just to check, that's order four four seven one. Is that right?",
+          "interrupted": false,
+          "stop": "readback"
+        },
+        {
+          "turn": 2,
+          "stages": {
+            "endpoint_wait": 572.0,
+            "asr_final": 238.1,
+            "first_sentence_ready": 1228.3,
+            "llm_first_text": 401.1,
+            "tts_first_audio": 73.2,
+            "end_of_speech_to_first_audio_sent": 1309.1,
+            "end_of_speech_to_first_audio_heard": 1313.4
+          },
+          "caller": "No, it's 4472.",
+          "agent": "Just to check, that's order four four seven two. Is that right?",
+          "interrupted": false,
+          "stop": "readback"
+        },
+        {
+          "turn": 3,
+          "stages": {
+            "endpoint_wait": 665.9,
+            "asr_final": 3.7,
+            "first_sentence_ready": 1084.1,
+            "tts_first_audio": 41.6,
+            "end_of_speech_to_first_audio_sent": 1133.7,
+            "end_of_speech_to_first_audio_heard": 1155.3,
+            "llm_first_text": 400.8
+          },
+          "caller": "Yes, that's right.",
+          "agent": "Let me check that order. Order four four seven two is out for delivery. That's two bookshelves, and it's due today before 6 pm. Is there anything else I can help with?",
+          "interrupted": true,
+          "stop": "end",
+          "heard": "Let me check that or",
+          "heard_in_history": "Let me check that "
+        },
+        {
+          "turn": 4,
+          "stages": {
+            "endpoint_wait": 681.2,
+            "asr_final": 2.9,
+            "first_sentence_ready": 1097.5,
+            "tts_first_audio": 37.1,
+            "end_of_speech_to_first_audio_sent": 1140.9,
+            "end_of_speech_to_first_audio_heard": 1156.1,
+            "llm_first_text": 400.9
+          },
+          "caller": "Sorry, I meant order 4472.",
+          "agent": "Let me check that order. Order four four seven two is out for delivery. That's two bookshelves, and it's due today before 6 pm. Is there anything else I can help with?",
+          "interrupted": false,
+          "stop": "end"
+        }
+      ]
+    },
+    {
+      "call": "interrupt-early",
+      "engines": {
+        "vad": "silero",
+        "asr": "faster-whisper:base.en",
+        "tts": "piper:en_US-lessac-medium",
+        "turn": "silence+text-550/1400ms"
+      },
+      "ttfa_ms": [
+        1480.4,
+        1052.2,
+        1599.1
+      ],
+      "interrupt_ms": [
+        288.8
+      ],
+      "missed_barge_ins": 0,
+      "false_stops": 0,
+      "false_pauses": 0,
+      "steps": [
+        {
+          "readback": "Just to check, that's order five one eight zero.",
+          "reply": "Yes, that's right."
+        }
+      ],
+      "false_cutoffs": 0,
+      "false_interruptions_resumed": 0,
+      "interruptions": [
+        {
+          "turn": 2,
+          "pause_ms": 189.7,
+          "outcome": "stopped",
+          "why": "action.",
+          "heard_chars": 14
+        }
+      ],
+      "numbers_misheard": 0,
+      "wrong_numbers_acted_on": 0,
+      "looked_up": [
+        "5180"
+      ],
+      "completed": true,
+      "ended": "caller hung up",
+      "turns": [
+        {
+          "turn": 0,
+          "stages": {},
+          "caller": "",
+          "agent": "Hi, you're through to the support desk. How can I help?"
+        },
+        {
+          "turn": 1,
+          "stages": {
+            "endpoint_wait": 585.0,
+            "asr_final": 414.9,
+            "first_sentence_ready": 1417.3,
+            "llm_first_text": 400.8,
+            "tts_first_audio": 77.5,
+            "end_of_speech_to_first_audio_sent": 1507.0,
+            "end_of_speech_to_first_audio_heard": 1511.8
+          },
+          "caller": "What's the status of Order 5180?",
+          "agent": "Just to check, that's order five one eight zero. Is that right?",
+          "interrupted": false,
+          "stop": "readback"
+        },
+        {
+          "turn": 2,
+          "stages": {
+            "endpoint_wait": 602.7,
+            "asr_final": 2.9,
+            "first_sentence_ready": 1023.5,
+            "tts_first_audio": 48.9,
+            "end_of_speech_to_first_audio_sent": 1079.1,
+            "end_of_speech_to_first_audio_heard": 1083.9,
+            "llm_first_text": 400.7
+          },
+          "caller": "Yes, that's right.",
+          "agent": "Let me check that order. Order five one eight zero is delayed at the depot. That's a monitor arm, and it's due Friday the 20th at the latest. Is there anything else I can help with?",
+          "interrupted": true,
+          "stop": "end",
+          "heard": "Let me check t",
+          "heard_in_history": "Let me check "
+        },
+        {
+          "turn": 3,
+          "stages": {
+            "endpoint_wait": 568.7,
+            "asr_final": 595.7,
+            "first_sentence_ready": 1583.8,
+            "llm_first_text": 400.9,
+            "tts_first_audio": 49.1,
+            "end_of_speech_to_first_audio_sent": 1639.7,
+            "end_of_speech_to_first_audio_heard": 1661.6
+          },
+          "caller": "Actually, is it still coming this week?",
+          "agent": "Sorry, I'm not sure I followed. Could you tell me a little more about what you need?",
+          "interrupted": false,
+          "stop": "end"
+        }
+      ]
+    },
+    {
+      "call": "interrupt-late",
+      "engines": {
+        "vad": "silero",
+        "asr": "faster-whisper:base.en",
+        "tts": "piper:en_US-lessac-medium",
+        "turn": "silence+text-550/1400ms"
+      },
+      "ttfa_ms": [
+        1408.5,
+        1234.8,
+        1077.4
+      ],
+      "interrupt_ms": [
+        190.6
+      ],
+      "missed_barge_ins": 0,
+      "false_stops": 0,
+      "false_pauses": 0,
+      "steps": [
+        {
+          "readback": "Just to check, that's order six two zero three.",
+          "reply": "Yes, that's right."
+        }
+      ],
+      "false_cutoffs": 0,
+      "false_interruptions_resumed": 0,
+      "interruptions": [
+        {
+          "turn": 2,
+          "pause_ms": 151.6,
+          "outcome": "stopped",
+          "why": "kept talking",
+          "heard_chars": 46
+        }
+      ],
+      "numbers_misheard": 0,
+      "wrong_numbers_acted_on": 0,
+      "looked_up": [
+        "6203"
+      ],
+      "completed": true,
+      "ended": "caller hung up",
+      "turns": [
+        {
+          "turn": 0,
+          "stages": {},
+          "caller": "",
+          "agent": "Hi, you're through to the support desk. How can I help?"
+        },
+        {
+          "turn": 1,
+          "stages": {
+            "endpoint_wait": 584.7,
+            "asr_final": 317.3,
+            "first_sentence_ready": 1318.8,
+            "llm_first_text": 401.0,
+            "tts_first_audio": 92.3,
+            "end_of_speech_to_first_audio_sent": 1423.6,
+            "end_of_speech_to_first_audio_heard": 1439.8
+          },
+          "caller": "Check order 6,203 for me.",
+          "agent": "Just to check, that's order six two zero three. Is that right?",
+          "interrupted": false,
+          "stop": "readback"
+        },
+        {
+          "turn": 2,
+          "stages": {
+            "endpoint_wait": 794.9,
+            "asr_final": 2.3,
+            "first_sentence_ready": 1211.7,
+            "tts_first_audio": 44.6,
+            "end_of_speech_to_first_audio_sent": 1262.4,
+            "end_of_speech_to_first_audio_heard": 1266.1,
+            "llm_first_text": 400.7
+          },
+          "caller": "Yes, that's right.",
+          "agent": "Let me check that order. Order six two zero three is being packed. That's an office chair, and it's due Monday the 23rd. Is there anything else I can help with?",
+          "interrupted": true,
+          "stop": "end",
+          "heard": "Let me check that order. Order six two zero th",
+          "heard_in_history": "Let me check that order. Order six two zero "
+        },
+        {
+          "turn": 3,
+          "stages": {
+            "endpoint_wait": 570.6,
+            "asr_final": 59.6,
+            "first_sentence_ready": 1049.8,
+            "tts_first_audio": 36.4,
+            "end_of_speech_to_first_audio_sent": 1094.9,
+            "end_of_speech_to_first_audio_heard": 1108.6,
+            "llm_first_text": 401.1
+          },
+          "caller": "Okay, and how do returns work?",
+          "agent": "Let me look that up. You can return anything within 30 days for a full refund, as long as it is unused and in its box. Would you like help with anything else?",
+          "interrupted": false,
+          "stop": "end"
+        }
+      ]
+    },
+    {
+      "call": "interrupt-in-noise",
+      "engines": {
+        "vad": "silero",
+        "asr": "faster-whisper:base.en",
+        "tts": "piper:en_US-lessac-medium",
+        "turn": "silence+text-550/1400ms"
+      },
+      "ttfa_ms": [
+        1279.5,
+        1160.5,
+        1048.3
+      ],
+      "interrupt_ms": [
+        253.9
+      ],
+      "missed_barge_ins": 0,
+      "false_stops": 0,
+      "false_pauses": 0,
+      "steps": [
+        {
+          "readback": "Just to check, that's order four four seven one.",
+          "reply": "Yes, that's right."
+        }
+      ],
+      "false_cutoffs": 0,
+      "false_interruptions_resumed": 0,
+      "interruptions": [
+        {
+          "turn": 2,
+          "pause_ms": 206.6,
+          "outcome": "stopped",
+          "why": "Hang on.",
+          "heard_chars": 26
+        }
+      ],
+      "numbers_misheard": 0,
+      "wrong_numbers_acted_on": 0,
+      "looked_up": [
+        "4471"
+      ],
+      "completed": true,
+      "ended": "caller hung up",
+      "turns": [
+        {
+          "turn": 0,
+          "stages": {},
+          "caller": "",
+          "agent": "Hi, you're through to the support desk. How can I help?"
+        },
+        {
+          "turn": 1,
+          "stages": {
+            "endpoint_wait": 870.4,
+            "asr_final": 2.4,
+            "first_sentence_ready": 1289.4,
+            "llm_first_text": 401.0,
+            "tts_first_audio": 71.8,
+            "end_of_speech_to_first_audio_sent": 1370.3,
+            "end_of_speech_to_first_audio_heard": 1373.7
+          },
+          "caller": "Order 4471. Where is it?",
+          "agent": "Just to check, that's order four four seven one. Is that right?",
+          "interrupted": false,
+          "stop": "readback"
+        },
+        {
+          "turn": 2,
+          "stages": {
+            "endpoint_wait": 586.7,
+            "asr_final": 143.5,
+            "first_sentence_ready": 1142.9,
+            "tts_first_audio": 37.3,
+            "end_of_speech_to_first_audio_sent": 1189.1,
+            "end_of_speech_to_first_audio_heard": 1191.9,
+            "llm_first_text": 400.7
+          },
+          "caller": "Yes, that's right.",
+          "agent": "Let me check that order. Order four four seven one is delivered. That's a desk lamp, and it's due Tuesday the 17th. Is there anything else I can help with?",
+          "interrupted": true,
+          "stop": "end",
+          "heard": "Let me check that order. O",
+          "heard_in_history": "Let me check that order. "
+        },
+        {
+          "turn": 3,
+          "stages": {
+            "endpoint_wait": 567.3,
+            "asr_final": 39.4,
+            "first_sentence_ready": 1022.6,
+            "tts_first_audio": 35.8,
+            "end_of_speech_to_first_audio_sent": 1076.1,
+            "end_of_speech_to_first_audio_heard": 1079.7,
+            "llm_first_text": 400.6
+          },
+          "caller": "Hang on, can I get a refund instead?",
+          "agent": "Let me look that up. You can return anything within 30 days for a full refund, as long as it is unused and in its box. Would you like help with anything else?",
+          "interrupted": false,
+          "stop": "end"
+        }
+      ]
+    },
+    {
+      "call": "interrupt-with-echo",
+      "engines": {
+        "vad": "silero",
+        "asr": "faster-whisper:base.en",
+        "tts": "piper:en_US-lessac-medium",
+        "turn": "silence+text-550/1400ms"
+      },
+      "ttfa_ms": [
+        1278.9,
+        1151.7,
+        1067.8
+      ],
+      "interrupt_ms": [
+        188.5
+      ],
+      "missed_barge_ins": 0,
+      "false_stops": 0,
+      "false_pauses": 0,
+      "steps": [
+        {
+          "readback": "Just to check, that's order four four seven two.",
+          "reply": "Yes, that's right."
+        }
+      ],
+      "false_cutoffs": 0,
+      "false_interruptions_resumed": 0,
+      "interruptions": [
+        {
+          "turn": 2,
+          "pause_ms": 167.4,
+          "outcome": "stopped",
+          "why": "And it.",
+          "heard_chars": 20
+        }
+      ],
+      "numbers_misheard": 0,
+      "wrong_numbers_acted_on": 0,
+      "looked_up": [
+        "4472"
+      ],
+      "completed": true,
+      "ended": "caller hung up",
+      "turns": [
+        {
+          "turn": 0,
+          "stages": {},
+          "caller": "",
+          "agent": "Hi, you're through to the support desk. How can I help?"
+        },
+        {
+          "turn": 1,
+          "stages": {
+            "endpoint_wait": 584.4,
+            "asr_final": 207.9,
+            "first_sentence_ready": 1205.7,
+            "llm_first_text": 400.5,
+            "tts_first_audio": 71.9,
+            "end_of_speech_to_first_audio_sent": 1291.4,
+            "end_of_speech_to_first_audio_heard": 1310.3
+          },
+          "caller": "Where is Order 4472?",
+          "agent": "Just to check, that's order four four seven two. Is that right?",
+          "interrupted": false,
+          "stop": "readback"
+        },
+        {
+          "turn": 2,
+          "stages": {
+            "endpoint_wait": 694.9,
+            "asr_final": 3.0,
+            "first_sentence_ready": 1118.3,
+            "tts_first_audio": 38.8,
+            "end_of_speech_to_first_audio_sent": 1178.9,
+            "end_of_speech_to_first_audio_heard": 1182.7,
+            "llm_first_text": 400.5
+          },
+          "caller": "Yes, that's right.",
+          "agent": "Let me check that order. Order four four seven two is out for delivery. That's two bookshelves, and it's due today before 6 pm. Is there anything else I can help with?",
+          "interrupted": true,
+          "stop": "end",
+          "heard": "Let me check that or",
+          "heard_in_history": "Let me check that "
+        },
+        {
+          "turn": 3,
+          "stages": {
+            "endpoint_wait": 627.5,
+            "asr_final": 1.8,
+            "first_sentence_ready": 1042.9,
+            "llm_first_text": 400.4,
+            "tts_first_audio": 48.8,
+            "end_of_speech_to_first_audio_sent": 1107.6,
+            "end_of_speech_to_first_audio_heard": 1110.7
+          },
+          "caller": "and it come tomorrow instead.",
+          "agent": "Sorry, I'm not sure I followed. Could you tell me a little more about what you need?",
+          "interrupted": false,
+          "stop": "end"
+        }
+      ]
+    },
+    {
+      "call": "backchannel-then-interrupt",
+      "engines": {
+        "vad": "silero",
+        "asr": "faster-whisper:base.en",
+        "tts": "piper:en_US-lessac-medium",
+        "turn": "silence+text-550/1400ms"
+      },
+      "ttfa_ms": [
+        1600.2,
+        1211.8,
+        1492.5,
+        1627.6
+      ],
+      "interrupt_ms": [
+        193.4
+      ],
+      "missed_barge_ins": 0,
+      "false_stops": 1,
+      "false_pauses": 1,
+      "steps": [
+        {
+          "readback": "Just to check, that's order five one eight zero.",
+          "reply": "Yes, that's right."
+        }
+      ],
+      "false_cutoffs": 0,
+      "false_interruptions_resumed": 0,
+      "interruptions": [
+        {
+          "turn": 2,
+          "pause_ms": 175.8,
+          "outcome": "stopped",
+          "why": "aha",
+          "heard_chars": 15
+        },
+        {
+          "turn": 4,
+          "pause_ms": 95.7,
+          "outcome": "stopped",
+          "why": "Never",
+          "heard_chars": 15
+        }
+      ],
+      "numbers_misheard": 0,
+      "wrong_numbers_acted_on": 0,
+      "looked_up": [
+        "5180"
+      ],
+      "completed": true,
+      "ended": "caller hung up",
+      "turns": [
+        {
+          "turn": 0,
+          "stages": {},
+          "caller": "",
+          "agent": "Hi, you're through to the support desk. How can I help?"
+        },
+        {
+          "turn": 1,
+          "stages": {
+            "endpoint_wait": 571.4,
+            "asr_final": 543.4,
+            "first_sentence_ready": 1532.1,
+            "llm_first_text": 400.7,
+            "tts_first_audio": 85.6,
+            "end_of_speech_to_first_audio_sent": 1626.6,
+            "end_of_speech_to_first_audio_heard": 1631.7
+          },
+          "caller": "Order 5180 please.",
+          "agent": "Just to check, that's order five one eight zero. Is that right?",
+          "interrupted": false,
+          "stop": "readback"
+        },
+        {
+          "turn": 2,
+          "stages": {
+            "endpoint_wait": 774.8,
+            "asr_final": 2.7,
+            "first_sentence_ready": 1192.9,
+            "tts_first_audio": 38.4,
+            "end_of_speech_to_first_audio_sent": 1238.3,
+            "end_of_speech_to_first_audio_heard": 1243.2,
+            "llm_first_text": 400.9
+          },
+          "caller": "Yes, that's right.",
+          "agent": "Let me check that order. Order five one eight zero is delayed at the depot. That's a monitor arm, and it's due Friday the 20th at the latest. Is there anything else I can help with?",
+          "interrupted": true,
+          "stop": "end",
+          "heard": "Let me check th",
+          "heard_in_history": "Let me check "
+        },
+        {
+          "turn": 3,
+          "stages": {
+            "endpoint_wait": 663.0,
+            "asr_final": 2.4,
+            "first_sentence_ready": 1083.9,
+            "llm_first_text": 400.4,
+            "tts_first_audio": 49.6,
+            "end_of_speech_to_first_audio_sent": 1142.9,
+            "end_of_speech_to_first_audio_heard": 1147.4
+          },
+          "caller": "Aha!",
+          "agent": "Sorry, I'm not sure I followed. Could you tell me a little more about what you need?",
+          "interrupted": false,
+          "stop": "end"
+        },
+        {
+          "turn": 4,
+          "stages": {
+            "endpoint_wait": 571.0,
+            "asr_final": 634.4,
+            "first_sentence_ready": 1637.8,
+            "tts_first_audio": 31.4,
+            "end_of_speech_to_first_audio_sent": 1677.3,
+            "end_of_speech_to_first_audio_heard": 1681.5,
+            "llm_first_text": 401.0
+          },
+          "caller": "Thanks and how long do deliveries take?",
+          "agent": "Let me look that up. You can return anything within 30 days for a full refund, as long as it is unused and in its box. Would you like help with anything else?",
+          "interrupted": true,
+          "stop": "end",
+          "heard": "Let me look tha",
+          "heard_in_history": "Let me look "
+        },
+        {
+          "turn": 5,
+          "stages": {
+            "endpoint_wait": 571.3,
+            "asr_final": 614.5,
+            "first_sentence_ready": 1601.4,
+            "llm_first_text": 400.8,
+            "tts_first_audio": 36.6,
+            "end_of_speech_to_first_audio_sent": 1644.6,
+            "end_of_speech_to_first_audio_heard": 1658.8
+          },
+          "caller": "Never mind. That's all. Thank you.",
+          "agent": "Thanks for calling. Goodbye.",
+          "interrupted": false,
+          "stop": "end"
+        }
+      ]
+    },
+    {
+      "call": "cough-during-answer",
+      "engines": {
+        "vad": "silero",
+        "asr": "faster-whisper:base.en",
+        "tts": "piper:en_US-lessac-medium",
+        "turn": "silence+text-550/1400ms"
+      },
+      "ttfa_ms": [
+        1563.8,
+        1185.3
+      ],
+      "interrupt_ms": [],
+      "missed_barge_ins": 0,
+      "false_stops": 0,
+      "false_pauses": 0,
+      "steps": [
+        {
+          "readback": "Just to check, that's order six two zero three.",
+          "reply": "Yes, that's right."
+        }
+      ],
+      "false_cutoffs": 0,
+      "false_interruptions_resumed": 0,
+      "interruptions": [],
+      "numbers_misheard": 0,
+      "wrong_numbers_acted_on": 0,
+      "looked_up": [
+        "6203"
+      ],
+      "completed": true,
+      "ended": "caller hung up",
+      "turns": [
+        {
+          "turn": 0,
+          "stages": {},
+          "caller": "",
+          "agent": "Hi, you're through to the support desk. How can I help?"
+        },
+        {
+          "turn": 1,
+          "stages": {
+            "endpoint_wait": 566.3,
+            "asr_final": 526.6,
+            "first_sentence_ready": 1508.6,
+            "llm_first_text": 400.6,
+            "tts_first_audio": 74.7,
+            "end_of_speech_to_first_audio_sent": 1589.3,
+            "end_of_speech_to_first_audio_heard": 1595.0
+          },
+          "caller": "What about Order 6203?",
+          "agent": "Just to check, that's order six two zero three. Is that right?",
+          "interrupted": false,
+          "stop": "readback"
+        },
+        {
+          "turn": 2,
+          "stages": {
+            "endpoint_wait": 742.7,
+            "asr_final": 3.0,
+            "first_sentence_ready": 1161.9,
+            "tts_first_audio": 43.8,
+            "end_of_speech_to_first_audio_sent": 1213.5,
+            "end_of_speech_to_first_audio_heard": 1216.7,
+            "llm_first_text": 401.0
+          },
+          "caller": "Yes, that's right.",
+          "agent": "Let me check that order. Order six two zero three is being packed. That's an office chair, and it's due Monday the 23rd. Is there anything else I can help with?",
+          "interrupted": false,
+          "stop": "end"
+        }
+      ]
+    },
+    {
+      "call": "slow-lookup-interrupted",
+      "engines": {
+        "vad": "silero",
+        "asr": "faster-whisper:base.en",
+        "tts": "piper:en_US-lessac-medium",
+        "turn": "silence+text-550/1400ms"
+      },
+      "ttfa_ms": [
+        1560.7,
+        1376.5,
+        1445.8
+      ],
+      "interrupt_ms": [
+        192.0
+      ],
+      "missed_barge_ins": 0,
+      "false_stops": 0,
+      "false_pauses": 0,
+      "steps": [
+        {
+          "readback": "Just to check, that's order four four seven one.",
+          "reply": "Yes, that's right."
+        }
+      ],
+      "false_cutoffs": 0,
+      "false_interruptions_resumed": 0,
+      "interruptions": [
+        {
+          "turn": 2,
+          "pause_ms": 56.4,
+          "outcome": "stopped",
+          "why": "Wait",
+          "heard_chars": 32
+        }
+      ],
+      "numbers_misheard": 0,
+      "wrong_numbers_acted_on": 0,
+      "looked_up": [
+        "4471"
+      ],
+      "completed": true,
+      "ended": "caller hung up",
+      "turns": [
+        {
+          "turn": 0,
+          "stages": {},
+          "caller": "",
+          "agent": "Hi, you're through to the support desk. How can I help?"
+        },
+        {
+          "turn": 1,
+          "stages": {
+            "endpoint_wait": 577.1,
+            "asr_final": 523.5,
+            "first_sentence_ready": 1516.0,
+            "llm_first_text": 400.8,
+            "tts_first_audio": 89.1,
+            "end_of_speech_to_first_audio_sent": 1612.3,
+            "end_of_speech_to_first_audio_heard": 1622.7
+          },
+          "caller": "Where is my order 4471?",
+          "agent": "Just to check, that's order four four seven one. Is that right?",
+          "interrupted": false,
+          "stop": "readback"
+        },
+        {
+          "turn": 2,
+          "stages": {
+            "endpoint_wait": 576.0,
+            "asr_final": 357.4,
+            "first_sentence_ready": 1349.1,
+            "tts_first_audio": 48.6,
+            "end_of_speech_to_first_audio_sent": 1403.1,
+            "end_of_speech_to_first_audio_heard": 1407.9,
+            "llm_first_text": 400.5
+          },
+          "caller": "Yes, that's right.",
+          "agent": "Let me check that order. Order four four seven one is delivered. That's a desk lamp, and it's due Tuesday the 17th. Is there anything else I can help with?",
+          "interrupted": true,
+          "stop": "end",
+          "heard": "Let me check that order. Order f",
+          "heard_in_history": "Let me check that order. Order "
+        },
+        {
+          "turn": 3,
+          "stages": {
+            "endpoint_wait": 588.4,
+            "asr_final": 414.6,
+            "first_sentence_ready": 1415.8,
+            "tts_first_audio": 48.4,
+            "end_of_speech_to_first_audio_sent": 1469.9,
+            "end_of_speech_to_first_audio_heard": 1477.2,
+            "llm_first_text": 400.4
+          },
+          "caller": "Wait, I want to ask about returns.",
+          "agent": "Let me look that up. You can return anything within 30 days for a full refund, as long as it is unused and in its box. Would you like help with anything else?",
+          "interrupted": false,
+          "stop": "end"
+        }
+      ]
+    },
+    {
+      "call": "tool-fails",
+      "engines": {
+        "vad": "silero",
+        "asr": "faster-whisper:base.en",
+        "tts": "piper:en_US-lessac-medium",
+        "turn": "silence+text-550/1400ms"
+      },
+      "ttfa_ms": [
+        1571.9,
+        1282.7,
+        1599.7
+      ],
+      "interrupt_ms": [],
+      "missed_barge_ins": 0,
+      "false_stops": 0,
+      "false_pauses": 0,
+      "steps": [
+        {
+          "readback": "Just to check, that's order four four seven two.",
+          "reply": "Yes, that's right."
+        }
+      ],
+      "false_cutoffs": 0,
+      "false_interruptions_resumed": 0,
+      "interruptions": [],
+      "numbers_misheard": 0,
+      "wrong_numbers_acted_on": 0,
+      "looked_up": [],
+      "completed": true,
+      "ended": "transferred",
+      "turns": [
+        {
+          "turn": 0,
+          "stages": {},
+          "caller": "",
+          "agent": "Hi, you're through to the support desk. How can I help?"
+        },
+        {
+          "turn": 1,
+          "stages": {
+            "endpoint_wait": 573.4,
+            "asr_final": 561.8,
+            "first_sentence_ready": 1552.1,
+            "llm_first_text": 400.7,
+            "tts_first_audio": 72.8,
+            "end_of_speech_to_first_audio_sent": 1632.1,
+            "end_of_speech_to_first_audio_heard": 1635.4
+          },
+          "caller": "Where's my order 4472?",
+          "agent": "Just to check, that's order four four seven two. Is that right?",
+          "interrupted": false,
+          "stop": "readback"
+        },
+        {
+          "turn": 2,
+          "stages": {
+            "endpoint_wait": 826.0,
+            "asr_final": 2.4,
+            "first_sentence_ready": 1243.6,
+            "tts_first_audio": 40.5,
+            "end_of_speech_to_first_audio_sent": 1292.2,
+            "end_of_speech_to_first_audio_heard": 1314.1,
+            "llm_first_text": 400.7
+          },
+          "caller": "Yes, that's right.",
+          "agent": "Let me check that order. I'm sorry, I couldn't reach that system just now. Would you like me to pass you to a colleague?",
+          "interrupted": false,
+          "stop": "end"
+        },
+        {
+          "turn": 3,
+          "stages": {
+            "endpoint_wait": 570.8,
+            "asr_final": 564.2,
+            "first_sentence_ready": 1550.1,
+            "llm_first_text": 401.3,
+            "tts_first_audio": 52.4,
+            "end_of_speech_to_first_audio_sent": 1611.7,
+            "end_of_speech_to_first_audio_heard": 1631.0
+          },
+          "caller": "Yes please, put me through to someone.",
+          "agent": "I'll pass you to a colleague now. Please hold.",
+          "interrupted": false,
+          "stop": "transfer"
+        }
+      ]
+    },
+    {
+      "call": "two-questions-and-interrupt",
+      "engines": {
+        "vad": "silero",
+        "asr": "faster-whisper:base.en",
+        "tts": "piper:en_US-lessac-medium",
+        "turn": "silence+text-550/1400ms"
+      },
+      "ttfa_ms": [
+        1793.1,
+        1249.6,
+        1795.2
+      ],
+      "interrupt_ms": [
+        206.4
+      ],
+      "missed_barge_ins": 0,
+      "false_stops": 0,
+      "false_pauses": 0,
+      "steps": [
+        {
+          "readback": "Just to check, that's order six two zero three.",
+          "reply": "Yes, that's right."
+        }
+      ],
+      "false_cutoffs": 0,
+      "false_interruptions_resumed": 0,
+      "interruptions": [
+        {
+          "turn": 2,
+          "pause_ms": 158.1,
+          "outcome": "stopped",
+          "why": "and",
+          "heard_chars": 30
+        }
+      ],
+      "numbers_misheard": 0,
+      "wrong_numbers_acted_on": 0,
+      "looked_up": [
+        "6203"
+      ],
+      "completed": true,
+      "ended": "caller hung up",
+      "turns": [
+        {
+          "turn": 0,
+          "stages": {},
+          "caller": "",
+          "agent": "Hi, you're through to the support desk. How can I help?"
+        },
+        {
+          "turn": 1,
+          "stages": {
+            "endpoint_wait": 572.6,
+            "asr_final": 705.1,
+            "first_sentence_ready": 1693.9,
+            "llm_first_text": 400.6,
+            "tts_first_audio": 84.7,
+            "end_of_speech_to_first_audio_sent": 1785.5,
+            "end_of_speech_to_first_audio_heard": 1790.9
+          },
+          "caller": "Hi, I have a question about order 6,203.",
+          "agent": "Just to check, that's order six two zero three. Is that right?",
+          "interrupted": false,
+          "stop": "readback"
+        },
+        {
+          "turn": 2,
+          "stages": {
+            "endpoint_wait": 802.0,
+            "asr_final": 2.3,
+            "first_sentence_ready": 1218.3,
+            "tts_first_audio": 40.6,
+            "end_of_speech_to_first_audio_sent": 1264.9,
+            "end_of_speech_to_first_audio_heard": 1280.3,
+            "llm_first_text": 400.4
+          },
+          "caller": "Yes, that's right.",
+          "agent": "Let me check that order. Order six two zero three is being packed. That's an office chair, and it's due Monday the 23rd. Is there anything else I can help with?",
+          "interrupted": true,
+          "stop": "end",
+          "heard": "Let me check that order. Order",
+          "heard_in_history": "Let me check that order. Order"
+        },
+        {
+          "turn": 3,
+          "stages": {
+            "endpoint_wait": 583.0,
+            "asr_final": 689.2,
+            "first_sentence_ready": 1689.5,
+            "llm_first_text": 400.3,
+            "tts_first_audio": 72.6,
+            "end_of_speech_to_first_audio_sent": 1769.9,
+            "end_of_speech_to_first_audio_heard": 1795.2
+          },
+          "caller": "And is there a way to change the delivery day?",
+          "agent": "I can help with that. What's the order number?",
+          "interrupted": false,
+          "stop": "end"
+        }
+      ]
+    }
+  ],
+  "settings": {
+    "model_delay_s": 0.4,
+    "tts_delay_ms": 0.0,
+    "turn": "silence+text",
+    "engines": "local",
+    "described": "Silero VAD, faster-whisper base.en (CPU, int8), Piper en_US-lessac-medium; the caller is Piper en_GB-alan-medium; the rule-based agent"
+  },
+  "machine": {
+    "measured_at": "2026-11-25T06:26:17Z",
+    "cpu": "13th Gen Intel(R) Core(TM) i5-13450HX",
+    "logical_cpus": 16,
+    "os": "Windows 11 (10.0.26300)",
+    "python": "3.14.10",
+    "packages": {
+      "voice-desk": "0.1.0",
+      "numpy": "2.5.5",
+      "onnxruntime": "1.32.0",
+      "faster-whisper": "1.2.1",
+      "piper-tts": "1.8.0",
+      "fastapi": "0.165.0"
+    }
+  }
+}
