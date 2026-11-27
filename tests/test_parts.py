@@ -141,3 +141,11 @@ def test_the_machine_line_names_the_processor():
     if not (sys.platform.startswith("linux") or sys.platform == "win32"):
         pytest.skip("the processor's name is read from /proc/cpuinfo or the Windows registry")
     assert describe()["cpu"] not in ("", "unknown", "x86_64", "AMD64", "aarch64")
+
+
+def test_a_question_finds_the_article_it_is_about():
+    desk = Desk()
+    first = lambda q: desk.run("search_articles", {"query": q})["articles"][0]["title"]  # noqa: E731
+    assert first("Thanks, and how long do deliveries take?") == "Delivery times"
+    assert first("How do returns and refunds work?") == "Returns"
+    assert first("It arrived damaged") == "Damaged items"
