@@ -175,6 +175,7 @@ def transcript(store: Store, call_id: str) -> dict[str, Any]:
                 "who": "caller", "turn": n, "at_ms": (caller_event or {}).get("t_ms"), "text": text or "",
                 "confidence": detail.get("confidence") if isinstance(detail, dict) else None,
                 "typed": bool(isinstance(detail, dict) and detail.get("typed")),
+                "keyed": bool(isinstance(detail, dict) and detail.get("keyed")),
                 "no_words": not (text or "").strip(),
                 "threshold_raised": any(e["kind"] == "threshold_raised" for e in evs),
                 "readback": [r for r in readback if r.get("outcome") != "read back"],
@@ -215,6 +216,7 @@ def transcript(store: Store, call_id: str) -> dict[str, Any]:
             "readback": [r for r in readback if r.get("outcome") == "read back"],
             "barge_ins": barge_ins, "errors": errors, "timings": dict(stages),
             "disclosed_again": any(e["kind"] == "disclosure_again" for e in evs),
+            "offered_keypad": any(e["kind"] == "keypad_offered" for e in evs),
         })
         for e in lines:  # further fixed lines in this turn: "Are you still there?", the goodbye
             rows.append({"who": "agent", "turn": n, "at_ms": e["t_ms"], "text": (e["detail"] or {}).get("text", ""), "line": True,
@@ -234,7 +236,7 @@ def transcript(store: Store, call_id: str) -> dict[str, Any]:
         "barge_ins": {"paused": len(all_barge), "stopped": sum(1 for b in all_barge if b["outcome"] == "stopped"),
                       "resumed": sum(1 for b in all_barge if b["outcome"] == "resumed"),
                       "pause_median_ms": round(statistics.median(pause_ms), 1) if pause_ms else None},
-        "read_backs": {k: sum(1 for x in all_readback if x.get("outcome") == k) for k in ("read back", "confirmed", "corrected", "rejected")},
+        "read_backs": {k: sum(1 for x in all_readback if x.get("outcome") == k) for k in ("read back", "confirmed", "corrected", "rejected", "keyed")},
         "handoff": handoff_record(events, rows),
     }
     head = summary_row({**call, "turns": summary["caller_turns"], "paused": summary["barge_ins"]["paused"],

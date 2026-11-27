@@ -121,7 +121,8 @@
       case "final":
         $("stt-text").querySelector(".settled").textContent = m.text;
         $("stt-text").querySelector(".unsettled").textContent = "";
-        row("caller", esc(m.text) + (m.typed ? `<span class="tag">typed</span>` : ""));
+        row("caller", esc(m.text) + (m.keyed ? `<span class="tag">keyed in</span>` : m.typed ? `<span class="tag">typed</span>` : ""));
+        if (m.keyed) keypadOn(true);  // used: no longer offered
         currentAgentRow = null;
         $("line-state").textContent = "agent thinking";
         $("agent-text").textContent = "thinking";
@@ -153,6 +154,16 @@
         agentRow().querySelector(".what").appendChild(handoffBlock(m.record));
         $("agent-text").textContent = `handed to a person: ${m.record.reason}`;
         break;
+      case "keypad_offered": {
+        $("keypad").classList.add("offered");
+        $("keypad-note").textContent = "The agent offered the keypad: key the order number, then #.";
+        const r = agentRow();
+        const n = document.createElement("span");
+        n.className = "readback";
+        n.textContent = "offered the keypad: a keyed number cannot be misheard";
+        r.querySelector(".what").appendChild(n);
+        break;
+      }
       case "speaking": $("line-state").textContent = "agent speaking"; break;
       case "pause":
         pausePlayback();
@@ -262,6 +273,52 @@
     const left = scheduled.filter((c) => !c.done).reduce((s, c) => s + (c.samples - c.offset) / c.rate, 0);
     if (!paused && playing) $("play-text").textContent = `playing chunk ${scheduled.find((c) => !c.done)?.id ?? "—"} · ${left.toFixed(1)} s queued`;
   }, 100);
+
+  // ---- the keypad: digits sent with #, each key sounding its two phone tones -----------
+  const DTMF = { "1": [697, 1209], "2": [697, 1336], "3": [697, 1477], "4": [770, 1209], "5": [770, 1336], "6": [770, 1477],
+    "7": [852, 1209], "8": [852, 1336], "9": [852, 1477], "*": [941, 1209], "0": [941, 1336], "#": [941, 1477] };
+  let keyed = "";
+  const keyButtons = () => document.querySelectorAll(".keys button");
+  function showKeyed() { $("keypad-entry").textContent = keyed; }
+  function keyTone(key) {
+    // Short and quiet: 70 ms is under the 96 ms of sound that opens a caller turn, so the tones are not taken for speech.
+    if (!ctx) return;
+    const gain = ctx.createGain();
+    gain.gain.value = 0.05;
+    gain.connect(ctx.destination);
+    for (const f of DTMF[key]) {
+      const o = ctx.createOscillator();
+      o.frequency.value = f;
+      o.connect(gain);
+      o.start();
+      o.stop(ctx.currentTime + 0.07);
+    }
+  }
+  function press(key) {
+    if (!ws || !(key in DTMF)) return;
+    keyTone(key);
+    if (key === "*") keyed = "";
+    else if (key === "#") {
+      if (keyed) send({ type: "keypad", digits: keyed });
+      keyed = "";
+    } else if (keyed.length < 24) keyed += key;
+    showKeyed();
+  }
+  function keypadOn(on) {
+    keyButtons().forEach((b) => { b.disabled = !on; });
+    keyed = "";
+    showKeyed();
+    if (!on) {
+      $("keypad").classList.remove("offered");
+      $("keypad-note").textContent = "An order number, then #. Keyed numbers need no read-back. 0 then # asks for a person.";
+    }
+  }
+  keyButtons().forEach((b) => b.addEventListener("click", () => press(b.dataset.key)));
+  $("keypad").addEventListener("keydown", (e) => {
+    if (e.key in DTMF && e.key !== "#") { e.preventDefault(); press(e.key); }
+    else if (e.key === "Enter" && !(e.target.dataset && e.target.dataset.key)) { e.preventDefault(); press("#"); }
+    else if (e.key === "Backspace") { e.preventDefault(); keyed = keyed.slice(0, -1); showKeyed(); }
+  });
 
   // ---- what this desk runs, and the microphone ------------------------------------
   let config = null;
@@ -387,6 +444,7 @@
     $("hangup").disabled = false;
     $("typed-text").disabled = false;
     $("typed-send").disabled = false;
+    keypadOn(true);
     if (!stream) $("typed-text").focus();
     if (analyser) meter();
   }
@@ -401,6 +459,7 @@
     $("hangup").disabled = true;
     $("typed-text").disabled = true;
     $("typed-send").disabled = true;
+    keypadOn(false);
     $("vad-text").textContent = "mic off";
   }
   function meter() {
@@ -532,6 +591,7 @@
           s.barge_ins.paused ? `${s.barge_ins.stopped} stopped · ${s.barge_ins.resumed} resumed` : "") +
         cell("Read-backs", esc(`${rb["read back"]} read back`),
           rb["read back"] ? `${rb.confirmed} confirmed · ${rb.corrected} corrected · ${rb.rejected} rejected` : "") +
+        (rb.keyed ? cell("Keyed in", esc(`${rb.keyed} on the keypad`)) : "") +
       `</div>` +
       `<p class="detail-setup">${engineList(c.engine_labels)}<span class="eng"><span class="label">Agent</span> ${esc(c.agent)}</span></p>` +
       (s.handoff ? `<div class="handoff-slot"></div>` : "") +
@@ -561,12 +621,14 @@
   function callerRow(r) {
     const el = li("caller", r.at_ms, r.no_words ? `<span class="partial">no words: a sound that was not speech</span>` : esc(r.text));
     const what = el.querySelector(".what");
-    if (r.typed) what.insertAdjacentHTML("beforeend", `<span class="tag">typed</span>`);
+    if (r.keyed) what.insertAdjacentHTML("beforeend", `<span class="tag">keyed in</span>`);
+    else if (r.typed) what.insertAdjacentHTML("beforeend", `<span class="tag">typed</span>`);
     if (r.threshold_raised) note(what, "readback", "three sounds with no words: the detection threshold was raised for the rest of the call");
     for (const x of r.readback) {
       if (x.outcome === "confirmed") note(what, "readback", `confirms the read-back: ${x.shown}`);
       else if (x.outcome === "corrected") note(what, "readback", `corrects the read-back: ${x.shown} → ${x.to_shown}`);
       else if (x.outcome === "rejected") note(what, "readback", `says the read-back of ${x.shown} is wrong`);
+      else if (x.outcome === "keyed") note(what, "readback", `keyed in ${x.shown}: exact, so no read-back`);
     }
     return el;
   }
@@ -580,6 +642,7 @@
       if (rest.trim()) what.querySelector(".unheard").insertAdjacentHTML("afterend", `<span class="tag">not heard</span>`);
     } else what.querySelector(".spoken").textContent = r.text;
     if (r.disclosed_again) note(what, "readback", "said again that it is an AI: the caller cut in before hearing it");
+    if (r.offered_keypad) note(what, "readback", "offered the keypad: a keyed number cannot be misheard");
     for (const x of r.readback) note(what, "readback", `read back: ${x.shown}, waiting for the caller to confirm`);
     for (const t of r.tools) {
       const status = t.status === "read back" ? "not run until the caller confirms" : t.status;

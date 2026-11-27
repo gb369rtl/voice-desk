@@ -65,10 +65,23 @@
       <h2>Playback</h2>
       <div class="well"><p id="play-text" class="well-text mono">—</p></div>
     </div>
-    <form class="typed" id="typed" autocomplete="off">
-      <label for="typed-text">Say it by typing <small id="typed-hint"></small></label>
-      <div><input id="typed-text" type="text" placeholder="Where is my order? It's 4471." disabled><button type="submit" disabled id="typed-send">Send</button></div>
-    </form>
+    <div class="entry">
+      <form class="typed" id="typed" autocomplete="off">
+        <label for="typed-text">Say it by typing <small id="typed-hint"></small></label>
+        <div><input id="typed-text" type="text" placeholder="Where is my order? It's 4471." disabled><button type="submit" disabled id="typed-send">Send</button></div>
+      </form>
+      <section class="keypad" id="keypad" aria-labelledby="keypad-title">
+        <h2 id="keypad-title">Keypad</h2>
+        <div class="well"><output class="mono keypad-entry" id="keypad-entry" aria-live="polite" aria-label="keyed so far"></output></div>
+        <div class="keys" role="group" aria-label="phone keypad">
+          <button type="button" data-key="1" disabled>1</button><button type="button" data-key="2" disabled>2</button><button type="button" data-key="3" disabled>3</button>
+          <button type="button" data-key="4" disabled>4</button><button type="button" data-key="5" disabled>5</button><button type="button" data-key="6" disabled>6</button>
+          <button type="button" data-key="7" disabled>7</button><button type="button" data-key="8" disabled>8</button><button type="button" data-key="9" disabled>9</button>
+          <button type="button" data-key="*" aria-label="star: clear" disabled>*<small>clear</small></button><button type="button" data-key="0" disabled>0</button><button type="button" data-key="#" aria-label="hash: send" disabled>#<small>send</small></button>
+        </div>
+        <p class="keypad-note" id="keypad-note">An order number, then #. Keyed numbers need no read-back. 0 then # asks for a person.</p>
+      </section>
+    </div>
     <p class="echo mono" id="echo-note"></p>
   </section>
 
