@@ -24,7 +24,12 @@
   </div>
 </header>
 
-<main class="desk">
+<nav class="views" aria-label="Views">
+  <a href="#/" id="nav-live" aria-current="page">On air</a>
+  <a href="#/calls" id="nav-calls">Call log <span class="mono" id="calls-total"></span></a>
+</nav>
+
+<main id="view-live" class="desk">
   <section class="strips" aria-label="pipeline stages">
     <div class="strip" data-stage="vad">
       <h2>Voice detection</h2>
@@ -59,12 +64,17 @@
   </section>
 </main>
 
-<section class="calls" aria-label="earlier calls">
-  <h2>Call log</h2>
-  <div class="calls-grid">
-    <ul id="call-list"></ul>
-    <div id="call-detail"><p class="hint">Pick a call to see its turns and the time each stage took.</p></div>
+<section id="view-calls" class="calls-view" aria-labelledby="calls-title" hidden>
+  <div class="calls-list">
+    <div class="calls-head"><h2 id="calls-title">Call log</h2><span class="label" id="calls-count"></span></div>
+    <p class="hint" id="calls-state" role="status">Loading the call log…</p>
+    <ol id="call-list"></ol>
+    <button type="button" id="calls-more" hidden>Show older calls</button>
   </div>
+  <article id="call-detail" class="call-detail" tabindex="-1" aria-label="the selected call">
+    <p class="hint">Pick a call to read its transcript: what was said, what the caller heard, each barge-in and read-back,
+      and how long every stage took.</p>
+  </article>
 </section>
 
 <template id="turn-bar">

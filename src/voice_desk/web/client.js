@@ -33,7 +33,7 @@
     }
     return currentAgentRow;
   }
-  function timingBar(li, stages) {
+  function timingBar(target, stages) {
     const tpl = $("turn-bar").content.cloneNode(true);
     const bar = tpl.querySelector(".bar");
     const parts = [["vad", stages.endpoint_wait], ["stt", stages.asr_final], ["agent", stages.llm_first_text], ["tts", stages.tts_first_audio]];
@@ -50,7 +50,7 @@
     const fmt = (x) => x == null ? "—" : Math.round(x).toLocaleString("en-US");
     legend.innerHTML = `end of turn ${fmt(stages.endpoint_wait)} · transcript ${fmt(stages.asr_final)} · model ${fmt(stages.llm_first_text)} · speech ${fmt(stages.tts_first_audio)} ms → ` +
       `<b class="${e2e > 1500 ? "over" : ""}">first audio ${fmt(e2e)} ms</b> / 1,500`;
-    li.querySelector(".what").append(bar, legend);
+    target.append(bar, legend);
   }
 
   // ---- messages from the server ---------------------------------------------
@@ -286,7 +286,7 @@
         $("ttfa-p50").textContent = ttfa.length ? `median this call ${Math.round(median(ttfa)).toLocaleString("en-US")} ms` : "";
         const rows = [...document.querySelectorAll(".row.agent")];
         const r = rows[rows.length - 1];
-        if (r && !r.querySelector(".bar")) timingBar(r, last);
+        if (r && !r.querySelector(".bar")) timingBar(r.querySelector(".what"), last);
       }
       const pauses = data.events.filter((e) => e.kind === "barge_in_pause").map((e) => JSON.parse(e.detail).ms);
       if (pauses.length) {
@@ -296,25 +296,186 @@
       }
     } catch (_) { /* the call may not be stored yet */ }
   }
-  async function refreshCalls() {
-    const calls = await (await fetch("/api/calls")).json();
-    $("call-list").innerHTML = calls.slice(0, 50).map((c) =>
-      `<li><button type="button" data-id="${esc(c.id)}"><span>${esc(c.id)}</span><span class="label">${esc(c.how_it_ended || "in progress")}</span></button></li>`).join("");
+  // ---- the call log: every stored call, and one call read back as a transcript --------
+  const PAGE = 50;
+  let callsShown = 0, callsTotal = 0, openId = null;
+  const num = (x) => x == null ? "—" : Math.round(x).toLocaleString("en-US");
+  const when = (epoch) => new Date(epoch * 1000).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const clockAt = (ms) => { const s = Math.max(0, (ms || 0) / 1000) | 0; return `${String((s / 60) | 0).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; };
+  const length = (s) => s == null ? "still open" : s < 60 ? `${Math.round(s)} s` : `${(s / 60) | 0} min ${String(Math.round(s % 60)).padStart(2, "0")} s`;
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const engineList = (labels) => (labels || []).map((x) => `<span class="eng"><span class="label">${esc(x.stage)}</span> ${esc(x.label)}</span>`).join("");
+
+  async function getJSON(url) {
+    const r = await fetch(url);
+    if (r.status === 404) { const e = new Error("not found"); e.status = 404; throw e; }
+    if (!r.ok) throw new Error(`the server answered ${r.status}`);
+    return { data: await r.json(), total: Number(r.headers.get("X-Total-Count") || 0) };
   }
-  async function showCall(id) {
-    document.querySelectorAll("#call-list button").forEach((b) => b.setAttribute("aria-current", String(b.dataset.id === id)));
-    const d = await (await fetch(`/api/calls/${id}`)).json();
-    const stages = ["endpoint_wait", "asr_final", "llm_first_text", "tts_first_audio", "end_of_speech_to_first_audio_sent", "end_of_speech_to_first_audio_heard"];
-    const names = ["end of turn", "transcript", "model", "speech", "first audio sent", "first audio heard"];
-    const byTurn = {};
-    for (const t of d.timings) (byTurn[t.turn] ||= {})[t.stage] = t.ms;
-    const fmt = (x) => x == null ? "—" : Math.round(x).toLocaleString("en-US");
-    $("call-detail").innerHTML = `<p class="label">${esc(d.call.how_it_ended || "in progress")} · engines ${esc(Object.values(JSON.parse(d.call.engines || "{}")).join(", "))}</p>` +
-      `<table><thead><tr><th>Turn</th><th>Caller</th><th>Agent (heard)</th>${names.map((n) => `<th>${n} ms</th>`).join("")}</tr></thead><tbody>` +
-      d.turns.filter((t) => t.turn > 0).map((t) => `<tr><td>${t.turn}</td><td class="text">${esc(t.caller_text || "")}</td>` +
-        `<td class="text">${esc(t.interrupted ? (t.heard_text || "") + " ✂" : (t.agent_text || ""))}</td>` +
-        stages.map((s) => `<td>${fmt((byTurn[t.turn] || {})[s])}</td>`).join("") + `</tr>`).join("") + `</tbody></table>`;
+
+  async function loadCalls(more = false) {
+    const state = $("calls-state");
+    if (!more) { callsShown = 0; state.textContent = "Loading the call log…"; state.hidden = false; }
+    try {
+      const { data, total } = await getJSON(`/api/calls?limit=${PAGE}&offset=${more ? callsShown : 0}`);
+      callsTotal = total;
+      $("calls-total").textContent = total ? `(${total.toLocaleString("en-US")})` : "";
+      $("calls-count").textContent = total ? `${plural(total, "call", "calls")} stored` : "";
+      const html = data.map(callItem).join("");
+      if (more) $("call-list").insertAdjacentHTML("beforeend", html); else $("call-list").innerHTML = html;
+      callsShown += data.length;
+      $("calls-more").hidden = callsShown >= total;
+      if (!total) {
+        state.innerHTML = "No calls yet. Start one from <a href=\"#/\">On air</a>, or run the twenty test calls with <code>voice-desk measure</code>.";
+      } else state.hidden = true;
+      markOpen();
+    } catch (e) {
+      state.hidden = false;
+      state.textContent = `The call log could not be loaded (${e.message}). Is the server still running?`;
+    }
   }
+  function callItem(c) {
+    const facts = [c.source, plural(c.turns, "turn", "turns")];
+    if (c.barge_ins) facts.push(`${plural(c.barge_ins, "barge-in", "barge-ins")}${c.stopped ? `, ${c.stopped} stopped` : ""}`);
+    if (c.read_back) facts.push(plural(c.read_back, "read-back", "read-backs"));
+    facts.push(c.how_it_ended || "in progress");
+    return `<li><a class="call-item" href="#/calls/${encodeURIComponent(c.id)}" data-id="${esc(c.id)}">` +
+      `<span class="ci-top"><span class="mono ci-id">${esc(c.id)}</span><span class="tag">${c.standin ? "stand-in engines" : "speech models"}</span></span>` +
+      `<span class="ci-when">${esc(when(c.started))}${c.first_audio_median_ms != null ? ` · <span class="mono">first audio ${num(c.first_audio_median_ms)} ms</span>` : ""}</span>` +
+      `<span class="ci-facts">${esc(facts.join(" · "))}</span></a></li>`;
+  }
+  function markOpen() {
+    document.querySelectorAll("#call-list .call-item").forEach((a) => {
+      if (a.dataset.id === openId) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
+    });
+  }
+
+  async function showCall(id, focus = false) {
+    openId = id;
+    markOpen();
+    const box = $("call-detail");
+    box.innerHTML = `<p class="hint" role="status">Loading call ${esc(id)}…</p>`;
+    let d;
+    try {
+      d = (await getJSON(`/api/calls/${encodeURIComponent(id)}/transcript`)).data;
+    } catch (e) {
+      box.innerHTML = `<p class="back"><a href="#/calls">All calls</a></p><p class="hint" role="alert">` +
+        (e.status === 404 ? `There is no call ${esc(id)} in the log.` : `This call could not be loaded (${esc(e.message)}).`) + `</p>`;
+      return;
+    }
+    if (openId !== id) return;
+    const c = d.call, s = d.summary;
+    const rb = s.read_backs;
+    const cell = (label, value, sub = "") => `<div><span class="label">${label}</span><span class="value">${value}</span>${sub ? `<span class="sub mono">${sub}</span>` : ""}</div>`;
+    box.innerHTML = `<p class="back"><a href="#/calls">All calls</a></p>` +
+      `<h2 class="detail-title" id="detail-title"><span class="label">Call</span> <span class="mono">${esc(c.id)}</span></h2>` +
+      `<div class="detail-head">` +
+        cell("Started", esc(when(c.started))) +
+        cell("Length", esc(length(c.duration_s))) +
+        cell("How it ended", esc(c.how_it_ended || "in progress")) +
+        cell("From", esc(c.source)) +
+        cell("First audio", `<span class="mono">${s.first_audio_ms.median != null ? `${num(s.first_audio_ms.median)} ms` : "—"}</span>`,
+          s.first_audio_ms.n ? `median of ${s.first_audio_ms.n} · max ${num(s.first_audio_ms.max)} ms` : "") +
+        cell("Barge-ins", esc(`${s.barge_ins.paused} paused`),
+          s.barge_ins.paused ? `${s.barge_ins.stopped} stopped · ${s.barge_ins.resumed} resumed` : "") +
+        cell("Read-backs", esc(`${rb["read back"]} read back`),
+          rb["read back"] ? `${rb.confirmed} confirmed · ${rb.corrected} corrected · ${rb.rejected} rejected` : "") +
+      `</div>` +
+      `<p class="detail-setup">${engineList(c.engine_labels)}<span class="eng"><span class="label">Agent</span> ${esc(c.agent)}</span></p>` +
+      (s.handoff ? `<p class="handoff"><span class="label">Hand-off summary</span> ${esc(s.handoff)}</p>` : "") +
+      `<div class="log-head"><span>Time</span><span>Who</span><span>What was said</span></div><ol class="transcript"></ol>` +
+      `<h3 class="stage-title">Stage timings, per turn (ms)</h3><div class="table-wrap"><table class="stages"></table></div>`;
+    const ol = box.querySelector(".transcript");
+    for (const r of d.rows) ol.appendChild(r.who === "caller" ? callerRow(r) : agentRowFrom(r));
+    stageTable(box.querySelector("table.stages"), d);
+    const title = box.querySelector("#detail-title");
+    title.tabIndex = -1;
+    if (focus) title.focus();  // only when the person opened it from the list, not on a page load
+  }
+
+  function li(kind, atMs, html) {
+    const el = document.createElement("li");
+    el.className = `row ${kind}`;
+    el.innerHTML = `<span class="t">${clockAt(atMs)}</span><span class="who">${kind === "caller" ? "Caller" : "Agent"}</span><span class="what">${html}</span>`;
+    return el;
+  }
+  function note(parent, cls, text) {
+    const s = document.createElement("span");
+    s.className = cls;
+    s.textContent = text;
+    parent.appendChild(s);
+  }
+  function callerRow(r) {
+    const el = li("caller", r.at_ms, r.no_words ? `<span class="partial">no words: a sound that was not speech</span>` : esc(r.text));
+    const what = el.querySelector(".what");
+    if (r.typed) what.insertAdjacentHTML("beforeend", `<span class="tag">typed</span>`);
+    if (r.threshold_raised) note(what, "readback", "three sounds with no words: the detection threshold was raised for the rest of the call");
+    for (const x of r.readback) {
+      if (x.outcome === "confirmed") note(what, "readback", `confirms the read-back: ${x.shown}`);
+      else if (x.outcome === "corrected") note(what, "readback", `corrects the read-back: ${x.shown} → ${x.to_shown}`);
+      else if (x.outcome === "rejected") note(what, "readback", `says the read-back of ${x.shown} is wrong`);
+    }
+    return el;
+  }
+  function agentRowFrom(r) {
+    const el = li("agent", r.at_ms, `<span class="spoken"></span><span class="unheard"></span>`);
+    const what = el.querySelector(".what");
+    if (r.interrupted && r.heard != null) {
+      what.querySelector(".spoken").textContent = r.heard;
+      const rest = r.text.slice(r.heard.length);
+      what.querySelector(".unheard").textContent = rest;
+      if (rest.trim()) what.querySelector(".unheard").insertAdjacentHTML("afterend", `<span class="tag">not heard</span>`);
+    } else what.querySelector(".spoken").textContent = r.text;
+    for (const x of r.readback) note(what, "readback", `read back: ${x.shown}, waiting for the caller to confirm`);
+    for (const t of r.tools) {
+      const status = t.status === "read back" ? "not run until the caller confirms" : t.status;
+      note(what, "tool", `${t.tool} ${JSON.stringify(t.arguments)} → ${status}${t.status === "read back" ? "" : ` · ${num(t.ms)} ms`}`);
+    }
+    for (const b of r.barge_ins) {
+      const paused = b.pause_ms != null ? `paused in ${num(b.pause_ms)} ms` : "typed over the answer";
+      const said = b.words ? ` “${b.words}”` : "";
+      const outcome = b.outcome === "stopped" ? `stopped on${said || " the caller's speech"} · only the heard part is remembered`
+        : b.outcome === "resumed" ? `resumed:${said || " no words"} was not an interruption` : "still paused when the call ended";
+      note(what, "cut", `caller cut in · ${paused} · ${outcome}`);
+    }
+    for (const e of r.errors) note(what, "cut", `the agent failed here: ${e}`);
+    if (r.timings && (r.timings.end_of_speech_to_first_audio_heard != null || r.timings.end_of_speech_to_first_audio_sent != null)) timingBar(what, r.timings);
+    return el;
+  }
+  function stageTable(table, d) {
+    const names = { endpoint_wait: "End of turn", asr_final: "Transcript", llm_first_text: "Model", tts_first_audio: "Speech",
+      end_of_speech_to_first_audio_sent: "First audio sent", end_of_speech_to_first_audio_heard: "First audio heard" };
+    const rows = d.rows.filter((r) => r.who === "agent" && r.turn > 0 && Object.keys(r.timings).length);
+    if (!rows.length) { table.outerHTML = `<p class="hint">No timed turns in this call.</p>`; return; }
+    table.innerHTML = `<thead><tr><th scope="col">Turn</th>${d.stages.map((s) => `<th scope="col">${names[s] || s}</th>`).join("")}</tr></thead><tbody>` +
+      rows.map((r) => `<tr><th scope="row">${r.turn}</th>${d.stages.map((s) => {
+        const v = r.timings[s];
+        const over = s.startsWith("end_of_speech") && v > 1500;
+        return `<td${over ? ' class="over"' : ""}>${num(v)}${over ? " <span class=\"vh\">over the 1.5 s budget</span>" : ""}</td>`;
+      }).join("")}</tr>`).join("") + `</tbody>`;
+  }
+
+  // ---- views: the live desk (#/) and the call log (#/calls, #/calls/<id>) ------------
+  let logLoaded = false;
+  function route(ev) {
+    const m = location.hash.match(/^#\/calls(?:\/(.+))?$/);
+    const calls = !!m;
+    $("view-live").hidden = calls;
+    $("view-calls").hidden = !calls;
+    $(calls ? "nav-calls" : "nav-live").setAttribute("aria-current", "page");
+    $(calls ? "nav-live" : "nav-calls").removeAttribute("aria-current");
+    if (!calls) return;
+    if (!logLoaded) { logLoaded = true; loadCalls(); }
+    const id = m[1] ? decodeURIComponent(m[1]) : null;
+    $("view-calls").classList.toggle("has-open", !!id);
+    if (id) showCall(id, !!ev);
+    else { openId = null; markOpen(); $("call-detail").innerHTML = `<p class="hint">Pick a call to read its transcript: what was said, what the caller heard, each barge-in and read-back, and how long every stage took.</p>`; }
+  }
+  function refreshCalls() {
+    if (logLoaded) loadCalls();
+    else getJSON("/api/calls?limit=1").then(({ total }) => { $("calls-total").textContent = total ? `(${total.toLocaleString("en-US")})` : ""; }).catch(() => {});
+  }
+  refreshCalls();
 
   $("start").addEventListener("click", () => startCall().catch((e) => { $("echo-note").textContent = `could not start: ${e.message}`; $("start").disabled = false; }));
   $("hangup").addEventListener("click", () => hangup(true));
@@ -323,6 +484,7 @@
     const text = $("typed-text").value.trim();
     if (text) { send({ type: "typed", text }); $("typed-text").value = ""; }
   });
-  $("call-list").addEventListener("click", (e) => { const b = e.target.closest("button[data-id]"); if (b) showCall(b.dataset.id); });
-  refreshCalls();
+  $("calls-more").addEventListener("click", () => loadCalls(true));
+  addEventListener("hashchange", route);
+  route();
 })();

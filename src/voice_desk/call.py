@@ -123,7 +123,7 @@ class Speech:
 
 class CallSession:
     def __init__(self, call_id: str, engines: Engines, agent: Agent, send: Callable[[Any], Awaitable[None]], store: Store | None = None,
-                 settings: Settings | None = None):
+                 settings: Settings | None = None, source: str = "console"):
         self.id, self.engines, self.agent, self.send = call_id, engines, agent, send
         self.store = store or Store()
         self.s = settings or Settings()
@@ -158,7 +158,7 @@ class CallSession:
         self.prompted = False
         self.ended: str | None = None
         self.metrics: dict[str, Any] = {"turns": [], "interruptions": [], "false_interruptions": 0, "false_cutoffs": 0}
-        self.store.start_call(call_id, engines.describe())
+        self.store.start_call(call_id, engines.describe(), agent=getattr(agent.llm, "spec", None), source=source)
         self.idle_task: asyncio.Task | None = None
         self.fixup: asyncio.Task | None = None  # trimming or rolling back the agent's history; the next turn waits for it
         self.last_utterance: list[np.ndarray] = []
@@ -177,7 +177,7 @@ class CallSession:
         await self.send({"type": kind, "t": round(self.now_ms(), 1), **data})
 
     def event(self, kind: str, detail: Any = None) -> None:
-        self.store.event(self.id, self.now_ms(), kind, detail)
+        self.store.event(self.id, self.now_ms(), kind, detail, turn=self.turn)
 
     def timing(self, stage: str, ms: float) -> None:
         self.store.timing(self.id, self.turn, stage, ms)
@@ -239,6 +239,7 @@ class CallSession:
         self.speech = None
         self.metrics["turns"].append({"turn": self.turn, "stages": {}, "caller": text, "agent": "", "interrupted": False})
         self.store.turn(self.id, self.turn, caller_text=text)
+        self.event("caller_turn", {"text": text, "confidence": 1.0, "typed": True})
         await self.emit("final", text=text, confidence=1.0, turn=self.turn, typed=True)
         if self.fixup is not None:
             await self.fixup
@@ -423,8 +424,9 @@ class CallSession:
             self.timing("llm_first_text", (first_text[0] - started) * 1000)
         for tool in result.tools:
             self.store.tool_call(self.id, self.turn, tool["tool"], tool["arguments"], tool.get("result"), tool.get("ms", 0), tool["status"])
-        if self.agent.readback.log:
-            self.store.turn(self.id, self.turn, readback=self.agent.readback.log[-1])
+        new_readbacks = self.agent.readback.log[self.agent.readback_before[2]:]  # what this turn did to the read-back
+        if new_readbacks:
+            self.store.turn(self.id, self.turn, readback=new_readbacks)
         await speaker
         self.metrics["turns"][-1].update(agent="".join(result.spoken), stop=result.stop, tools=result.tools)
         self.store.turn(self.id, self.turn, agent_text="".join(result.spoken))
@@ -496,6 +498,7 @@ class CallSession:
         self.state = "agent"
         self.cancel = threading.Event()
         speech = self._new_speech(self.turn if turn is None else turn, interruptible)
+        self.event("line", {"text": text})
         q: asyncio.Queue = asyncio.Queue()
         q.put_nowait(text)
         q.put_nowait(None)
