@@ -312,7 +312,8 @@ class Caller:
         while not self.phone.ended:
             await self.wait_for_turn_text()
             recent = self.phone.spoken_text[self.heard_upto:]
-            line = next((x for x in reversed(recent) if "just to check" in x.lower()), "")
+            # The desk's own read-back ("Just to check, ..."), or a model asking in its own words ("... 4471. Is that correct?").
+            line = next((x for x in reversed(recent) if "just to check" in x.lower() or (digits_in(x) and x.rstrip().endswith("?"))), "")
             if not line or not (self.call.order or self.call.means):
                 break
             self.heard_upto = len(self.phone.spoken_text)

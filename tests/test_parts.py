@@ -158,3 +158,26 @@ def test_backchannels_are_told_from_words_however_whisper_writes_them():
         assert BACKCHANNEL.match(heard), heard
     for heard in ("Never mind.", "Aha, but can it come tomorrow?", "Hang on", "Ahead of that"):
         assert not BACKCHANNEL.match(heard), heard
+
+
+def test_identifiers_are_spoken_digit_by_digit_and_other_numbers_are_not():
+    """Seen with Claude Haiku 5.5: it wrote "I have your order number as 4471", which a speech engine says as a quantity."""
+    from voice_desk.desk import speakable
+
+    ids = {"4471"}
+    assert speakable("I have your order number as 4471. Is that correct?", ids) == \
+        "I have your order number as four four seven one. Is that correct?"
+    assert speakable("Order 4471 cost 180 pounds in 2026.", ids) == "Order four four seven one cost 180 pounds in 2026."
+    assert speakable("That's 44712 units.", ids) == "That's 44712 units."  # not the identifier, just starts with it
+    assert speakable("It costs 4471.50.", ids) == "It costs 4471.50."      # a price that happens to share the digits
+
+
+
+def test_alright_is_a_backchannel_like_right():
+    """Whisper writes a spoken "right" as "Alright." on some runs; while the agent talks, both mean "go on"."""
+    from voice_desk.call import BACKCHANNEL
+
+    for heard in ("Alright.", "alright", "All right.", "Right."):
+        assert BACKCHANNEL.match(heard), heard
+    for heard in ("Alright, wait.", "No.", "All right, but that's the wrong order."):
+        assert not BACKCHANNEL.match(heard), heard

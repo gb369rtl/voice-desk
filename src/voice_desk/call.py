@@ -37,13 +37,15 @@ from .engines.asr import Asr, Transcript
 from .engines.tts import Tts
 from .engines.turn import TurnCheck, TurnPolicy
 from .engines.vad import Vad
+from .desk import speakable
 from .sentences import SentenceSplitter
 from .store import Store
 
 # Sounds that keep a conversation going without taking the turn. Whisper writes a spoken "uh-huh" in several ways,
 # "aha" among them (the real-engine test calls of 2026-11-25 stopped an answer on exactly that), and "mm-hm" as "MMHM"
 # (an offline check on 2026-11-27). "Mm-mm" and "uh-uh" mean no, and "no", "wait" or anything else stops the answer.
-BACKCHANNEL = re.compile(r"^(?:\s*(?:uh[- ]?huh|u[mh]-?hm+|m+\.?[- ]?h+\.?m+|m{2,}|h+m+|a-?ha|ah ha|okay|ok|yeah|yep|yes|right|sure|got it|"
+# "Alright" too: Whisper writes a spoken "right" as "Alright." on some runs (seen in the test suite on 2026-11-27).
+BACKCHANNEL = re.compile(r"^(?:\s*(?:uh[- ]?huh|u[mh]-?hm+|m+\.?[- ]?h+\.?m+|m{2,}|h+m+|a-?ha|ah ha|okay|ok|yeah|yep|yes|al+ ?right|right|sure|got it|"
                          r"i see|ah|oh)[.,!?\u2026]*)+\s*$", re.IGNORECASE)
 # The greeting says plainly that the caller is talking to an AI: 71% of consumers want to know (Five9, 2026-06), and
 # California AB 1609 requires it, spoken on a phone line, from 2027-01-01. If the caller cuts in before that part has
@@ -518,7 +520,8 @@ class CallSession:
 
     async def _synthesize(self, speech: Speech, sentence: str, chars: tuple[int, int], speech_end: float | None) -> None:
         t = time.perf_counter()
-        chunks = await asyncio.to_thread(lambda: list(self.engines.tts.synthesize(sentence)))
+        said = speakable(sentence, self.agent.identifiers())  # order numbers digit by digit, whoever wrote the sentence
+        chunks = await asyncio.to_thread(lambda: list(self.engines.tts.synthesize(said)))
         if not speech.chunks and speech_end is not None:
             self.timing("tts_first_audio", (time.perf_counter() - t) * 1000)
         if self.cancel.is_set() or self.speech is not speech:

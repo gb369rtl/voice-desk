@@ -74,6 +74,18 @@ def spell(digits: str) -> str:
     return " ".join(names[d] for d in digits)
 
 
+def speakable(text: str, identifiers: set[str]) -> str:
+    """The text as it should be spoken: each identifier the call knows about, digit by digit.
+
+    A model writes an order number as "4471", and a speech engine reads that as "four thousand four hundred and
+    seventy-one", which a caller cannot check against their order. Only numbers known to be identifiers in this call are
+    spelled out, so a price, a date or a year is still read as a number."""
+    for ident in sorted(identifiers, key=len, reverse=True):
+        if len(ident) >= 3:
+            text = re.sub(rf"(?<![\d.,]){re.escape(ident)}(?!\d)(?![.,]\d)", spell(ident), text)
+    return text
+
+
 FILLER = {"and", "the", "are", "you", "can", "for", "how", "what", "does", "its", "with", "that", "this", "your", "any", "all",
           "has", "have", "was", "will", "would", "about", "please", "thanks", "thank",
           # words of asking, not of what is asked about
