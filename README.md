@@ -1,17 +1,30 @@
 # Voice Desk
 
-A voice support agent: speech in, tool calls, speech out, and it stops talking the moment the caller interrupts. Every stage is my own code, so every stage's delay is something measured and explained.
+A phone-style voice agent for a shop's customer desk, every stage my own code. The caller talks in the browser; the agent hears them with streaming speech recognition, decides when they have finished, reads any order number back before it looks it up, answers sentence by sentence in speech, and stops the moment the caller talks over it, remembering only the part they heard. The console ("On Air") runs a live call from the microphone and keeps a log of every call, turn by turn, with the time each stage took. It runs on local models (Silero VAD, faster-whisper, Piper) or, with nothing downloaded, on stand-ins that say they are stand-ins; the agent is a rule-based stand-in until a model key is set.
 
-- Audio both ways over one WebSocket, voice detection, partial transcripts while the caller is still speaking, and end-of-turn detection that reads the words as well as the silence.
-- An agent with four tools that streams its answer, spoken sentence by sentence as each one is written.
-- **Barge-in in two steps.** 200 ms of caller speech pauses playback at once. Words that are not just "uh-huh" then confirm the interruption; a cough or a backchannel resumes the answer where it stopped.
-- **The agent remembers only what the caller heard**, down to the word.
-- **Read-back is enforced in code.** No lookup runs on an order number until the caller has confirmed it as read back to them.
-- Twenty scripted test calls, run in real time, timed from the caller's side.
+![The On Air console during a call: the setup panel, the channel strips, and the broadcast log with a read-back and an interrupted answer](docs/console.png)
+
+| The call log: one stored call, read back turn by turn | The console on a phone |
+|---|---|
+| ![The call log with a test call open: read-backs, a cut-in, and a timing bar per answer](docs/call-log.png) | ![The On Air console on a 390 px wide phone](docs/console-phone.png) |
 
 The design is in [DESIGN.md](DESIGN.md). Measured results are in [RESULTS.md](RESULTS.md). Departures from the design, with the reasons, are [at the end](#departures-from-the-design).
 
-## Try it offline, in a minute
+## Quick start
+
+### With Docker
+
+```sh
+docker compose up --build          # then open http://127.0.0.1:8030 and press "Start a call"
+```
+
+No key is needed. On its first start the container downloads the speech models (about 272 MB: Silero VAD, Smart Turn v3, two Piper voices and faster-whisper `base.en`) into the `models` volume, then serves the console with the real engines. Later starts find them there. If the download fails, for example with no network, it starts with the stand-in engines, and the console's "On this desk" panel says so and why. `docker compose down` stops it; the `models` and `data` volumes (the call log) are kept.
+
+**Why the models are fetched at first start, not baked into the image.** Rebuilding the image after a code change then neither downloads 272 MB again nor rebuilds a 272 MB layer; the models survive rebuilds in their volume; the image does not carry third-party model files that come with their own licences; and a machine with no network still gets a working console, on the stand-ins, instead of a failed build. The cost is that the first start needs the network and waits for the download (the health check allows ten minutes). The image itself is about 1.2 GB; its largest parts are CTranslate2, PyAV, onnxruntime and Piper.
+
+To use a model, pass its key from your shell: `ANTHROPIC_API_KEY=... docker compose up` (see [Configuration](#configuration)).
+
+### With uv
 
 Needs [uv](https://docs.astral.sh/uv/) (it installs Python 3.14 for you).
 
@@ -20,39 +33,80 @@ uv sync
 uv run voice-desk serve            # then open http://127.0.0.1:8030 and press "Start a call"
 ```
 
-With no speech models installed the server uses stand-in engines:
+Without the speech extra and the models, the server uses stand-in engines, and says so:
 
 - **Voice detection:** loudness against an adaptive noise floor.
 - **Speech to text:** what you type in the console stands in for what you said.
 - **The agent's voice:** a voice-like tone. It is not speech.
 
-The microphone still interrupts the agent, so barge-in works for real. The agent is a rule-based stand-in unless `--llm` names a model. Try "Where is my order? It's 4471", answer the read-back with "yes", then talk over the answer.
+The microphone still interrupts the agent, so barge-in works for real. The agent is the rule-based stand-in unless a model is configured. Try "Where is my order? It's 4471", answer the read-back with "yes", then talk over the answer.
+
+### With real speech models and a real model
+
+```sh
+uv sync --extra speech             # onnxruntime, faster-whisper, Piper, Kokoro
+uv run voice-desk models list      # the files, their sizes, licences and sources, and which are here
+uv run voice-desk models fetch     # downloads what is missing into models/
+uv run voice-desk serve            # finds them and uses them
+ANTHROPIC_API_KEY=... uv run voice-desk serve    # and Claude Haiku 5.5 answers
+```
+
+The local engines are:
+
+- **Voice detection:** Silero VAD (MIT), over onnxruntime.
+- **Speech to text:** faster-whisper `base.en` on the CPU, int8 (`--whisper` picks another size).
+- **The agent's voice:** a Piper voice (Piper is GPL-3.0-or-later).
+- **End of turn:** `--turn smart-turn` uses Pipecat's Smart Turn v3 audio model (BSD-2) with a silence fallback, in place of the default silence-plus-text rule.
+
+`--llm` (or `VOICE_DESK_LLM`) takes `provider:model` for Anthropic, OpenAI, Gemini or OpenRouter, and reads the key from the environment. For the live voice loop I suggest Claude Haiku 5.5 rather than Opus 5.5. Opus 5.5 always thinks before it writes, which puts its first words too late for a conversation. Opus fits off the critical path, for example writing the hand-off summary.
 
 To run the twenty test calls, about ten minutes in real time:
 
 ```sh
-uv run voice-desk measure          # writes results/calls-*.json and stores every call in data/calls.db
+uv run voice-desk measure                          # stand-ins; writes results/calls-standin-*.json
+uv run --extra speech voice-desk measure --engines local    # the real engines, with a Piper voice as the caller
 ```
 
-`voice-desk serve` then shows each of those calls, turn by turn, in its call log.
+Every call is stored in `data/calls.db`, and the console's call log shows each one, turn by turn.
 
-## With real speech models and a real model
+## Configuration
+
+Every `serve` flag also reads an environment variable; the flag wins. Keys are read only from the environment and are never shown, logged or stored.
+
+| Variable | Flag | Default | What it sets |
+|---|---|---|---|
+| `ANTHROPIC_API_KEY` | | empty | With no model named, its presence alone makes Claude Haiku 5.5 the agent |
+| `OPENAI_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY` | | empty | The key for a model named with that provider |
+| `VOICE_DESK_LLM` | `--llm` | empty | The agent's model as `provider:model`, e.g. `anthropic:claude-haiku-5-5`, `openai:<model id>`, `gemini:<model id>`, `openrouter:<vendor>/<model id>`. Named without its key, the stand-in answers and the console says which variable is missing |
+| `VOICE_DESK_ENGINES` | `--engines` | `auto` | `auto`: the speech models if they are here, the stand-ins if not. `local`: the models or stop with what is missing. `standin`: always the stand-ins |
+| `VOICE_DESK_TURN` | `--turn` | `silence+text` | End of turn: `silence+text`, `silence` or `smart-turn` |
+| `VOICE_DESK_WHISPER` | `--whisper` | `base.en` | The faster-whisper model |
+| `VOICE_DESK_MODELS` | `--models` | `models` (Docker: `/app/models`) | Where the speech models live |
+| `VOICE_DESK_FETCH_MODELS` | `--fetch-models` | off (Docker: on) | Download missing models before serving; on failure, serve with the stand-ins |
+| `VOICE_DESK_DB` | `--db` | `data/calls.db` (Docker: `/app/data/calls.db`) | The call log |
+| `VOICE_DESK_HOST` | `--host` | `127.0.0.1` (Docker: `0.0.0.0` inside the container) | The address the server listens on |
+| `VOICE_DESK_PORT` | `--port` | `8030` | The port it listens on |
+| `VOICE_DESK_HOST_PORT` | | `8030` | Docker only: the port on 127.0.0.1 the console is published on |
+| | `--model-delay` | `0` | The stand-in agent's wait before its first text, in seconds |
+
+[`.env.example`](.env.example) lists the variables. Which model does what:
+
+| Role | No key | `ANTHROPIC_API_KEY` set | Another provider |
+|---|---|---|---|
+| The agent on the call: tools, read-backs, answers, and the hand-off summary it writes when it transfers | The rule-based stand-in | Claude Haiku 5.5, `claude-haiku-5-5` | Name it in `VOICE_DESK_LLM` (`openai:`, `gemini:`, `openrouter:`) and set its key; there is no default model id for these |
+| Claude Opus 5.5, `claude-opus-5-5` | Not used by default. `VOICE_DESK_LLM=anthropic:claude-opus-5-5` works, but see the note on Opus above | | |
+
+There is no checker or judge model in this project: read-back is enforced in code, not by a second model. The console's "On this desk" panel, `/api/config` and `/healthz` say which engines and which agent are in use, and why.
+
+## Running on a remote server
+
+The browser gives a page the microphone only in a secure context: over https, or from `localhost`/`127.0.0.1`. The server binds to 127.0.0.1, and there is no login, so do not expose it publicly. To use it on a cloud machine, forward the port over SSH and open it locally:
 
 ```sh
-uv sync --extra speech             # onnxruntime, faster-whisper, Piper, Kokoro
-uv run voice-desk models list      # the files, their sizes, licences and sources
-uv run voice-desk models fetch     # downloads them into models/
-uv run voice-desk serve --engines local --llm anthropic:claude-haiku-5-5
+ssh -L 8030:127.0.0.1:8030 user@host       # then open http://127.0.0.1:8030 on your own machine
 ```
 
-The `local` engines are:
-
-- **Voice detection:** Silero VAD (MIT), over onnxruntime.
-- **Speech to text:** faster-whisper `small.en`, which downloads itself into `models/whisper` on first use.
-- **The agent's voice:** a Piper voice (Piper is GPL-3.0-or-later).
-- **End of turn:** `--turn smart-turn` uses Pipecat's Smart Turn v3 audio model (BSD-2) with a silence fallback, in place of the default silence-plus-text rule.
-
-`--llm` takes `provider:model` for Anthropic, OpenAI, Gemini or OpenRouter, and reads the key from the environment (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`). For the live voice loop I suggest Claude Haiku 5.5 rather than Opus 5.5. Opus 5.5 always thinks before it writes, which puts its first words too late for a conversation. Opus fits off the critical path, for example writing the hand-off summary.
+Opened any other way over plain http, the console says why the microphone is unavailable and offers a typed call instead.
 
 ## How a call works
 
@@ -77,13 +131,18 @@ Everything is stored in SQLite (`data/calls.db`): calls, turns (what was said, a
 
 ## The console
 
-The "On Air" theme is a broadcast desk in brushed aluminium:
+The "On Air" theme is a broadcast desk in brushed aluminium. It has two views, "On air" and "Call log".
 
+**On air**, the live call:
+
+- **On this desk.** Above the strips, a panel says which speech engines are live (the stand-ins, or Silero, Whisper and Piper by name), which agent answers (the rule-based stand-in, or the model), the state of the microphone, and why each was chosen. Each strip also names its engine.
 - **Channel strips.** Voice detection, speech to text (partial text in italics, settled text upright), the agent, text to speech and playback each have a strip, every one in its own stage colour.
 - **On-air lamp.** It is lit while the agent's audio plays and goes off the instant the caller cuts in.
 - **Broadcast log.** It shows each turn as text, read-backs marked. An interrupted answer has its unheard tail struck through and labelled "not heard". Under each answer, a timing bar shows the time to first audio stage by stage against the 1.5 s budget.
 - **Readouts.** The header shows the last and the median time to first audio, and interruption to silence.
-- **Call log.** It lists every stored call, with each turn's stage timings.
+- **The microphone.** If the browser refuses it, finds none, finds it in use, or the page is not a secure context, the console says which, in a sentence, and offers to call by typing. A dropped line or a model that fails mid-call is said too.
+
+**Call log**, every stored call, console calls and test calls alike, newest first. Opening one shows its transcript: who said what and when, the part of each answer the caller heard with the rest struck through, the tools the agent ran, each value read back and whether the caller confirmed or corrected it, every barge-in (paused, then stopped or resumed, and how fast), a timing bar per answer, and a table of the stage timings per turn. Each call has its own address (`/#/calls/<id>`).
 
 ## The test calls and what is measured
 
@@ -100,8 +159,10 @@ A simulated caller speaks each call into a real call session, frame by frame in 
 ## Tests
 
 ```sh
-uv run pytest     # 23 tests, about 4 minutes: seven of them are whole calls in real time
+uv run pytest     # 39 tests, about four minutes: several are whole calls in real time
 ```
+
+The three tests of the real engines skip unless the speech extra is installed and the models are fetched. CI (`.github/workflows/ci.yml`) runs the tests and builds and starts the Docker image.
 
 ## Layout
 
@@ -111,24 +172,28 @@ src/voice_desk/
   engines/       vad.py, asr.py, tts.py, turn.py: the real engines and the stand-ins
   agent.py       the tool loop, read-back, keep_heard  desk.py       the four tools and their made-up data
   call.py        the call session                      store.py      calls, turns, timings, tool calls, events
-  server.py      the WebSocket and the console          web/          console.html, onair.css, client.js, capture-worklet.js
+  server.py      the WebSocket, the API, the console   web/          console.html, onair.css, client.js, capture-worklet.js
+  runtime.py     which engines and agent, and why      history.py    a stored call read back as a transcript
+  models.py      the speech models: list and fetch     cli.py        serve, measure, models
   harness.py     the simulated caller and phone        calls.yaml    the 20 test calls
-  policy.py      the rule-based stand-in agent          cli.py        serve, measure, models
+  policy.py      the rule-based stand-in agent         measure_info.py  the machine line of a measurement
   llm/           agentllm, vendored: Anthropic, OpenAI, Gemini, OpenRouter, streaming
+Dockerfile, compose.yaml, .env.example                 docs/         the screenshots
 ```
 
 ## Departures from the design
 
 1. **Python 3.14, not 3.15.** onnxruntime and ctranslate2 (faster-whisper's engine) have no Python 3.15 wheels yet.
-2. **The speech engines are an optional extra, with stand-ins.** The project, its tests and the console run without model files. The stand-ins are a loudness detector, a scripted recogniser and a tone voice. Numbers measured with them measure the pipeline (turn detection, the agent loop, sentence streaming, playback, barge-in), not Silero, Whisper or Piper. RESULTS.md says which is which.
+2. **The speech engines are an optional extra, with stand-ins, chosen at start.** The project, its tests and the console run without model files. The stand-ins are a loudness detector, a scripted recogniser and a tone voice. `serve` uses the real engines when they are installed and fetched, the stand-ins otherwise, and the console says which and why, so that one command always gives a working desk. Numbers measured with the stand-ins measure the pipeline (turn detection, the agent loop, sentence streaming, playback, barge-in), not Silero, Whisper or Piper. RESULTS.md says which is which. Whisper is `base.en`, the size measured on a laptop CPU; the design named no size.
 3. **Barge-in pauses first and decides second.** The design threw the answer away after 200 ms of speech. Here 200 ms pauses playback (still the interruption-to-silence time), and words confirm it. A cough or an "uh-huh" resumes, as current frameworks do. Otherwise any backchannel would kill the answer.
 4. **History is cut at the word heard, not the sentence.** "Sentences whose audio was played" left a half-played sentence undefined.
-5. **Three end-of-turn methods side by side.** These are silence alone, the design's silence-plus-text rule (the default), and Smart Turn v3, the audio model frameworks moved to in 2026, with a silence fallback because learned models can be too cautious. Smart Turn is wired in but not yet measured: its model file has not been fetched.
+5. **Three end-of-turn methods side by side.** These are silence alone, the design's silence-plus-text rule (the default), and Smart Turn v3, the audio model frameworks moved to in 2026, with a silence fallback because learned models can be too cautious. Smart Turn is fetched, wired in and tested for sensible probabilities, but not yet measured through the test calls (the command is in RESULTS.md).
 6. **Cut-off recovery is new.** When the caller keeps talking after the turn was ended, the agent's half-started turn is undone rather than answering half a question. The measurement counts these as false cut-offs.
 7. **The bridge line is spoken at once.** The design said a holding line when a tool is slow. Saying it the moment a lookup starts fills the silence without guessing what "slow" is.
 8. **Read-back is enforced in code, not left to the prompt.** "Wrong numbers acted on, which should be none" is then a property of the code, and the measurement tests it against deliberately misheard digits.
 9. **Time to first audio is measured at the caller**, from the acoustic end of speech to audio playing. The design counted to the first audio sent. Both are recorded.
-10. **No default real model.** The voice loop's first-words time decides the call's feel, so the model is a measured choice (`--llm`). Haiku 5.5 is suggested over Opus 5.5 for the reason above.
+10. **The default model is Claude Haiku 5.5, not Opus 5.5, and only when a key is set.** The voice loop's first-words time decides the call's feel. Opus 5.5 always thinks before it writes, so with `ANTHROPIC_API_KEY` set and no model named, the agent is Haiku 5.5; Opus is one setting away (`VOICE_DESK_LLM`). With no key, the rule-based stand-in answers. No real model has been measured yet.
 11. **Dropped the hosted-platform comparison sentence.** The design's "medians between 1.7 and 3.2 seconds" could not be traced to a published benchmark.
 12. **A double-talk check was added.** The design relied on the browser's echo cancellation alone. The test calls showed that with the echo left after weak cancellation, the agent paused on its own voice about 50 times a call. Every pause was resumed, but playback stuttered. The server knows what it is playing, so it compares levels before counting a frame as the caller.
 13. **The transport is a WebSocket, as designed.** WebRTC is the usual production choice for browser audio. On one machine a WebSocket is enough, and it keeps every byte visible.
+14. **A call log, not only a stage table.** The design's "What it keeps" tables are shown in the console as a transcript per call, with what the caller heard, each barge-in and read-back, and the stage timings, because the timings alone do not explain a slow or broken call.

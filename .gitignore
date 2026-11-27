@@ -16,7 +16,9 @@ wheels/
 # Local data, models and measurement output
 data/
 models/
-results/
+results/*
+# the measurement RESULTS.md reports, kept as evidence; new runs stay local until they are written up
+!results/calls-local-silence-text-400ms.json
 
 # Secrets never belong in the repo
 .env

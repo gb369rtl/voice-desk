@@ -1,6 +1,21 @@
 # Results
 
-Measured on **2026-11-20**. Nothing here is estimated. Everything not yet measured is listed at the end.
+Two runs of the twenty scripted test calls, both on the same Windows laptop. Nothing here is estimated: every number below was measured, with the date, the engines, the agent and the machine it was measured on. What has not been measured yet is listed at the end, with the exact commands.
+
+| | Run 1: stand-in engines | Run 2: real speech engines |
+|---|---|---|
+| Measured | 2026-11-20 | 2026-11-25 |
+| Engines | loudness detection, a scripted recogniser, a tone voice | Silero VAD, faster-whisper `base.en` (CPU, int8), Piper `en_US-lessac-medium` |
+| Agent | rule-based stand-in, 400 ms to first text | rule-based stand-in, 400 ms to first text |
+| End of speech to first audio heard, median / p95 | **988 ms** / 1,003 ms (51 answers) | **1,279 ms** / 1,723 ms (49 answers) |
+| Interruption to silence, median / max | **198 ms** / 292 ms (8) | **193 ms** / 289 ms (8) |
+| Calls completed | 19 of 20 | 19 of 20 |
+| False stops / missed barge-ins | 0 / 0 | **1** / 0 |
+| Wrong numbers acted on | 0 | 0 |
+
+Neither run used a real language model: the agent is the rule-based stand-in with a fixed 400 ms wait standing in for a model's time to first text. Neither run includes network time.
+
+## Run 1: stand-in engines, 2026-11-20
 
 | | |
 |---|---|
@@ -11,11 +26,11 @@ Measured on **2026-11-20**. Nothing here is estimated. Everything not yet measur
 | End of turn | The design's silence-plus-text rule: 550 ms of silence when the words read as finished, 1,400 ms when they trail off |
 | Network | None: the simulated phone and the server share a process |
 | Test calls | The 20 in `calls.yaml`, run in real time: 51 timed answers and 8 interruptions |
-| Reproduce | `uv run voice-desk measure` (writes `results/calls-silence-text-400ms.json`; this run's file was not kept) |
+| Reproduce | `uv run voice-desk measure` (writes `results/calls-standin-silence-text-400ms.json`; this run's file was not kept) |
 
 **What these numbers are.** They measure the pipeline: turn detection, the agent loop, sentence streaming, playback, barge-in, read-back and memory. The speech models and the language model are replaced by stand-ins whose costs are known: a fixed 400 ms for the model and next to nothing for recognition and synthesis. With Silero, faster-whisper, Piper and a real model the stage times change (see "Not measured yet"). The pipeline's own share, and the behaviour around interruptions, echo, noise and misheard numbers, is what this run shows.
 
-## Time to first audio
+### Time to first audio
 
 From the caller's last speech sample to the phone starting to play the agent's first audio.
 
@@ -37,7 +52,7 @@ Where the time goes (server-side stage times, the same 51 answers):
 - **The 1.5 s budget then comes down to two choices:** how long to wait before deciding the caller has finished, and how fast the model's first words arrive. With the design's 550 ms silence and a model whose first text takes 400 ms, first audio comes at about 1 second. A model at 826 ms to first token (the figure published in November 2026 for Claude Haiku 5.5 in voice use) would put it near 1.4 s. Whisper and Piper on this laptop add their own times on top.
 - **The slowest answer, 1,355 ms,** was the returns question, the only one where the agent calls a tool before saying anything else.
 
-## Interruption to silence
+### Interruption to silence
 
 From the first sample of the caller talking over the agent to the phone going quiet.
 
@@ -52,7 +67,7 @@ From the first sample of the caller talking over the agent to the phone going qu
 - **The floor is the design's own rule:** about 200 ms of speech before it counts, so a cough does not stop the agent.
 - **No interruption was missed.** After each one, the history held only the words the caller had heard, and the interrupting words became the caller's next turn.
 
-## Behaviour
+### Behaviour
 
 | Number | Result |
 |---|---|
@@ -65,7 +80,7 @@ From the first sample of the caller talking over the agent to the phone going qu
 | **Wrong numbers acted on** | **0**: both misheard numbers were read back, corrected by the caller and read back again before the lookup ran |
 | Hand-offs | 2 of 2 expected (asked for a person; the order system failed) |
 
-## What the test calls found, and what changed
+### What the test calls found, and what changed
 
 The first runs of these calls found five problems, now fixed:
 
@@ -78,10 +93,96 @@ The first runs of these calls found five problems, now fixed:
 
 **A note on later commits.** The fixes in items 5 and 6 came after this run. They change the simulated caller and the stand-in agent, not the timing path. A full rerun of the 20 calls at the final commit was started, but the system stopped it because the machine ran low on memory, so the numbers above are from `c48b954`. To reproduce them at the final commit, run `uv run voice-desk measure`.
 
+## Run 2: real speech engines, 2026-11-25
+
+| | |
+|---|---|
+| Machine | The same laptop: 13th Gen Intel Core i5-13450HX (16 logical CPUs), Windows 11 (10.0.26300), CPU only |
+| Software | Python 3.14.10, onnxruntime 1.32.0, faster-whisper 1.2.1, piper-tts 1.8.0, numpy 2.5.5, fastapi 0.165.0. The result file does not record a commit; the run started 11 seconds after commit `772a098` was made |
+| Engines | **Silero VAD** (onnxruntime), **faster-whisper `base.en`** on the CPU with int8, and the Piper voice **`en_US-lessac-medium`** as the agent's voice |
+| The caller | A second Piper voice, `en_GB-alan-medium`, trimmed so that the end of its audio is the end of speech; background noise is set against this voice's speech level |
+| Agent | The rule-based stand-in, set to take **400 ms to its first text** |
+| End of turn | The silence-plus-text rule: 550 ms of silence when the words read as finished, 1,400 ms when they trail off |
+| Network | None: the simulated phone and the server share a process |
+| Test calls | The 20 in `calls.yaml`, run in real time: 49 timed answers and 8 interruptions |
+| Result file | [`results/calls-local-silence-text-400ms.json`](results/calls-local-silence-text-400ms.json) |
+
+**What these numbers are.** The speech engines are real, the speech is synthetic: the caller is a Piper voice, not a person on a microphone, and it is the same voice in every call. The model is still the stand-in.
+
+### Time to first audio
+
+| | Median | p95 | Max |
+|---|---:|---:|---:|
+| **End of speech to first audio heard** (49 answers) | **1,279 ms** | **1,723 ms** | 1,795 ms |
+
+37 of the 49 answers started inside the design's 1.5 s budget; 12 did not.
+
+Where the time goes (server-side stage times; 50 answers, one more than above, because the server also answered the "Aha!" described below):
+
+| Stage | Median | p95 |
+|---|---:|---:|
+| Waiting for the end of the turn | 585 ms | 826 ms |
+| Final transcript (faster-whisper `base.en`) | 112 ms | 635 ms |
+| First text from the agent (the stand-in's set 400 ms) | 401 ms | 401 ms |
+| Speech for the first sentence (Piper) | 49 ms | 89 ms |
+| End of speech to first audio *sent* | 1,293 ms | 1,728 ms |
+
+- **About 290 ms more than the stand-ins at the median.** Most of it is Whisper. Whisper is not a streaming model, so the transcript is the audio transcribed again; the transcription started the moment the caller stopped is reused as the final one. It had finished in 18 of the 50 turns (the transcript then took under 4 ms), was waited for in 19 (35 to 413 ms), and in the other 13 the turn was transcribed again after the silence wait.
+- **The longer end-of-turn waits are the same cost in another column.** All 15 turns whose wait passed 620 ms then took under 4 ms for the transcript: the rule was waiting for Whisper's text, because the partial text it had at 550 ms read as unfinished (or there was none). Short replies such as "Yes, that's right." are most of them.
+- **Piper adds about 45 ms** before the first audio of a sentence, against about 5 ms for the tone.
+- **The slowest answers** (the 12 over 1.55 s, up to 1.8 s) all spent 520 to 705 ms on the final transcript, waiting for it or redoing it. A faster transcript, not a shorter silence, is where this run's time is.
+
+### Interruption to silence
+
+| | Interruptions | Median | p95 | Max |
+|---|---:|---:|---:|---:|
+| All | 8 | **193 ms** | 289 ms | 289 ms |
+| In quiet | 5 | 192 ms | | 289 ms |
+| With background noise (15 and 20 dB below the caller) | 2 | 206 ms and 254 ms | | |
+| With the agent's echo in the microphone | 1 | 189 ms | | |
+
+Every interruption met the design's 300 ms target, and none was missed. The floor is the same rule as in Run 1: about 200 ms of speech before playback pauses.
+
+### Behaviour
+
+| Number | Result |
+|---|---|
+| Calls completed | **19 of 20**: the booking call was not (see below) |
+| Missed barge-ins | **0** |
+| False stops (an answer dropped for something that was not an interruption) | **1**, in `backchannel-then-interrupt` (see below) |
+| False pauses (playback paused for something that was not an interruption) | **1**: the same "uh-huh" |
+| Pauses that were not interruptions, then resumed | 0 |
+| False cut-offs (the turn ended while the caller was still speaking) | **0**, including the 900 ms pause mid-sentence, which Whisper wrote as "My order number is... I'm 5180 and it's late." |
+| Numbers misheard by the recogniser | 0: Whisper wrote every order number right. The two "misheard" calls mishear on purpose only with the scripted recogniser, so in this run they had nothing to correct |
+| **Wrong numbers acted on** | **0**. The read-back still caught the caller's own slip in `interrupt-wrong-number` ("4471", then "No, it's 4472"), and only 4472 was looked up |
+| Hand-offs | 2 of 2 expected |
+
+### What went wrong, plainly
+
+1. **The booking call did not complete.** The caller said "I have a booking under Priya Shah on March 12, what time is it?". Whisper `base.en` wrote "I have a booking and a pre-asshot on March 12, what time is it?". With no name in the sentence, the rule-based agent could not form a booking lookup, so it said "Sorry, I'm not sure I followed. Could you tell me a little more about what you need?". The scripted caller has nothing more to say in that call, so it ended there. Nothing wrong was looked up, and no wrong booking time was given: the agent asked instead of guessing. Names are where a small Whisper model is weakest, which is why a name and a date are read back before a booking is looked up; here there was no name to read back.
+2. **One "uh-huh" stopped an answer: the false stop and the false pause are the same event.** In `backchannel-then-interrupt`, the caller said "uh-huh" 600 ms into "Let me check that order. Order five one eight zero is delayed at the depot...". Playback paused, as it does for any 200 ms of speech; that pause is the false pause. Whisper then wrote the sound as "aha", which was not on the list of backchannels, so it was taken for words: the answer stopped after "Let me check th" (the false stop), and "Aha!" became a caller turn, to which the agent said it had not followed. The caller never heard the order's status. The call still counts as completed, because the harness's test is that the right order was looked up and its number spoken, and the number had been spoken in the read-back. By "the caller heard the status" this call would not count, which would make 18 of 20. **Fixed since** (`76cde73`): "aha" and its spellings now resume the answer like "uh-huh". Not yet re-measured.
+3. **In the same call, a question about delivery times got the returns article.** "Thanks and how long do deliveries take?" matched the returns article on "and" and "long". The caller cut in before hearing it. **Fixed since** (`be121a8`): the article search ignores filler words and matches "deliveries" to "delivery". Not yet re-measured.
+
+The calls themselves, turn by turn, are in the console's call log when `data/calls.db` from that run is present.
+
 ## Not measured yet
 
-- **The real speech engines on this laptop:** Silero VAD, faster-whisper (`small.en`), Piper, Kokoro and Smart Turn v3. Their model files have not been downloaded (`voice-desk models list` gives sizes and sources). So there are no numbers yet for final-transcript time, recognition accuracy on numbers and names, speech synthesis time, or Smart Turn against the silence rules.
+- **Smart Turn v3 against the silence rules.** The model is fetched and wired in (`--turn smart-turn`), and it is tested for giving sensible probabilities, but it has not been run through the twenty calls.
+- **Both runs on this Linux server**, and the stand-in run at the final commit. The commands are below.
 - **A real model's time to first text:** Claude Haiku 5.5 or Opus 5.5, or a Gemini, OpenAI or OpenRouter model. These need keys. The 400 ms used here is a stand-in, not a measurement.
-- **End-of-turn methods compared.** Only the design's silence-plus-text rule was run. `--turn silence` can be measured today; Smart Turn needs its model.
-- **Real recorded audio**, including the browser's own echo cancellation, a real microphone, and real noise. The test calls are synthetic; their timings come from the caller's side of the simulation.
+- **Real recorded audio**, including the browser's own echo cancellation, a real microphone, real noise and more than one voice. The test calls are synthetic; their timings come from the caller's side of the simulation.
 - **Network time.** The simulated phone shares the server's process.
+
+### The commands, for a quiet machine
+
+Run these one at a time with nothing else heavy running, since every number is a wall-clock time. Each writes a JSON file and stores its calls in `data/calls.db`. `--out` keeps them apart from the laptop's file.
+
+```sh
+uv sync --extra speech && uv run voice-desk models fetch
+uv run voice-desk measure --out results/server                                          # stand-ins, at the final commit
+uv run --extra speech voice-desk measure --engines local --out results/server                       # real engines, silence + text
+uv run --extra speech voice-desk measure --engines local --turn smart-turn --out results/server     # real engines, Smart Turn v3
+uv run --extra speech voice-desk measure --engines local --turn silence --out results/server        # real engines, silence alone
+```
+
+Each run takes about ten minutes. The `machine` block in each file now names the processor on Linux too (it read only "x86_64" there before `7afb7e6`).
