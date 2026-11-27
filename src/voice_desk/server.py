@@ -16,13 +16,14 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Query, Response, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from .agent import Agent
 from .call import CallSession, Engines, Settings
 from .desk import Desk
+from .history import summary_row, transcript
 from .store import Store
 
 WEB = Path(__file__).with_name("web")
@@ -41,13 +42,23 @@ def app(make_engines, make_agent, store: Store, settings: Settings | None = None
         return FileResponse(WEB / "favicon.svg", media_type="image/svg+xml")
 
     @api.get("/api/calls")
-    def calls() -> list[dict[str, Any]]:
-        return store.calls()
+    def calls(response: Response, limit: int = Query(100, ge=1, le=1000), offset: int = Query(0, ge=0)) -> list[dict[str, Any]]:
+        """The stored calls, newest first. The total is in the X-Total-Count header."""
+        response.headers["X-Total-Count"] = str(store.count())
+        return [summary_row(c) for c in store.calls(limit, offset)]
 
     @api.get("/api/calls/{call_id}")
     def call(call_id: str) -> dict[str, Any]:
         try:
             return store.call(call_id)
+        except KeyError:
+            raise HTTPException(404, "no such call") from None
+
+    @api.get("/api/calls/{call_id}/transcript")
+    def call_transcript(call_id: str) -> dict[str, Any]:
+        """The call as a transcript: rows of who said what, what was heard, barge-ins, read-backs and stage timings."""
+        try:
+            return transcript(store, call_id)
         except KeyError:
             raise HTTPException(404, "no such call") from None
 

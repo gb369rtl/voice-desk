@@ -387,7 +387,8 @@ async def run_call(call: TestCall, agent_factory, engines_factory, settings: Set
     desk = Desk(latency_s=call.tool_latency_s, failing=set(call.failing))
     agent = agent_factory(desk)
     phone = Phone()
-    session = CallSession(f"{call.name}-{uuid.uuid4().hex[:6]}", engines, agent, phone.receive, store or Store(), settings)
+    session = CallSession(f"{call.name}-{uuid.uuid4().hex[:6]}", engines, agent, phone.receive, store or Store(), settings,
+                          source="test call")
     phone.session = session
     caller = Caller(call, session, phone, engines.asr, voice)
     await session.start()
