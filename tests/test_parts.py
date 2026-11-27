@@ -129,3 +129,15 @@ def test_userMessage_is_the_turn_start():
     agent = Agent(ScriptedLLM([Turn("Hi.")]), Desk())
     agent.respond("Hello", lambda t: None, lambda *a: None, threading.Event())
     assert isinstance(agent.history[agent.turn_start], UserMessage)
+
+
+def test_the_machine_line_names_the_processor():
+    import sys
+
+    import pytest
+
+    from voice_desk.measure_info import describe
+
+    if not (sys.platform.startswith("linux") or sys.platform == "win32"):
+        pytest.skip("the processor's name is read from /proc/cpuinfo or the Windows registry")
+    assert describe()["cpu"] not in ("", "unknown", "x86_64", "AMD64", "aarch64")

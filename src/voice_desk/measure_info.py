@@ -19,6 +19,13 @@ def _cpu() -> str:
                 return str(winreg.QueryValueEx(key, "ProcessorNameString")[0]).strip()
         except OSError:
             pass
+    if sys.platform.startswith("linux"):  # platform.processor() says only "x86_64" here
+        try:
+            for line in open("/proc/cpuinfo", encoding="utf-8"):
+                if line.startswith("model name"):
+                    return line.split(":", 1)[1].strip()
+        except OSError:
+            pass
     return platform.processor() or "unknown"
 
 
