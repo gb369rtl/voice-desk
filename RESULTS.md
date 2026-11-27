@@ -211,7 +211,7 @@ A Piper voice varies its delivery a little, and the variation depends on what th
 
 - **Smart Turn v3 against the silence rules.** The model is fetched and wired in (`--turn smart-turn`), and it is tested for giving sensible probabilities, but it has not been run through the twenty calls.
 - **Both runs on this Linux server**, and the stand-in run at the final commit. The commands are below.
-- **A real model's time to first text:** Claude Haiku 5.5 or Opus 5.5, or a Gemini, OpenAI or OpenRouter model. These need keys. The 400 ms used here is a stand-in, not a measurement.
+- **A real model's time to first text:** Claude Haiku 5.5 or Opus 5.5, or a Gemini, OpenAI or OpenRouter model. These need keys. The 400 ms used here is a stand-in, not a measurement. Nor has a real model's behaviour been measured: whether it completes the calls, answers policy only from the articles, and hands off when it should.
 - **Real recorded audio**, including the browser's own echo cancellation, a real microphone, real noise and more than one voice. The test calls are synthetic; their timings come from the caller's side of the simulation.
 - **Network time.** The simulated phone shares the server's process.
 
@@ -228,3 +228,14 @@ uv run --extra speech voice-desk measure --engines local --turn silence --out re
 ```
 
 Each run takes about ten minutes. The `machine` block in each file now names the processor on Linux too (it read only "x86_64" there before `7afb7e6`).
+
+**With a real model.** These need `ANTHROPIC_API_KEY` and cost money, so they go through a budget gate. Each sends about three requests per call (twenty calls) with a prompt of about 1,500 tokens. With `--llm`, `measure` stops at once if the key is missing rather than measure the stand-in, and its summary adds the model's own time to its first words (`llm_first_text_ms`, from the server's clock) beside the time to first audio at the caller:
+
+```sh
+ANTHROPIC_API_KEY=... uv run voice-desk measure --llm anthropic:claude-haiku-5-5 --out results/server                       # Haiku 5.5, effort low, stand-in speech
+ANTHROPIC_API_KEY=... uv run voice-desk measure --llm anthropic:claude-opus-5-5 --out results/server                        # Opus 5.5, effort low
+ANTHROPIC_API_KEY=... uv run voice-desk measure --llm anthropic:claude-opus-5-5 --effort none --out results/server          # Opus 5.5 at its own default (medium)
+ANTHROPIC_API_KEY=... uv run --extra speech voice-desk measure --engines local --llm anthropic:claude-haiku-5-5 --out results/server   # Haiku 5.5 with the real speech engines
+```
+
+`VOICE_DESK_LLM=anthropic:claude-haiku-5-5` (and `VOICE_DESK_EFFORT`) work in place of the flags. The files are named after the model and effort, for example `calls-standin-silence-text-anthropic-claude-haiku-5-5-effort-low.json`. The stand-in speech engines take next to no time, so the first two runs isolate the model; the last is the whole call as a caller would hear it.

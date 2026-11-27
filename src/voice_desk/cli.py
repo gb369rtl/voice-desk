@@ -2,6 +2,7 @@
 
     voice-desk serve [--host 127.0.0.1] [--port 8030] [--engines auto|standin|local] [--llm provider:model] [--fetch-models]
     voice-desk measure [--engines standin|local] [--turn silence+text|silence|smart-turn] [--model-delay 0.4] [--out results/]
+                       [--llm provider:model] [--effort low]     a real model in place of the rule-based agent
     voice-desk models list|fetch       the speech models' files, sizes, sources and whether they are here
     voice-desk hear "uh-huh" "no"      what Whisper writes for each line in the caller voices, and whether it is a backchannel
 
@@ -19,11 +20,13 @@ import argparse
 import asyncio
 import json
 import os
+import re
 import statistics
 import sys
 from pathlib import Path
 
 from .models import WHISPER, models_dir
+from .runtime import EFFORTS
 
 
 def make_turn(name: str, models: Path):
@@ -50,9 +53,13 @@ def _pct(xs: list[float], q: float) -> float | None:
 def summarise(results: list[dict]) -> dict:
     ttfa = [x for r in results for x in r["ttfa_ms"]]
     interrupt = [x for r in results for x in r["interrupt_ms"]]
+    first_text = [t["stages"]["llm_first_text"] for r in results for t in r.get("turns", [])
+                  if (t.get("stages") or {}).get("llm_first_text") is not None]  # the model's first words, from the server's clock
     return {
         "calls": len(results), "turns_timed": len(ttfa),
         "ttfa_ms": {"median": statistics.median(ttfa) if ttfa else None, "p95": _pct(ttfa, 0.95), "max": max(ttfa) if ttfa else None},
+        "llm_first_text_ms": {"n": len(first_text), "median": statistics.median(first_text) if first_text else None,
+                              "p95": _pct(first_text, 0.95), "max": max(first_text) if first_text else None},
         "interrupt_to_silence_ms": {"n": len(interrupt), "median": statistics.median(interrupt) if interrupt else None,
                                     "p95": _pct(interrupt, 0.95), "max": max(interrupt) if interrupt else None},
         "missed_barge_ins": sum(r["missed_barge_ins"] for r in results),
@@ -66,8 +73,31 @@ def summarise(results: list[dict]) -> dict:
     }
 
 
-async def _measure(args: argparse.Namespace) -> dict:
-    from .harness import PiperVoice, load_calls, local_engines, policy_agent, run_call, scripted_engines
+def agent_for_measure(args: argparse.Namespace):
+    """The rule-based agent with its set wait, or the model named by --llm, which must have its key: a measurement
+    never falls back to the stand-in quietly. Returns the factory, the spec (None for the rule-based agent) and the effort."""
+    from .harness import policy_agent
+    from .runtime import choose_agent, effort_for
+
+    if not args.llm:
+        return policy_agent(args.model_delay), None, None
+    make, spec, why = choose_agent(args.llm, effort=args.effort)
+    if spec is None:
+        raise SystemExit(f"measure --llm: {why}")
+    return make, spec, effort_for(spec, args.effort)
+
+
+def agent_tag(spec: str | None, effort: str | None, model_delay: float) -> str:
+    """How the agent is named in the result file: '400ms' for the rule-based agent, else the model and its effort."""
+    if spec is None:
+        return f"{int(model_delay * 1000)}ms"
+    provider, _, model = spec.partition(":")
+    model = Path(model).stem if provider == "scripted" else model
+    return re.sub(r"[^a-z0-9.]+", "-", f"{provider}-{model}".lower()).strip("-") + (f"-effort-{effort}" if effort else "")
+
+
+async def _measure(args: argparse.Namespace, make_agent) -> dict:
+    from .harness import PiperVoice, load_calls, local_engines, run_call, scripted_engines
     from .store import Store
 
     store = Store(args.db)
@@ -83,7 +113,7 @@ async def _measure(args: argparse.Namespace) -> dict:
     results = []
     for call in calls:
         print(f"  {call.name} ...", end="", flush=True)
-        r = await run_call(call, policy_agent(args.model_delay), engines, store=store, voice=voice)
+        r = await run_call(call, make_agent, engines, store=store, voice=voice)
         print(f" first audio {r['ttfa_ms']} ms, interruptions {r['interrupt_ms']} ms, completed {r['completed']}", flush=True)
         results.append(r)
     return {"summary": summarise(results), "calls": results}
@@ -101,6 +131,8 @@ def main(argv: list[str] | None = None) -> int:
                    help="auto: the speech models if they are here, stand-ins if not")
     s.add_argument("--turn", choices=("silence+text", "silence", "smart-turn"), default=_env("TURN", "silence+text"))
     s.add_argument("--llm", default=_env("LLM"), help="provider:model for the agent; its key comes from the environment")
+    s.add_argument("--effort", choices=EFFORTS, default=_env("EFFORT"),
+                   help="how hard the model thinks before it writes (default: low for Claude, none for other providers)")
     s.add_argument("--whisper", default=_env("WHISPER", WHISPER), help="the faster-whisper model for the real engines")
     s.add_argument("--models", default=None, help="the folder of speech models (default models/, or VOICE_DESK_MODELS)")
     s.add_argument("--fetch-models", action="store_true", default=_env("FETCH_MODELS", "0") not in ("0", "false", "no"),
@@ -113,6 +145,8 @@ def main(argv: list[str] | None = None) -> int:
     m.add_argument("--out", type=Path, default=Path("results"))
     m.add_argument("--db", default="data/calls.db")
     m.add_argument("--model-delay", type=float, default=0.4, help="the stand-in agent's time to first text, in seconds")
+    m.add_argument("--llm", default=_env("LLM"), help="provider:model in place of the rule-based agent; its key must be set")
+    m.add_argument("--effort", choices=EFFORTS, default=_env("EFFORT"), help="the model's effort (default: low for Claude)")
     m.add_argument("--tts-delay", type=float, default=0.0, help="the stand-in voice's synthesis delay, in ms")
     m.add_argument("--turn", choices=("silence+text", "silence", "smart-turn"), default="silence+text")
     m.add_argument("--engines", choices=("standin", "local"), default="standin",
@@ -134,14 +168,17 @@ def main(argv: list[str] | None = None) -> int:
     elif args.command == "measure":
         from .measure_info import describe
 
-        result = asyncio.run(_measure(args))
-        result["settings"] = {"model_delay_s": args.model_delay, "tts_delay_ms": args.tts_delay, "turn": args.turn, "engines": args.engines,
+        make_agent, spec, effort = agent_for_measure(args)
+        result = asyncio.run(_measure(args, make_agent))
+        agent = f"the agent: {spec}" + (f" at effort {effort}" if effort else "") if spec else "the rule-based agent"
+        result["settings"] = {"model_delay_s": None if spec else args.model_delay, "llm": spec, "effort": effort,
+                              "tts_delay_ms": args.tts_delay, "turn": args.turn, "engines": args.engines,
                               "described": ("Silero VAD, faster-whisper " + args.whisper + " (CPU, int8), Piper en_US-lessac-medium; the caller is Piper "
                                             "en_GB-alan-medium" if args.engines == "local" else "stand-in: loudness VAD, scripted recogniser, tone voice")
-                                           + "; the rule-based agent"}
+                                           + "; " + agent}
         result["machine"] = describe()
         args.out.mkdir(parents=True, exist_ok=True)
-        path = args.out / f"calls-{args.engines}-{args.turn.replace('+', '-')}-{int(args.model_delay * 1000)}ms.json"
+        path = args.out / f"calls-{args.engines}-{args.turn.replace('+', '-')}-{agent_tag(spec, effort, args.model_delay)}.json"
         path.write_text(json.dumps(result, indent=2), encoding="utf-8")
         print(json.dumps(result["summary"], indent=2))
         print(f"wrote {path}")
@@ -199,7 +236,7 @@ def serve(args: argparse.Namespace) -> int:
         fetch_problems = models.fetch(folder, args.whisper, log=lambda line: print("  " + line, flush=True))
         for p in fetch_problems:
             print(f"  problem: {p}", flush=True)
-    setup = resolve(args.engines, folder, args.whisper, args.turn, args.llm, args.model_delay)
+    setup = resolve(args.engines, folder, args.whisper, args.turn, args.llm, args.model_delay, args.effort)
     if fetch_problems and setup.describe()["engines"]["standin"]:
         first = fetch_problems[0].split("\n")[0]
         more = f" (and {len(fetch_problems) - 1} more)" if len(fetch_problems) > 1 else ""
@@ -208,7 +245,7 @@ def serve(args: argparse.Namespace) -> int:
     shown = "127.0.0.1" if args.host in ("0.0.0.0", "::") else args.host
     print(f"call console on http://{shown}:{args.port}/  (listening on {args.host}:{args.port})", flush=True)
     print(f"  speech: {config['engines']['reason']}", flush=True)
-    print(f"  agent:  {config['agent']['reason']}", flush=True)
+    print(f"  agent:  {config['agent']['reason']}" + (f" Effort: {setup.effort}." if setup.effort else ""), flush=True)
     for note in config["notes"]:
         print(f"  note:   {note}", flush=True)
     api = app(setup.make_engines, setup.make_agent, Store(args.db), config=config)

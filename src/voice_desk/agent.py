@@ -116,7 +116,9 @@ class TurnResult:
 
 
 class Agent:
-    def __init__(self, llm: LLM, desk: Desk | None = None, *, max_steps: int = 4, max_tokens: int = 400, effort: str | None = None):
+    # max_tokens counts a model's thinking as well as its answer: Claude Haiku 5.5 and Opus 5.5 think before they write, and
+    # 400 could be spent before the first word. The answer's length is kept short by the prompt, not by this ceiling.
+    def __init__(self, llm: LLM, desk: Desk | None = None, *, max_steps: int = 4, max_tokens: int = 4096, effort: str | None = None):
         self.llm, self.desk = llm, desk or Desk()
         self.max_steps, self.max_tokens, self.effort = max_steps, max_tokens, effort
         self.history: list[Message] = []
@@ -292,6 +294,7 @@ class Agent:
             heard.append(take)
             if owner is not None:
                 per_message[owner] = per_message.get(owner, "") + take
+        edited: int | None = None
         for index in sorted({o for o, _ in self.segments if o is not None}):
             m = self.history[index] if index < len(self.history) else None
             if not isinstance(m, AssistantMessage):
@@ -301,4 +304,13 @@ class Agent:
                 continue
             # Edited text cannot be replayed with the provider's own record of the reply, so that record is dropped.
             self.history[index] = AssistantMessage((kept + " " if kept else "") + "[the caller interrupted here]", m.tool_calls)
+            edited = index if edited is None else min(edited, index)
+        if edited is not None:
+            # A Claude thinking block is bound to everything before it, and a request that sends one after an edited
+            # message is rejected. So every reply after the edit goes back without its record (and its thinking) too:
+            # dropping a trailing run of thinking blocks is allowed; keeping one after an edit is not.
+            for i in range(edited + 1, len(self.history)):
+                m = self.history[i]
+                if isinstance(m, AssistantMessage) and m.raw is not None:
+                    self.history[i] = AssistantMessage(m.text, m.tool_calls)
         return "".join(heard)

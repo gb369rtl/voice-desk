@@ -66,7 +66,10 @@ To run the twenty test calls, about ten minutes in real time:
 ```sh
 uv run voice-desk measure                          # stand-ins; writes results/calls-standin-*.json
 uv run --extra speech voice-desk measure --engines local    # the real engines, with a Piper voice as the caller
+ANTHROPIC_API_KEY=... uv run voice-desk measure --llm anthropic:claude-haiku-5-5   # a real model in place of the rule-based agent
 ```
+
+With `--llm` (or `VOICE_DESK_LLM`) the calls use that model, and the run stops at once if its key is not set rather than measure the stand-in. The summary then also gives the model's time to its first words (`llm_first_text_ms`).
 
 Every call is stored in `data/calls.db`, and the console's call log shows each one, turn by turn.
 
@@ -79,6 +82,7 @@ Every `serve` flag also reads an environment variable; the flag wins. Keys are r
 | `ANTHROPIC_API_KEY` | | empty | With no model named, its presence alone makes Claude Haiku 5.5 the agent |
 | `OPENAI_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY` | | empty | The key for a model named with that provider |
 | `VOICE_DESK_LLM` | `--llm` | empty | The agent's model as `provider:model`, e.g. `anthropic:claude-haiku-5-5`, `openai:<model id>`, `gemini:<model id>`, `openrouter:<vendor>/<model id>`. Named without its key, the stand-in answers and the console says which variable is missing |
+| `VOICE_DESK_EFFORT` | `--effort` | `low` for a Claude model, none for others | How hard the model thinks before it writes: `low`, `medium`, `high`, `xhigh`, `max`, or `none` to send nothing and keep the provider's default. Claude Haiku 5.5 and Opus 5.5 always think first, and the caller waits for it, so the voice loop asks for `low`. `measure` reads it too |
 | `VOICE_DESK_ENGINES` | `--engines` | `auto` | `auto`: the speech models if they are here, the stand-ins if not. `local`: the models or stop with what is missing. `standin`: always the stand-ins |
 | `VOICE_DESK_TURN` | `--turn` | `silence+text` | End of turn: `silence+text`, `silence` or `smart-turn` |
 | `VOICE_DESK_WHISPER` | `--whisper` | `base.en` | The faster-whisper model |
@@ -94,7 +98,7 @@ Every `serve` flag also reads an environment variable; the flag wins. Keys are r
 
 | Role | No key | `ANTHROPIC_API_KEY` set | Another provider |
 |---|---|---|---|
-| The agent on the call: tools, read-backs, answers, and the hand-off summary it writes when it transfers | The rule-based stand-in | Claude Haiku 5.5, `claude-haiku-5-5` | Name it in `VOICE_DESK_LLM` (`openai:`, `gemini:`, `openrouter:`) and set its key; there is no default model id for these |
+| The agent on the call: tools, answers, and the note it adds when it hands off (read-backs, the keypad offers and the hand-off record are code) | The rule-based stand-in | Claude Haiku 5.5, `claude-haiku-5-5`, at effort `low` | Name it in `VOICE_DESK_LLM` (`openai:`, `gemini:`, `openrouter:`) and set its key; there is no default model id for these |
 | Claude Opus 5.5, `claude-opus-5-5` | Not used by default. `VOICE_DESK_LLM=anthropic:claude-opus-5-5` works, but see the note on Opus above | | |
 
 There is no checker or judge model in this project: read-back is enforced in code, not by a second model. The console's "On this desk" panel, `/api/config` and `/healthz` say which engines and which agent are in use, and why.
@@ -197,7 +201,7 @@ Dockerfile, compose.yaml, .env.example                 docs/         the screens
 7. **The bridge line is spoken at once.** The design said a holding line when a tool is slow. Saying it the moment a lookup starts fills the silence without guessing what "slow" is.
 8. **Read-back is enforced in code, not left to the prompt.** "Wrong numbers acted on, which should be none" is then a property of the code, and the measurement tests it against deliberately misheard digits.
 9. **Time to first audio is measured at the caller**, from the acoustic end of speech to audio playing. The design counted to the first audio sent. Both are recorded.
-10. **The default model is Claude Haiku 5.5, not Opus 5.5, and only when a key is set.** The voice loop's first-words time decides the call's feel. Opus 5.5 always thinks before it writes, so with `ANTHROPIC_API_KEY` set and no model named, the agent is Haiku 5.5; Opus is one setting away (`VOICE_DESK_LLM`). With no key, the rule-based stand-in answers. No real model has been measured yet.
+10. **The default model is Claude Haiku 5.5 at effort `low`, not Opus 5.5, and only when a key is set.** The voice loop's first-words time decides the call's feel. Opus 5.5 always thinks before it writes, so with `ANTHROPIC_API_KEY` set and no model named, the agent is Haiku 5.5; Opus is one setting away (`VOICE_DESK_LLM`). Both run at effort `low` unless `VOICE_DESK_EFFORT` says otherwise, and with room to think (4,096 tokens, where 400 could be spent before the first word). After a cut-in, every reply from the edited one on goes back without its thinking block, which Claude would otherwise reject. With no key, the rule-based stand-in answers. No real model has been measured yet.
 11. **Dropped the hosted-platform comparison sentence.** The design's "medians between 1.7 and 3.2 seconds" could not be traced to a published benchmark.
 12. **A double-talk check was added.** The design relied on the browser's echo cancellation alone. The test calls showed that with the echo left after weak cancellation, the agent paused on its own voice about 50 times a call. Every pause was resumed, but playback stuttered. The server knows what it is playing, so it compares levels before counting a frame as the caller.
 13. **The transport is a WebSocket, as designed.** WebRTC is the usual production choice for browser audio. On one machine a WebSocket is enough, and it keeps every byte visible.
