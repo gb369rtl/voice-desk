@@ -221,6 +221,8 @@ class CallSession:
                         c.played = max(c.played, int(msg.get("samples", c.samples)))
             if sp.finished() and self.state == "agent" and (self.agent_task is None or self.agent_task.done()):
                 await self._agent_done()
+        elif kind == "typing":  # the caller is typing a turn: they are still there
+            self.last_activity = time.perf_counter()
         elif kind == "hangup":
             await self.close("caller hung up")
         elif kind == "typed":
@@ -230,6 +232,8 @@ class CallSession:
         """A caller turn given as text (the console's stand-in mode, with no speech recogniser)."""
         if not text.strip() or self.state == "ended":
             return
+        self.last_activity = time.perf_counter()
+        self.prompted = False
         if self.state == "agent" and self.speech is not None and self.speech.chunks and not self.speech.finished():
             self.barge_audio = self.barge_audio or [np.zeros(FRAME, dtype=np.float32)]
             self.barge_onset_sample = self.mic_pos
@@ -412,11 +416,15 @@ class CallSession:
         try:
             result = await asyncio.to_thread(self.agent.respond, text, on_text, on_tool, self.cancel)
         except Exception as exc:  # the model or a tool broke: say so, and offer a person
-            self.event("agent_error", f"{type(exc).__name__}: {exc}")
+            problem = f"{type(exc).__name__}: {str(exc)[:300]}"
+            self.event("agent_error", problem)
+            await self.emit("agent_error", message=problem)
             from .agent import TurnResult
 
             line = "Sorry, something went wrong on my side. Would you like me to pass you to a colleague?"
-            on_text(line)
+            if not first_text:
+                first_text.append(time.perf_counter())
+            pieces.put_nowait(line)  # directly: on_text would queue it after the end-of-answer marker below, and it would never be said
             result = TurnResult([line], "error")
         finally:
             pieces.put_nowait(None)

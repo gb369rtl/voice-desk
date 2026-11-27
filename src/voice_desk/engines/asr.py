@@ -40,11 +40,12 @@ class Asr(Protocol):
 class FasterWhisperAsr:
     name = "faster-whisper"
 
-    def __init__(self, model: str = "small.en", device: str = "auto", compute_type: str = "default", download_root: str | None = None,
-                 language: str = "en", beam_size: int = 1):
+    def __init__(self, model: str = "base.en", device: str = "auto", compute_type: str = "default", download_root: str | None = None,
+                 language: str = "en", beam_size: int = 1, local_files_only: bool = False):
         from faster_whisper import WhisperModel
 
-        self.model = WhisperModel(model, device=device, compute_type=compute_type, download_root=download_root)
+        self.model = WhisperModel(model, device=device, compute_type=compute_type, download_root=download_root,
+                                  local_files_only=local_files_only)
         self.language, self.beam_size = language, beam_size
         self.name = f"faster-whisper:{model}"
 
