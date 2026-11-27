@@ -1,0 +1,47 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+      # Without the speech extra and the model files, the three real-engine tests skip;
+      # everything else runs, including the whole calls in real time (about four minutes).
+      - run: uv sync --frozen
+      - run: uv run pytest -q
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: false
+          load: true
+          tags: voice-desk:dev
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: The container starts with no key and no models, and is healthy
+        run: |
+          docker run -d --name desk -p 127.0.0.1:8030:8030 -e VOICE_DESK_FETCH_MODELS=0 voice-desk:dev
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8030/healthz; then echo; break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8030/healthz | grep -q '"standin_engines":true'
+          curl -fsS http://127.0.0.1:8030/ | grep -q 'On air'
+          docker rm -f desk
