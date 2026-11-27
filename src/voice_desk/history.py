@@ -11,7 +11,7 @@ The console's call log shows this. Each row is one thing said on the line:
 Calls stored before the database had an event turn column, per-turn read-back lists or
 spoken-line events are still read: their events are placed in turns by counting caller
 turns, a read-back repeated from the turn before is not shown twice, and the greeting is
-taken to be the fixed one.
+taken to be the fixed one of that time.
 """
 
 from __future__ import annotations
@@ -23,7 +23,9 @@ from typing import Any
 
 from .store import Store
 
-GREETING = "Hi, you're through to the support desk. How can I help?"
+# The greeting of calls stored before each spoken line was logged. Newer calls store the greeting they had, which since
+# 2026-11-27 says the caller is talking to an AI; this older one did not, and is shown as it was said.
+OLD_GREETING = "Hi, you're through to the support desk. How can I help?"
 STAGES = ("endpoint_wait", "asr_final", "llm_first_text", "tts_first_audio", "end_of_speech_to_first_audio_sent",
           "end_of_speech_to_first_audio_heard")
 TEST_CALL_ID = re.compile(r"^[a-z][a-z0-9-]*-[0-9a-f]{6}$")
@@ -171,7 +173,7 @@ def transcript(store: Store, call_id: str) -> dict[str, Any]:
         if not said and lines:
             said = lines.pop(0)["detail"].get("text", "")
         elif not said and n == 0:
-            said = GREETING
+            said = OLD_GREETING
         pauses = [e for e in evs if e["kind"] in ("barge_in_pause", "barge_in_resumed", "barge_in_stopped")]
         barge_ins: list[dict[str, Any]] = []
         for e in pauses:
@@ -201,6 +203,7 @@ def transcript(store: Store, call_id: str) -> dict[str, Any]:
                        "result": _load(t["result"])} for t in b["tools"]],
             "readback": [r for r in readback if r.get("outcome") == "read back"],
             "barge_ins": barge_ins, "errors": errors, "timings": dict(stages),
+            "disclosed_again": any(e["kind"] == "disclosure_again" for e in evs),
         })
         for e in lines:  # further fixed lines in this turn: "Are you still there?", the goodbye
             rows.append({"who": "agent", "turn": n, "at_ms": e["t_ms"], "text": (e["detail"] or {}).get("text", ""), "line": True,
