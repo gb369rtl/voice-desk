@@ -73,6 +73,15 @@ def spell(digits: str) -> str:
     return " ".join(names[d] for d in digits)
 
 
+FILLER = {"and", "the", "are", "you", "can", "for", "how", "what", "does", "its", "with", "that", "this", "your", "any", "all",
+          "has", "have", "was", "will", "would", "about", "please", "thanks", "thank"}
+
+
+def _stems(text: str) -> set[str]:
+    """Words for matching a question to an article: no filler, and cut to five letters, so "deliveries" meets "delivery"."""
+    return {w[:5] for w in re.findall(r"[a-z]+", text.lower()) if len(w) > 2 and w not in FILLER}
+
+
 class ToolFailed(Exception):
     pass
 
@@ -102,8 +111,8 @@ class Desk:
             booking = BOOKINGS.get(key)
             return {"found": False} if booking is None else {"found": True, **booking}
         if name == "search_articles":
-            q = set(re.findall(r"[a-z]+", str(args.get("query", "")).lower()))
-            scored = sorted(ARTICLES, key=lambda a: -len(q & set(re.findall(r"[a-z]+", (a["title"] + " " + a["text"]).lower()))))
+            q = _stems(str(args.get("query", "")))
+            scored = sorted(ARTICLES, key=lambda a: -len(q & _stems(a["title"] + " " + a["text"])))
             return {"articles": scored[:1]}
         if name == "transfer":
             self.transfers.append(str(args.get("summary", "")))
