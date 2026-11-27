@@ -37,7 +37,8 @@ TOOLS = [
     ToolSpec("find_booking", "Find a booking by the name it is under and its date.",
              {"type": "object", "properties": {"name": {"type": "string"}, "date": {"type": "string", "description": "e.g. March 12"}},
               "required": ["name", "date"]}, read_only=True),
-    ToolSpec("search_articles", "Search the help articles for a question about returns, damage or delivery.",
+    ToolSpec("search_articles", "Search the help articles for a question about returns, damage or delivery. Returns no article "
+             "when none answers the question.",
              {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]}, read_only=True),
     ToolSpec("transfer", "Hand the call to a person, with a one-sentence summary of what the caller needs.",
              {"type": "object", "properties": {"summary": {"type": "string"}}, "required": ["summary"]}),
@@ -74,12 +75,25 @@ def spell(digits: str) -> str:
 
 
 FILLER = {"and", "the", "are", "you", "can", "for", "how", "what", "does", "its", "with", "that", "this", "your", "any", "all",
-          "has", "have", "was", "will", "would", "about", "please", "thanks", "thank"}
+          "has", "have", "was", "will", "would", "about", "please", "thanks", "thank",
+          # words of asking, not of what is asked about
+          "hello", "there", "here", "want", "wanted", "ask", "asking", "know", "tell", "question", "could", "should", "when",
+          "where", "which", "who", "why", "need", "like", "just", "work", "works", "get", "got", "instead", "actually",
+          "sorry", "okay", "hang", "wait", "policy", "policies", "also", "really", "then", "but", "not", "our", "from"}
+MIN_MATCH = 0.5  # an article answers a question only if it holds more than half of the question's own words
+NO_ARTICLE = ("No help article answers this question. Do not answer it from general knowledge: say you do not know, "
+              "and offer to pass the caller to a colleague.")
 
 
 def _stems(text: str) -> set[str]:
     """Words for matching a question to an article: no filler, and cut to five letters, so "deliveries" meets "delivery"."""
     return {w[:5] for w in re.findall(r"[a-z]+", text.lower()) if len(w) > 2 and w not in FILLER}
+
+
+def match(question: str, article: dict[str, str]) -> float:
+    """The share of the question's words that the article holds: 1.0 when every one is there, 0.0 when none is."""
+    q = _stems(question)
+    return len(q & _stems(article["title"] + " " + article["text"])) / len(q) if q else 0.0
 
 
 class ToolFailed(Exception):
@@ -111,9 +125,13 @@ class Desk:
             booking = BOOKINGS.get(key)
             return {"found": False} if booking is None else {"found": True, **booking}
         if name == "search_articles":
-            q = _stems(str(args.get("query", "")))
-            scored = sorted(ARTICLES, key=lambda a: -len(q & _stems(a["title"] + " " + a["text"])))
-            return {"articles": scored[:1]}
+            # The nearest article is not an answer: one that shares a word or two with the question would be read out
+            # as if it were the policy. Below the threshold there is no article, and the agent says it does not know.
+            question = str(args.get("query", ""))
+            best = max(ARTICLES, key=lambda a: match(question, a))
+            if match(question, best) > MIN_MATCH:
+                return {"articles": [best]}
+            return {"articles": [], "note": NO_ARTICLE}
         if name == "transfer":
             self.transfers.append(str(args.get("summary", "")))
             return {"transferred": True}

@@ -13,6 +13,10 @@ import json
 import re
 
 from .desk import digits_in, spell
+
+# When no help article answers the question: say so, and offer a person, rather than read out the nearest article.
+DONT_KNOW = "I'm sorry, I don't know the answer to that, and I don't want to guess. Would you like me to pass you to a colleague?"
+QUESTION = re.compile(r"\?\s*$|^\W*(how|what|when|why|which|can|could|do|does|is|are|will|would)\b", re.IGNORECASE)
 from .llm import AssistantMessage, Request, ScriptedLLM, ToolResultsMessage, Turn, UserMessage
 
 
@@ -50,6 +54,8 @@ def respond(request: Request) -> Turn:
                 return Turn("I can't see a booking under that name on that day. Would you like me to pass you to a colleague?")
             return Turn(f"I've found it. It's {data['what']} at {data['time']}, at {data['where']}. Is there anything else?")
         if r.name == "search_articles":
+            if not data["articles"]:
+                return Turn(DONT_KNOW)
             article = data["articles"][0]
             return Turn(f"{article['text']} Would you like help with anything else?")
         return Turn("Done.")
@@ -75,6 +81,8 @@ def respond(request: Request) -> Turn:
         return Turn("I can help with that. What's the order number?")
     if re.search(r"\b(hello|hi|hey)\b", said):
         return Turn("Hello. How can I help you today?")
+    if QUESTION.search(said):  # any other question: the help articles answer it, or nobody here does
+        return Turn(tool_calls=[("search_articles", {"query": said})])
     return Turn("Sorry, I'm not sure I followed. Could you tell me a little more about what you need?")
 
 
