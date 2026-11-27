@@ -2,13 +2,39 @@
 
 A phone-style voice agent for a shop's customer desk, every stage my own code. The caller talks in the browser; the agent hears them with streaming speech recognition, decides when they have finished, reads any order number back before it looks it up, answers sentence by sentence in speech, and stops the moment the caller talks over it, remembering only the part they heard. The console ("On Air") runs a live call from the microphone and keeps a log of every call, turn by turn, with the time each stage took. It runs on local models (Silero VAD, faster-whisper, Piper) or, with nothing downloaded, on stand-ins that say they are stand-ins; the agent is a rule-based stand-in until a model key is set.
 
-![The On Air console during a call: the setup panel, the channel strips, and the broadcast log with a read-back and an interrupted answer](docs/console.png)
+![The On Air console during a call: a read-back answered "No.", the agent offering the keypad, the order number keyed in, the answer cut off with its unheard part struck through, and the hand-off to a person with its record](docs/console.png)
 
-| The call log: one stored call, read back turn by turn | The console on a phone |
+| The call log: a handed-off call, its record above the transcript | The console on a phone: typing, the keypad, the log |
 |---|---|
-| ![The call log with a test call open: read-backs, a cut-in, and a timing bar per answer](docs/call-log.png) | ![The On Air console on a 390 px wide phone](docs/console-phone.png) |
+| ![The call log with a handed-off call open: why, the caller, what was confirmed and what not to use, what they said and what the agent did](docs/call-log.png) | ![The On Air console on a 390 px wide phone, at the keypad](docs/console-phone.png) |
 
 The design is in [DESIGN.md](DESIGN.md). Measured results are in [RESULTS.md](RESULTS.md). Departures from the design, with the reasons, are [at the end](#departures-from-the-design).
+
+## The problem
+
+People phoning a support line that an AI voice agent answers mostly complain of three things: it mishears them, it is hard to get past it to a person, and once they reach one they start again. 87% of customers say a company using AI for service must give them a way to a person ([Gartner, 2026-08](https://www.gartner.com/en/newsroom/press-releases/2026-08-04-gartner-survey-finds-87-percent-of-customers-say-companies-using-genai-for-customer-service-must-provide-access-to-a-human-agent0)), and 83% still have to repeat themselves after a transfer ([Five9, 2026-06](https://www.five9.com/news/news-releases/new-five9-research-ai-adoption-cx-hits-92-consumer-trust-still-depends-human)). Underneath is recognition: across 45 speech recognisers, letter-and-digit strings came out exactly right 53% of the time, and person names 44% even for the best five ([Hume, 2026-11](https://www.hume.ai/blog/asr-entity-accuracy-benchmark), a vendor-run benchmark).
+
+| What users run into | Evidence | What voice-desk does | Proof |
+|---|---|---|---|
+| Numbers and names misheard, then acted on | Alphanumerics 53% exact across 45 recognisers; names 43.7% for the best five ([Hume](https://www.hume.ai/blog/asr-entity-accuracy-benchmark)) | Every spoken order number, and a booking's name and date, is read back, and the lookup does not run until the caller confirms: a rule in code, not in the prompt. Only a clear yes confirms ("It is not." used to). A "no" brings the keypad, as does a number failing twice; a keyed number is exact | [`test_parts.py`](tests/test_parts.py), [`test_readback_no.py`](tests/test_readback_no.py), [`test_keypad.py`](tests/test_keypad.py); RESULTS: 0 wrong numbers acted on in both runs |
+| Cut off at a pause, or talked over with no way to stop the agent | Most full-duplex models took the turn at a pause 93-99% of the time ([Full-Duplex-Bench](https://arxiv.org/abs/2503.04721)); a builder "ended up intentionally um-ing" ([HN](https://news.ycombinator.com/item?id=47224295)) | End of turn waits 550 ms, or 1,400 ms when the words trail off; a turn ended too early is undone and reopened. 200 ms of the caller's speech pauses the answer, and the history keeps only what was heard | [RESULTS](RESULTS.md#run-2-real-speech-engines-2026-11-25): 0 false cut-offs, including a 900 ms pause; interruption to silence 193 ms median, 0 of 8 missed |
+| The agent stopped by its own echo or by an "uh-huh" | An agent that "will say the first few words but then cut itself off" ([livekit/agents-js #1009](https://github.com/livekit/agents-js/issues/1009), 2026) | A double-talk check against the level being played; "uh-huh", "mm-hm", "mhm", "aha", "yeah", "right" resume the answer, and "no", "wait" still stop it | [RESULTS](RESULTS.md#what-the-test-calls-found-and-what-changed): echo pauses 61 and 45 a call became 0; [`test_backchannel.py`](tests/test_backchannel.py) runs the words through Whisper; the "aha" fix is not re-measured |
+| No way through to a person, then repeating everything | 87% say a route to a person is a must ([Gartner](https://www.gartner.com/en/newsroom/press-releases/2026-08-04-gartner-survey-finds-87-percent-of-customers-say-companies-using-genai-for-customer-service-must-provide-access-to-a-human-agent0)); 83% repeat themselves after a transfer ([Five9](https://www.five9.com/news/news-releases/new-five9-research-ai-adoption-cx-hits-92-consumer-trust-still-depends-human)) | Asking for a person, saying yes to the offer of one, or 0 then # on the keypad hands off in code at any point, before the model is asked. The hand-off carries a record: why, who, everything the caller said, what they confirmed and what was wrong, what the agent found | [`test_handoff.py`](tests/test_handoff.py) |
+| Made-up policies and confident wrong answers | 79-90% of voice-agent task failures come from the agent's behaviour ([τ-Voice](https://arxiv.org/abs/2603.13686)); Air Canada was held to its chatbot's invented refund policy (2024, chat) | A policy answer comes only from a help article holding more than half of the question's own words; with none, the agent says it does not know and offers a person | [`test_articles.py`](tests/test_articles.py); with a real model: not measured yet |
+| Slow answers and dead air | Hosted platforms measured at the caller: 1.3-1.7 s median ([Openbenchmarks via Telnyx](https://telnyx.com/resources/voice-ai-agents-compared-latency), a competitor's report) | Every stage streams; speech goes out sentence by sentence; a bridge line covers a lookup; "Are you still there?" after 8 s. Timed at the caller's ear, not the server | [RESULTS](RESULTS.md#run-2-real-speech-engines-2026-11-25): 1,279 ms median, 1,723 ms p95, with a 400 ms stand-in model and no network; a real model: not measured yet |
+| Not told it is an AI | 71% want to know ([Five9](https://www.five9.com/news/news-releases/new-five9-research-ai-adoption-cx-hits-92-consumer-trust-still-depends-human)); California AB 1609 requires it from 2027-01-01 ([HLC](https://www.hlc.com/en/publications/california-imposes-new-human-requirements-for-ai-customer-service)) | The greeting says "I'm an AI assistant"; if the caller cuts in first, the next answer says it | [`test_disclosure.py`](tests/test_disclosure.py) |
+
+### Not solved yet
+
+- **A real phone line and a real transfer.** There is no telephony: calls come from the browser, and a hand-off bridges no call; its record goes to the desk's back end. AB 1609 also asks covered businesses to connect within 15 minutes or call back. It would take a SIP or Twilio media-stream gateway at 8 kHz, re-measuring recognition and turn-taking on telephone audio, and a contact-centre queue that receives the record.
+- **Names.** The keypad helps with order numbers, not names. A "spell it" path was tried offline and was not reliable: Whisper `base.en` got 7 of 12 spelled-out names right, and heard "O, K" as "Okay" for both voices ([RESULTS](RESULTS.md#offline-checks-of-the-recogniser-2026-11-27)). It would take biasing the recogniser towards the names on that day's bookings, a stronger recogniser, or a booking reference the caller can key in.
+- **Letters in identifiers.** Order numbers are digits only, and the keypad cannot enter letters, so alphanumeric IDs, postcodes and email addresses are not handled.
+- **Backchannels outside the word list.** Whisper wrote a synthetic "mm-hmm" as "Amen." and "Mm-Him.", and those still stop the answer. It would take an audio model that tells a backchannel from an interruption, as LiveKit's adaptive mode does, and a re-measured run.
+- **Accents, impaired speech and noise.** Every test call is one synthetic voice; noise was tried only at 15 and 20 dB below it. It would take recorded speakers across accents and noisier lines, with results per accent.
+- **A real model.** Every measured call used the rule-based stand-in, and the agent's behaviour is the largest cause of failure in τ-Voice. The commands for Claude Haiku 5.5 and Opus 5.5 are in [RESULTS](RESULTS.md#not-measured-yet).
+- **Other languages.** English only, by design.
+
+The full evidence, with every source, is in [docs/user-problems.md](docs/user-problems.md).
 
 ## Quick start
 
@@ -168,10 +194,10 @@ A simulated caller speaks each call into a real call session, frame by frame in 
 ## Tests
 
 ```sh
-uv run pytest     # 39 tests, about four minutes: several are whole calls in real time
+uv run pytest     # 141 tests, about six minutes: several are whole calls in real time
 ```
 
-The three tests of the real engines skip unless the speech extra is installed and the models are fetched. CI (`.github/workflows/ci.yml`) runs the tests and builds and starts the Docker image.
+The four tests of the real engines skip unless the speech extra is installed and the models are fetched. The tests of the fixes for users' problems are named for them: `test_disclosure.py`, `test_articles.py`, `test_handoff.py`, `test_keypad.py`, `test_backchannel.py`, `test_readback_no.py`, and `test_real_model.py` for the measured run still to come. CI (`.github/workflows/ci.yml`) runs the tests and builds and starts the Docker image.
 
 ## Layout
 
@@ -179,15 +205,16 @@ The three tests of the real engines skip unless the speech extra is installed an
 src/voice_desk/
   audio.py       frames, PCM, WAV                      sentences.py  the streaming sentence splitter
   engines/       vad.py, asr.py, tts.py, turn.py: the real engines and the stand-ins
-  agent.py       the tool loop, read-back, keep_heard  desk.py       the four tools and their made-up data
+  agent.py       the tool loop, read-back, the keypad and hand-off rules, keep_heard
+  desk.py        the four tools and their made-up data handoff.py    the hand-off record a person gets
   call.py        the call session                      store.py      calls, turns, timings, tool calls, events
   server.py      the WebSocket, the API, the console   web/          console.html, onair.css, client.js, capture-worklet.js
   runtime.py     which engines and agent, and why      history.py    a stored call read back as a transcript
-  models.py      the speech models: list and fetch     cli.py        serve, measure, models
+  models.py      the speech models: list and fetch     cli.py        serve, measure, models, hear
   harness.py     the simulated caller and phone        calls.yaml    the 20 test calls
   policy.py      the rule-based stand-in agent         measure_info.py  the machine line of a measurement
   llm/           agentllm, vendored: Anthropic, OpenAI, Gemini, OpenRouter, streaming
-Dockerfile, compose.yaml, .env.example                 docs/         the screenshots
+Dockerfile, compose.yaml, .env.example                 docs/         the screenshots, and user-problems.md: the research
 ```
 
 ## Departures from the design
