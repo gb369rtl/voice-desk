@@ -118,6 +118,17 @@ def is_standin(engines: dict[str, str]) -> bool:
     return any(engines.get(k) in names for k, names in STANDIN_NAMES.items())
 
 
+def handoff_record(events: list[dict[str, Any]], rows: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """The hand-off record (handoff.py) stored with the call. A call handed off before records were kept has only the
+    one-sentence summary the agent wrote, which comes back marked as such."""
+    stored = next((_load(e["detail"]) for e in events if e["kind"] == "handoff"), None)
+    if isinstance(stored, dict):
+        return stored
+    summary = next((t["arguments"].get("summary") for r in rows for t in r.get("tools", []) if t["tool"] == "transfer" and t["status"] == "ok"),
+                   None)
+    return {"agent_note": summary, "legacy": True} if summary is not None else None
+
+
 def transcript(store: Store, call_id: str) -> dict[str, Any]:
     """The call as rows to read, in the order they happened. Raises KeyError for an unknown call."""
     raw = store.call(call_id)
@@ -224,8 +235,7 @@ def transcript(store: Store, call_id: str) -> dict[str, Any]:
                       "resumed": sum(1 for b in all_barge if b["outcome"] == "resumed"),
                       "pause_median_ms": round(statistics.median(pause_ms), 1) if pause_ms else None},
         "read_backs": {k: sum(1 for x in all_readback if x.get("outcome") == k) for k in ("read back", "confirmed", "corrected", "rejected")},
-        "handoff": next((t["arguments"].get("summary") for r in rows for t in r.get("tools", []) if t["tool"] == "transfer" and t["status"] == "ok"),
-                        None),
+        "handoff": handoff_record(events, rows),
     }
     head = summary_row({**call, "turns": summary["caller_turns"], "paused": summary["barge_ins"]["paused"],
                         "stopped": summary["barge_ins"]["stopped"], "read_back": summary["read_backs"]["read back"],

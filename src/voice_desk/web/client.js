@@ -53,6 +53,47 @@
     target.append(bar, legend);
   }
 
+  // ---- the hand-off record: what the person taking the call gets ------------------
+  function handoffBlock(rec) {
+    const box = document.createElement("section");
+    box.className = "handoff";
+    box.setAttribute("aria-label", "Hand-off record");
+    const h = document.createElement("h3");
+    h.textContent = "Hand-off record";
+    const sub = document.createElement("span");
+    sub.className = "label";
+    sub.textContent = rec.legacy ? "stored before full records were kept" : "for the person taking the call, so the caller need not repeat it";
+    h.appendChild(sub);
+    const dl = document.createElement("dl");
+    const item = (term, content) => {
+      const div = document.createElement("div"), dt = document.createElement("dt"), dd = document.createElement("dd");
+      dt.textContent = term;
+      if (typeof content === "string") dd.textContent = content; else dd.appendChild(content);
+      div.append(dt, dd);
+      dl.appendChild(div);
+    };
+    const list = (tag, items) => {
+      const el = document.createElement(tag);
+      for (const x of items) { const li = document.createElement("li"); li.textContent = x; el.appendChild(li); }
+      return el;
+    };
+    if (rec.legacy) {
+      item("Agent's note", rec.agent_note || "none");
+    } else {
+      item("Why", rec.reason || "not recorded");
+      const who = rec.caller && rec.caller.name ? `${rec.caller.name}, from a booking they confirmed` : "No name given";
+      item("Caller", `${who}. No caller ID: the call came from the browser.`);
+      const ids = (xs, f) => xs.length ? list("ul", xs.map(f)) : "none";
+      item("Confirmed", ids(rec.confirmed || [], (x) => `${x.kind} ${x.value}: ${x.how}`));
+      if ((rec.not_confirmed || []).length) item("Not to be used", ids(rec.not_confirmed, (x) => `${x.kind} ${x.value}: ${x.what_happened}`));
+      item("They said", (rec.asked || []).length ? list("ol", rec.asked.map((x) => `\u201c${x}\u201d`)) : "nothing");
+      item("Agent did", (rec.done || []).length ? list("ul", rec.done.map((x) => x.said)) : "nothing looked up");
+      if (rec.agent_note) item("Agent's note", rec.agent_note);
+    }
+    box.append(h, dl);
+    return box;
+  }
+
   // ---- messages from the server ---------------------------------------------
   function onMessage(ev) {
     if (typeof ev.data !== "string") return playChunk(ev.data);
@@ -108,6 +149,10 @@
         }
         break;
       }
+      case "handoff":
+        agentRow().querySelector(".what").appendChild(handoffBlock(m.record));
+        $("agent-text").textContent = `handed to a person: ${m.record.reason}`;
+        break;
       case "speaking": $("line-state").textContent = "agent speaking"; break;
       case "pause":
         pausePlayback();
@@ -489,9 +534,10 @@
           rb["read back"] ? `${rb.confirmed} confirmed · ${rb.corrected} corrected · ${rb.rejected} rejected` : "") +
       `</div>` +
       `<p class="detail-setup">${engineList(c.engine_labels)}<span class="eng"><span class="label">Agent</span> ${esc(c.agent)}</span></p>` +
-      (s.handoff ? `<p class="handoff"><span class="label">Hand-off summary</span> ${esc(s.handoff)}</p>` : "") +
+      (s.handoff ? `<div class="handoff-slot"></div>` : "") +
       `<div class="log-head"><span>Time</span><span>Who</span><span>What was said</span></div><ol class="transcript"></ol>` +
       `<h3 class="stage-title">Stage timings, per turn (ms)</h3><div class="table-wrap"><table class="stages"></table></div>`;
+    if (s.handoff) box.querySelector(".handoff-slot").replaceWith(handoffBlock(s.handoff));
     const ol = box.querySelector(".transcript");
     for (const r of d.rows) ol.appendChild(r.who === "caller" ? callerRow(r) : agentRowFrom(r));
     stageTable(box.querySelector("table.stages"), d);

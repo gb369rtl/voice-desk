@@ -5,7 +5,8 @@
     voice-desk serve --llm anthropic:claude-haiku-5-5
 
 Routes: / (the console), /ws (a call), /api/calls, /api/calls/{id}, /api/calls/{id}/transcript,
-/api/config (the engines and agent in use, and why), /healthz.
+/api/calls/{id}/handoff (the record a person taking the call gets), /api/config (the engines and agent in
+use, and why), /healthz.
 
 Binary frames from the browser are 512-sample PCM16 frames at 16 kHz; text frames are
 JSON control messages. See call.py for the protocol.
@@ -89,6 +90,17 @@ def app(make_engines, make_agent, store: Store, settings: Settings | None = None
             return transcript(store, call_id)
         except KeyError:
             raise HTTPException(404, "no such call") from None
+
+    @api.get("/api/calls/{call_id}/handoff")
+    def call_handoff(call_id: str) -> dict[str, Any]:
+        """What the person taking a handed-off call gets: why, who, what was asked and confirmed, what was done."""
+        try:
+            record = transcript(store, call_id)["summary"]["handoff"]
+        except KeyError:
+            raise HTTPException(404, "no such call") from None
+        if record is None:
+            raise HTTPException(404, "this call was not handed off")
+        return record
 
     @api.websocket("/ws")
     async def ws(socket: WebSocket) -> None:

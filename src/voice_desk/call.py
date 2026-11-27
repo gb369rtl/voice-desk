@@ -31,7 +31,7 @@ from typing import Any
 
 import numpy as np
 
-from .agent import Agent
+from .agent import PERSON, Agent
 from .audio import FRAME, FRAME_MS, SAMPLE_RATE, float_to_pcm16, pcm16_to_float, rms_dbfs
 from .engines.asr import Asr, Transcript
 from .engines.tts import Tts
@@ -167,6 +167,7 @@ class CallSession:
         self.ended: str | None = None
         self.metrics: dict[str, Any] = {"turns": [], "interruptions": [], "false_interruptions": 0, "false_cutoffs": 0}
         self.store.start_call(call_id, engines.describe(), agent=getattr(agent.llm, "spec", None), source=source)
+        agent.call_id = call_id  # the hand-off record names the call it came from
         self.idle_task: asyncio.Task | None = None
         self.fixup: asyncio.Task | None = None  # trimming or rolling back the agent's history; the next turn waits for it
         self.last_utterance: list[np.ndarray] = []
@@ -397,7 +398,7 @@ class CallSession:
             self.state = "idle"
             self.speech_ms = 0.0
             return
-        if final.confidence < self.s.min_confidence:
+        if final.confidence < self.s.min_confidence and not PERSON.search(final.text):  # an unsure "a person" still reaches one
             await self.say(REPEAT, turn=self.turn)
             return
         if self.fixup is not None:
@@ -446,6 +447,7 @@ class CallSession:
             from .agent import TurnResult
 
             line = "Sorry, something went wrong on my side. Would you like me to pass you to a colleague?"
+            self.agent.offered_person = True  # a "yes" now reaches a person without asking the model again
             if not first_text:
                 first_text.append(time.perf_counter())
             pieces.put_nowait(line)  # directly: on_text would queue it after the end-of-answer marker below, and it would never be said
@@ -459,6 +461,9 @@ class CallSession:
         new_readbacks = self.agent.readback.log[self.agent.readback_before[2]:]  # what this turn did to the read-back
         if new_readbacks:
             self.store.turn(self.id, self.turn, readback=new_readbacks)
+        if result.handoff is not None:  # what the person taking the call gets: stored with the call, and shown live
+            self.event("handoff", result.handoff)
+            await self.emit("handoff", record=result.handoff)
         await speaker
         self.metrics["turns"][-1].update(agent="".join(result.spoken), stop=result.stop, tools=result.tools)
         self.store.turn(self.id, self.turn, agent_text="".join(result.spoken))
