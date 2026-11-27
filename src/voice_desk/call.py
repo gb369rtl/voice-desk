@@ -237,9 +237,13 @@ class CallSession:
             await self.close("caller hung up")
         elif kind == "typed":
             await self.typed_turn(str(msg.get("text", "")))
+        elif kind == "keypad":  # digits keyed in on the console's keypad and sent with #, like a phone's keypad tones
+            digits = str(msg.get("digits", ""))
+            if re.fullmatch(r"[0-9]{1,24}", digits):
+                await self.typed_turn(digits, keyed=True)
 
-    async def typed_turn(self, text: str) -> None:
-        """A caller turn given as text (the console's stand-in mode, with no speech recogniser)."""
+    async def typed_turn(self, text: str, keyed: bool = False) -> None:
+        """A caller turn given as text (the console's stand-in mode, with no speech recogniser), or keyed in on the keypad."""
         if not text.strip() or self.state == "ended":
             return
         self.last_activity = time.perf_counter()
@@ -253,12 +257,13 @@ class CallSession:
         self.speech = None
         self.metrics["turns"].append({"turn": self.turn, "stages": {}, "caller": text, "agent": "", "interrupted": False})
         self.store.turn(self.id, self.turn, caller_text=text)
-        self.event("caller_turn", {"text": text, "confidence": 1.0, "typed": True})
-        await self.emit("final", text=text, confidence=1.0, turn=self.turn, typed=True)
+        self.event("caller_turn", {"text": text, "confidence": 1.0, "typed": True, **({"keyed": True} if keyed else {})})
+        await self.emit("final", text=text, confidence=1.0, turn=self.turn, typed=True, keyed=keyed)
         if self.fixup is not None:
             await self.fixup
         self.cancel = threading.Event()
-        self.agent_task = asyncio.create_task(self._agent_turn(text, time.perf_counter()))
+        said = f"Keyed in on the keypad: {text}" if keyed else text  # what the model reads
+        self.agent_task = asyncio.create_task(self._agent_turn(said, time.perf_counter(), keyed=text if keyed else None))
 
     async def on_audio(self, pcm: bytes) -> None:
         if self.state == "ended":
@@ -417,7 +422,7 @@ class CallSession:
             return True
         return False
 
-    async def _agent_turn(self, text: str, speech_end: float) -> None:
+    async def _agent_turn(self, text: str, speech_end: float, keyed: str | None = None) -> None:
         loop = asyncio.get_running_loop()
         pieces: asyncio.Queue[str | None] = asyncio.Queue()
         speech = self._new_speech(self.turn)
@@ -439,7 +444,7 @@ class CallSession:
 
         speaker = asyncio.create_task(self._speak_stream(speech, pieces, speech_end))
         try:
-            result = await asyncio.to_thread(self.agent.respond, text, on_text, on_tool, self.cancel, preface)
+            result = await asyncio.to_thread(self.agent.respond, text, on_text, on_tool, self.cancel, preface, keyed)
         except Exception as exc:  # the model or a tool broke: say so, and offer a person
             problem = f"{type(exc).__name__}: {str(exc)[:300]}"
             self.event("agent_error", problem)
@@ -461,6 +466,9 @@ class CallSession:
         new_readbacks = self.agent.readback.log[self.agent.readback_before[2]:]  # what this turn did to the read-back
         if new_readbacks:
             self.store.turn(self.id, self.turn, readback=new_readbacks)
+        if result.offered_keypad:
+            self.event("keypad_offered")
+            await self.emit("keypad_offered", turn=self.turn)
         if result.handoff is not None:  # what the person taking the call gets: stored with the call, and shown live
             self.event("handoff", result.handoff)
             await self.emit("handoff", record=result.handoff)

@@ -9,6 +9,9 @@ Two rules are enforced in code rather than left to the model:
   gets identifiers wrong often enough that acting on one unconfirmed is not acceptable.
 - What was heard. After each answer the session tells the agent how much of it the
   caller actually heard; the history keeps only that.
+- Another way in. A number keyed in on the keypad is exact, so it needs no read-back. The
+  agent offers the keypad when the caller says a read-back is wrong, and whenever a number
+  has failed twice (corrected, rejected or not found).
 - A person, at any point. A caller who asks for a person, or says yes when offered one,
   is handed off at once, without asking the model, with a record built in code (handoff.py)
   that a person can act on without asking the caller again.
@@ -50,6 +53,9 @@ BRIDGE = {"lookup_order": "Let me check that order.", "find_booking": "Let me fi
 # company using AI for service must give access to a person (Gartner, 2026-08).
 PERSON = re.compile(r"\b(person|human|someone|somebody|colleague|operator|representative|agent|manager|staff)\b", re.IGNORECASE)
 OFFERED_PERSON = re.compile(r"\b(colleague|person|someone|human|team member|specialist)\b[^.!?]*\?$", re.IGNORECASE)
+# Speech recognition gets digit strings wrong far more often than words; the keypad does not.
+KEYPAD_AFTER_NO = "Sorry, I got that wrong. Please say the order number again, or key it in on your keypad and press the hash key."
+KEYPAD_OFFER = "If it's easier, you can key the order number in on your keypad and press the hash key."
 HANDOFF_LINE = "I'll put you through to a colleague now, with everything you've told me, so you won't need to repeat it. Please hold."
 
 
@@ -60,6 +66,14 @@ class ReadBack:
     confirmed: set[str] = field(default_factory=set)
     pending: str | None = None
     log: list[dict[str, Any]] = field(default_factory=list)
+
+    def keyed(self, digits: str) -> None:
+        """A number keyed in on the keypad: exact, so it is confirmed as it is, and replaces one waiting for its read-back."""
+        if self.pending is not None and self.pending != digits:
+            self.log.append({"value": self.pending, "outcome": "corrected", "to": digits})
+        self.pending = None
+        self.confirmed.add(digits)
+        self.log.append({"value": digits, "outcome": "keyed"})
 
     def caller_said(self, text: str) -> None:
         if self.pending is None:
@@ -96,6 +110,7 @@ class TurnResult:
     transfer_summary: str | None = None
     first_text_ms: float | None = None
     handoff: dict[str, Any] | None = None  # the hand-off record (handoff.py), when the call was handed to a person
+    offered_keypad: bool = False
 
 
 class Agent:
@@ -109,18 +124,26 @@ class Agent:
         self.readback_before: tuple[set[str], str | None, int] = (set(), None, 0)
         self.actions: list[dict[str, Any]] = []  # every tool the agent ran in this call, with its result, for the hand-off record
         self.offered_person = False  # the agent's last words offered a person: a "yes" now hands off
-        self.before: tuple[int, bool] = (0, False)
+        self.number_failures = 0  # order numbers corrected, rejected or not found in this call: from two, the keypad is offered
+        self.before: tuple[int, bool, int] = (0, False, 0)
         self.call_id: str | None = None  # set by the call session, so the hand-off record names the call
 
     def respond(self, caller_text: str, on_text: Callable[[str], None], on_tool: Callable[[str, dict, str], None],
-                cancelled: threading.Event, preface: str | None = None) -> TurnResult:
+                cancelled: threading.Event, preface: str | None = None, keyed: str | None = None) -> TurnResult:
         """Run one turn. Text goes to on_text as it streams; on_tool(name, args, phase) marks tool starts and ends.
         `preface` is a fixed line said before the model's answer (the AI disclosure, when the greeting was cut short);
-        the caller hears it, but it is not put in the model's mouth."""
+        the caller hears it, but it is not put in the model's mouth. `keyed` is a number the caller keyed in on the
+        keypad (caller_text then says so, for the model): it is confirmed as it is; "0" asks for a person."""
         self.turn_start = len(self.history)
         self.readback_before = (set(self.readback.confirmed), self.readback.pending, len(self.readback.log))
-        self.before = (len(self.actions), self.offered_person)
-        self.readback.caller_said(caller_text)
+        self.before = (len(self.actions), self.offered_person, self.number_failures)
+        if keyed and keyed != "0":
+            self.readback.keyed(keyed)
+        else:
+            self.readback.caller_said(caller_text)
+        for e in self.readback.log[self.readback_before[2]:]:
+            if e["outcome"] in ("corrected", "rejected") and "|" not in e["value"]:
+                self.number_failures += 1
         self.history.append(UserMessage(caller_text))
         self.segments = []
         result = TurnResult([], "end")
@@ -133,13 +156,22 @@ class Agent:
 
         if preface:
             text(preface, None)
-        result = self._turn(caller_text, result, text, owner, on_tool, cancelled)
+        result = self._turn(caller_text, result, text, owner, on_tool, cancelled, keyed)
+        if (result.stop in ("end", "readback") and not result.offered_keypad and self.number_failures >= 2
+                and self.number_failures > self.before[2]):  # a number has failed twice: offer another way in
+            lead = " " if result.spoken and not result.spoken[-1].endswith(" ") else ""
+            text(lead + KEYPAD_OFFER, None)
+            result.offered_keypad = True
         last = split_all("".join(result.spoken))[-1:]
         self.offered_person = result.stop in ("end", "error") and bool(last) and bool(OFFERED_PERSON.search(last[0]))
         return result
 
-    def wants_person(self, caller_text: str) -> str | None:
+    def wants_person(self, caller_text: str, keyed: str | None = None) -> str | None:
         """Why the caller is to be handed off now, or None: they asked for a person, or said yes when offered one."""
+        if keyed == "0":
+            return "The caller pressed 0 on the keypad for a person."
+        if keyed:
+            return None
         if PERSON.search(caller_text):
             return "The caller asked for a person."
         if self.offered_person and YES.search(caller_text) and not NO.search(caller_text) and not digits_in(caller_text):
@@ -150,8 +182,9 @@ class Agent:
         asked = [m.text for m in self.history if isinstance(m, UserMessage)]
         return handoff.build(reason, asked, self.readback.log, self.readback.pending, self.actions, note, self.call_id)
 
-    def _turn(self, caller_text: str, result: TurnResult, text, owner: list[int | None], on_tool, cancelled: threading.Event) -> TurnResult:
-        if reason := self.wants_person(caller_text):
+    def _turn(self, caller_text: str, result: TurnResult, text, owner: list[int | None], on_tool, cancelled: threading.Event,
+              keyed: str | None = None) -> TurnResult:
+        if reason := self.wants_person(caller_text, keyed):
             # Handed off in code, before the model is asked: no model can talk the caller out of reaching a person.
             args = {"summary": reason}
             rec = self.record(reason)
@@ -163,6 +196,12 @@ class Agent:
             self.history.append(AssistantMessage(HANDOFF_LINE))
             lead = " " if result.spoken and not result.spoken[-1].endswith(" ") else ""
             text(lead + HANDOFF_LINE, len(self.history) - 1)
+            return result
+        if any(e["outcome"] == "rejected" and "|" not in e["value"] for e in self.readback.log[self.readback_before[2]:]):
+            # "No" to a read-back: the number was misheard. Ask again, and offer the keypad, which cannot mishear.
+            self.history.append(AssistantMessage(KEYPAD_AFTER_NO))
+            text(KEYPAD_AFTER_NO, len(self.history) - 1)
+            result.offered_keypad = True
             return result
         for _ in range(self.max_steps):
             spoken_before = len(result.spoken)
@@ -208,6 +247,8 @@ class Agent:
                 result.tools.append({"tool": call.name, "arguments": call.arguments, "status": status, "result": value, "ms": round(ms, 1)})
                 if call.name != "transfer":
                     self.actions.append({"tool": call.name, "arguments": call.arguments, "status": status, "result": value})
+                if call.name == "lookup_order" and status == "ok" and not value.get("found"):
+                    self.number_failures += 1
                 outputs.append(ToolResult(call.id, call.name, content, status != "ok"))
                 if call.name == "transfer" and status == "ok":
                     result.stop, result.transfer_summary, result.handoff = "transfer", str(call.arguments.get("summary", "")), rec
@@ -231,7 +272,7 @@ class Agent:
         self.readback.confirmed, self.readback.pending = confirmed, pending
         del self.readback.log[n:]
         del self.actions[self.before[0]:]
-        self.offered_person = self.before[1]
+        self.offered_person, self.number_failures = self.before[1], self.before[2]
         self.segments = []
 
     def keep_heard(self, heard_chars: int) -> str:
