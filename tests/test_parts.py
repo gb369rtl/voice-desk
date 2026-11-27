@@ -149,3 +149,12 @@ def test_a_question_finds_the_article_it_is_about():
     assert first("Thanks, and how long do deliveries take?") == "Delivery times"
     assert first("How do returns and refunds work?") == "Returns"
     assert first("It arrived damaged") == "Damaged items"
+
+
+def test_backchannels_are_told_from_words_however_whisper_writes_them():
+    from voice_desk.call import BACKCHANNEL
+
+    for heard in ("Uh-huh.", "uh huh", "Mm-hmm.", "Mhm", "Aha!", "aha", "A-ha.", "Okay.", "Yeah, right."):
+        assert BACKCHANNEL.match(heard), heard
+    for heard in ("Never mind.", "Aha, but can it come tomorrow?", "Hang on", "Ahead of that"):
+        assert not BACKCHANNEL.match(heard), heard

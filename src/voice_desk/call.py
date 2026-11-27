@@ -40,7 +40,10 @@ from .engines.vad import Vad
 from .sentences import SentenceSplitter
 from .store import Store
 
-BACKCHANNEL = re.compile(r"^(?:\s*(?:uh[- ]?huh|mm[- ]?hmm|mhm|mm|okay|ok|yeah|yep|yes|right|sure|got it|i see|ah|oh)[.,!?]?)+\s*$", re.IGNORECASE)
+# Sounds that keep a conversation going without taking the turn. Whisper writes a spoken "uh-huh" in several ways,
+# "aha" among them (the real-engine test calls of 2026-11-25 stopped an answer on exactly that).
+BACKCHANNEL = re.compile(r"^(?:\s*(?:uh[- ]?huh|u[mh]-?hm+|mm[- ]?hmm|mhm|mm|a-?ha|ah ha|okay|ok|yeah|yep|yes|right|sure|got it|i see|ah|oh)"
+                         r"[.,!?]?)+\s*$", re.IGNORECASE)
 GREETING = "Hi, you're through to the support desk. How can I help?"
 REPEAT = "Sorry, I didn't catch that. Could you say it again?"
 STILL_THERE = "Are you still there?"
