@@ -60,8 +60,18 @@
     switch (m.type) {
       case "call":
         $("call-id").textContent = m.id;
-        $("agent-text").textContent = `engines: ${Object.values(m.engines).join(", ")}`;
+        $("line-state").textContent = "connected";
+        $("agent-text").textContent = "greeting the caller";
         break;
+      case "agent_error": {
+        $("agent-text").textContent = "the model failed; the caller was offered a colleague";
+        const r = agentRow();
+        const n = document.createElement("span");
+        n.className = "cut";
+        n.textContent = `the agent failed here: ${m.message}`;
+        r.querySelector(".what").appendChild(n);
+        break;
+      }
       case "partial":
         $("stt-text").querySelector(".settled").textContent = m.settled ? m.settled + " " : "";
         $("stt-text").querySelector(".unsettled").textContent = m.text.slice(m.settled.length).trim();
@@ -208,41 +218,138 @@
     if (!paused && playing) $("play-text").textContent = `playing chunk ${scheduled.find((c) => !c.done)?.id ?? "—"} · ${left.toFixed(1)} s queued`;
   }, 100);
 
-  // ---- the microphone ------------------------------------------------------------
-  async function startCall() {
+  // ---- what this desk runs, and the microphone ------------------------------------
+  let config = null;
+  function notice(text, actions = []) {
+    $("notice-text").textContent = text;
+    const box = $("notice-actions");
+    box.innerHTML = "";
+    for (const [label, fn] of actions) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = label;
+      b.addEventListener("click", fn);
+      box.appendChild(b);
+    }
+    $("notice").hidden = !text;
+  }
+  const micUsable = () => window.isSecureContext && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  const forward = () => `ssh -L ${location.port || 8030}:127.0.0.1:${location.port || 8030} you@this-server`;
+  function insecureNote() {
+    return `The browser will not give this page the microphone: it is served over plain http from ${location.hostname}, which is not a secure context. ` +
+      `Open it at http://127.0.0.1:${location.port || 8030} on the machine running voice-desk, or, for a server elsewhere, forward the port with ` +
+      `“${forward()}” and open that address. You can still make a call by typing.`;
+  }
+  async function loadConfig() {
+    try {
+      const r = await fetch("/api/config");
+      if (!r.ok) throw new Error(`the server answered ${r.status}`);
+      config = await r.json();
+    } catch (e) {
+      $("setup-engines").textContent = "unknown: the server did not answer";
+      $("setup-agent").textContent = "unknown";
+      return;
+    }
+    const e = config.engines, a = config.agent;
+    $("setup-engines").innerHTML = e.standin
+      ? `<b>Stand-ins</b>: loudness, typed text and a tone. The agent's voice is a tone, not speech.`
+      : `<b>Speech models</b>: ${e.stages.filter((x) => x.kind !== "turn").map((x) => esc(x.label)).join(", ")}`;
+    $("setup-agent").innerHTML = a.standin ? `<b>Rule-based stand-in</b>: fixed rules, no language model` : `<b>${esc(a.label)}</b>`;
+    $("setup-why").textContent = [e.reason, a.reason, ...config.notes].filter(Boolean).join(" ");
+    for (const x of e.stages) document.querySelectorAll(`.engine[data-kind="${x.kind}"]`).forEach((el) => { el.textContent = x.label; });
+    $("engine-agent").textContent = a.label;
+    const asr = e.stages.find((x) => x.kind === "asr");
+    $("typed-hint").textContent = asr && asr.name === "scripted"
+      ? "(the stand-in recogniser does not turn the microphone into words; the microphone still interrupts the agent)"
+      : "(skips speech to text)";
+  }
+  function micState(text) { $("setup-mic").textContent = text; }
+
+  async function openMic() {
+    const base = { noiseSuppression: true, autoGainControl: true, channelCount: 1 };
+    try {
+      return await navigator.mediaDevices.getUserMedia({ audio: { ...base, echoCancellation: "all" } });
+    } catch (e) {
+      if (e.name !== "OverconstrainedError" && e.name !== "TypeError") throw e;  // only the "all" mode was refused
+    }
+    return navigator.mediaDevices.getUserMedia({ audio: { ...base, echoCancellation: true } });
+  }
+  function micProblem(e) {
+    switch (e && e.name) {
+      case "NotAllowedError": case "SecurityError":
+        return "The microphone was refused. To talk to the agent, allow the microphone for this page (the icon at the left of the address bar), then start the call again. Or call by typing.";
+      case "NotFoundError": case "OverconstrainedError":
+        return "No microphone was found. Plug one in and start the call again, or call by typing.";
+      case "NotReadableError": case "AbortError":
+        return "The microphone could not be opened: another program may be using it. Close it and start the call again, or call by typing.";
+      default:
+        return `The microphone could not be opened (${e && e.name ? e.name + ": " : ""}${e && e.message ? e.message : "unknown error"}). You can call by typing.`;
+    }
+  }
+
+  async function startCall(withMic = true) {
     $("start").disabled = true;
+    notice("");
+    let stream = null;
+    if (withMic) {
+      if (!micUsable()) {
+        micState("not available: the page is not a secure context");
+        notice(insecureNote(), [["Call by typing", () => startCall(false)]]);
+        $("start").disabled = false;
+        return;
+      }
+      micState("asking the browser…");
+      try {
+        stream = await openMic();
+      } catch (e) {
+        micState(e && e.name === "NotAllowedError" ? "refused" : "could not be opened");
+        notice(micProblem(e), [["Call by typing", () => startCall(false)]]);
+        $("start").disabled = false;
+        return;
+      }
+    }
     t0 = performance.now();
     $("log").innerHTML = "";
+    ttfa.length = 0; its.length = 0;
     ctx = new AudioContext();
-    let stream;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: "all", noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
-    } catch (_) {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+    if (stream) {
+      const ec = stream.getAudioTracks()[0].getSettings().echoCancellation;
+      micState(`on · echo cancellation ${ec}`);
+      $("echo-note").textContent = ec === "all" ? "" : `echo cancellation: ${ec} (the agent's own voice may reach the microphone; use headphones if it interrupts itself)`;
+      await ctx.audioWorklet.addModule("/static/capture-worklet.js");
+      mic = ctx.createMediaStreamSource(stream);
+      node = new AudioWorkletNode(ctx, "capture");
+      analyser = ctx.createAnalyser();
+      analyser.fftSize = 1024;
+      mic.connect(node);
+      mic.connect(analyser);
+    } else {
+      micState("off: this call is typed");
+      $("echo-note").textContent = "";
+      $("vad-text").textContent = "microphone off: typing only";
     }
-    const ec = stream.getAudioTracks()[0].getSettings().echoCancellation;
-    $("echo-note").textContent = `echo cancellation: ${ec}${ec === "all" ? "" : " (the agent's own voice may reach the microphone; use headphones if it interrupts itself)"}`;
-    await ctx.audioWorklet.addModule("/static/capture-worklet.js");
-    mic = ctx.createMediaStreamSource(stream);
-    node = new AudioWorkletNode(ctx, "capture");
-    analyser = ctx.createAnalyser();
-    analyser.fftSize = 1024;
-    mic.connect(node);
-    mic.connect(analyser);
+    let opened = false;
     ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
     ws.binaryType = "arraybuffer";
+    ws.onopen = () => { opened = true; };
     ws.onmessage = onMessage;
-    ws.onclose = () => hangup(false);
-    node.port.onmessage = (e) => { if (ws.readyState === 1) ws.send(e.data); };
+    ws.onclose = () => {
+      if (!opened) notice("The call could not connect: the voice-desk server did not answer. Is it still running?");
+      else if ($("line-state").textContent.indexOf("ended") !== 0) notice("The line dropped: the connection to the server closed.");
+      hangup(false);
+    };
+    if (node) node.port.onmessage = (e) => { if (ws && ws.readyState === 1) ws.send(e.data); };
     $("hangup").disabled = false;
     $("typed-text").disabled = false;
     $("typed-send").disabled = false;
-    meter();
+    if (!stream) $("typed-text").focus();
+    if (analyser) meter();
   }
   function hangup(tell = true) {
     if (tell) send({ type: "hangup" });
     if (ws) { ws.onclose = null; try { ws.close(); } catch (_) {} ws = null; }
-    if (mic) { mic.mediaStream.getTracks().forEach((t) => t.stop()); mic = null; }
+    if (mic) { mic.mediaStream.getTracks().forEach((t) => t.stop()); mic = null; micState("off"); }
+    node = null; analyser = null;
     if (ctx) { ctx.close(); ctx = null; }
     scheduled = [];
     $("start").disabled = false;
@@ -477,7 +584,15 @@
   }
   refreshCalls();
 
-  $("start").addEventListener("click", () => startCall().catch((e) => { $("echo-note").textContent = `could not start: ${e.message}`; $("start").disabled = false; }));
+  $("start").addEventListener("click", () => startCall(true).catch((e) => {
+    notice(`The call could not start (${e.message}).`);
+    hangup(false);
+  }));
+  let lastTyping = 0;
+  $("typed-text").addEventListener("input", () => {
+    const now = performance.now();
+    if (now - lastTyping > 2000) { lastTyping = now; send({ type: "typing" }); }  // still there: no "Are you still there?" while typing
+  });
   $("hangup").addEventListener("click", () => hangup(true));
   $("typed").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -485,6 +600,8 @@
     if (text) { send({ type: "typed", text }); $("typed-text").value = ""; }
   });
   $("calls-more").addEventListener("click", () => loadCalls(true));
+  loadConfig();
+  if (!micUsable()) { micState("not available: the page is not a secure context"); notice(insecureNote(), [["Call by typing", () => startCall(false)]]); }
   addEventListener("hashchange", route);
   route();
 })();

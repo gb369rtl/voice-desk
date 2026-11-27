@@ -28,6 +28,23 @@ button:disabled { color: var(--ink-2); cursor: default; opacity: .6; }
 .readout .sub { color: var(--ink-2); font-size: 13px; }
 .actions { flex-direction: row !important; align-items: center; gap: 8px; }
 
+/* a sentence the person needs to act on: the microphone refused, the page not secure, the line dropped */
+.notice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 16px; background: var(--strip); border-bottom: 1px solid var(--ink-2); border-left: 6px solid var(--ink); }
+.notice p { margin: 0; flex: 1 1 420px; font-size: 15px; line-height: 22px; max-width: 95ch; }
+.notice-actions { display: flex; gap: 8px; }
+
+/* what this desk runs: the honest setup, above the strips */
+.setup { background: var(--strip); padding: 8px 10px 10px; border-left: 6px solid var(--ink-2); border-radius: 2px; }
+.setup h2 { margin: 0 0 6px; font-size: 14px; font-weight: 600; color: var(--ink); }
+.setup dl { margin: 0; display: grid; gap: 4px; }
+.setup dl > div { display: grid; grid-template-columns: 92px 1fr; gap: 8px; font-size: 14px; line-height: 20px; }
+.setup dt { color: var(--ink-2); }
+.setup dd { margin: 0; overflow-wrap: anywhere; }
+.setup dd b { font-weight: 600; }
+.setup-why { margin: 6px 0 0; font-size: 13px; line-height: 18px; color: var(--ink-2); }
+.setup-why:empty { display: none; }
+.strip h2 .engine { font-weight: 400; color: var(--ink-2); font-size: 13px; margin-left: 6px; }
+
 /* channel strips (5 columns) and the log (7 columns) */
 .desk { display: grid; grid-template-columns: 5fr 7fr; background: var(--alu); min-height: 62vh; border-bottom: 1px solid var(--ink-2); }
 .strips { background: var(--alu); padding: 12px; display: grid; gap: 1px; align-content: start; }
@@ -53,6 +70,7 @@ button:disabled { color: var(--ink-2); cursor: default; opacity: .6; }
 .log { background: var(--alu); padding: 12px 16px; overflow: auto; max-height: calc(100vh - 120px); border-left: 1px solid var(--ink-2); }
 .log-head { display: grid; grid-template-columns: 80px 70px 1fr; color: var(--ink-2); font-size: 13px; border-bottom: 1px solid var(--ink-2); padding-bottom: 4px; }
 .log ol { list-style: none; margin: 0; padding: 0; }
+.log .empty { padding: 16px 0; max-width: 60ch; line-height: 24px; }
 .row { display: grid; grid-template-columns: 80px 70px 1fr; padding: 8px 0; border-bottom: 1px solid var(--strip); }
 .row .t { font-family: var(--mono); font-size: 13px; color: var(--ink-2); }
 .row .who { font-weight: 600; font-size: 14px; }
@@ -131,5 +149,17 @@ table.stages td.over { text-decoration: underline; font-weight: 600; }
   .back { display: block; }
   .row { grid-template-columns: 52px 56px 1fr; }
   .log-head { grid-template-columns: 52px 56px 1fr; }
+}
+@media (max-width: 600px) {
+  .desk-head { grid-template-columns: repeat(6, 1fr); }
+  .desk-head > * { padding: 8px 10px; }
+  .desk-head > .call-id, .desk-head > .line, .desk-head > .lamp-cell { grid-column: span 2; }
+  .desk-head > .readout { grid-column: span 3; }
+  .desk-head > .actions { grid-column: span 6; }
+  .desk-head .lamp { padding: 6px 8px; }
+  #call-id { font-size: 14px; overflow-wrap: anywhere; }
+  .readout .big { font-size: 22px; line-height: 28px; }
+  .actions button { flex: 1; min-height: 40px; }
+  .setup dl > div { grid-template-columns: 84px 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .row .unheard { transition: none; } }

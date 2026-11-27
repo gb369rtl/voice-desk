@@ -1,8 +1,11 @@
-"""The server: the call console page, one WebSocket per call, and the call log.
+"""The server: the call console page, one WebSocket per call, the call log, and what it is running.
 
-    voice-desk serve                       # stand-in engines and the rule-based agent: no models, no key
-    voice-desk serve --engines local       # Silero VAD, faster-whisper and Piper, from models/
+    voice-desk serve                       # the speech models if they are here, stand-ins if not; no key needed
+    voice-desk serve --engines standin     # loudness, typed text and a tone, whatever is installed
     voice-desk serve --llm anthropic:claude-haiku-5-5
+
+Routes: / (the console), /ws (a call), /api/calls, /api/calls/{id}, /api/calls/{id}/transcript,
+/api/config (the engines and agent in use, and why), /healthz.
 
 Binary frames from the browser are 512-sample PCM16 frames at 16 kHz; text frames are
 JSON control messages. See call.py for the protocol.
@@ -23,15 +26,29 @@ from fastapi.staticfiles import StaticFiles
 from .agent import Agent
 from .call import CallSession, Engines, Settings
 from .desk import Desk
-from .history import summary_row, transcript
+from .history import engine_labels, is_standin, summary_row, transcript
 from .store import Store
 
 WEB = Path(__file__).with_name("web")
 
 
-def app(make_engines, make_agent, store: Store, settings: Settings | None = None) -> FastAPI:
+def describe_setup(make_engines, make_agent) -> dict[str, Any]:
+    """What /api/config says when the caller of app() did not say it: the names, without the reasons."""
+    engines = make_engines().describe()
+    spec = getattr(make_agent(Desk()).llm, "spec", None)
+    standin_agent = spec in (None, "scripted:desk-policy")
+    return {"version": None,
+            "engines": {"mode": "standin" if is_standin(engines) else "local", "standin": is_standin(engines), "reason": "",
+                        "stages": engine_labels(engines)},
+            "agent": {"spec": None if standin_agent else spec, "standin": standin_agent,
+                      "label": "rule-based stand-in" if standin_agent else spec, "reason": ""},
+            "notes": []}
+
+
+def app(make_engines, make_agent, store: Store, settings: Settings | None = None, config: dict[str, Any] | None = None) -> FastAPI:
     api = FastAPI(title="voice-desk")
     api.mount("/static", StaticFiles(directory=WEB), name="static")
+    config = config or describe_setup(make_engines, make_agent)
 
     @api.get("/", response_class=HTMLResponse)
     def console() -> str:
@@ -40,6 +57,17 @@ def app(make_engines, make_agent, store: Store, settings: Settings | None = None
     @api.get("/favicon.ico")
     def favicon() -> FileResponse:
         return FileResponse(WEB / "favicon.svg", media_type="image/svg+xml")
+
+    @api.get("/api/config")
+    def setup() -> dict[str, Any]:
+        """Which speech engines and which agent this server runs, and why. Never a key."""
+        return config
+
+    @api.get("/healthz")
+    def healthz() -> dict[str, Any]:
+        return {"status": "ok", "version": config.get("version"), "engines": config["engines"]["mode"],
+                "standin_engines": config["engines"]["standin"], "agent": config["agent"]["label"],
+                "standin_agent": config["agent"]["standin"], "calls_stored": store.count()}
 
     @api.get("/api/calls")
     def calls(response: Response, limit: int = Query(100, ge=1, le=1000), offset: int = Query(0, ge=0)) -> list[dict[str, Any]]:
@@ -95,6 +123,7 @@ def app(make_engines, make_agent, store: Store, settings: Settings | None = None
 
 
 def default_agent(llm_spec: str | None, first_text_delay: float = 0.0):
+    """The agent factory for a model spec, or the rule-based stand-in for None. runtime.choose_agent adds the key checks."""
     def make(desk: Desk) -> Agent:
         if llm_spec:
             from .llm import make_llm

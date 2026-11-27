@@ -1,13 +1,15 @@
 """voice-desk: the call console, the test calls, and the speech models.
 
-    voice-desk serve [--engines standin|local] [--llm provider:model] [--port 8030]
-    voice-desk measure [--calls tests/calls.yaml] [--out results/] [--model-delay 0.4] [--turn silence+text|silence|smart-turn]
-    voice-desk models list|fetch       the speech models' files, sizes and sources (fetch downloads them into models/)
+    voice-desk serve [--host 127.0.0.1] [--port 8030] [--engines auto|standin|local] [--llm provider:model] [--fetch-models]
+    voice-desk measure [--engines standin|local] [--turn silence+text|silence|smart-turn] [--model-delay 0.4] [--out results/]
+    voice-desk models list|fetch       the speech models' files, sizes, sources and whether they are here
 
-`--engines standin` (the default) needs no model files: loudness for voice detection,
-typed text for what the caller said, and a tone for the agent's voice. `--engines local`
-uses Silero VAD, faster-whisper and Piper from models/. The agent is the rule-based
-stand-in unless `--llm` names a model; its key comes from the environment.
+`serve --engines auto` (the default) runs Silero VAD, faster-whisper and Piper when the
+speech extra is installed and the models are in models/, and the stand-ins otherwise:
+loudness for voice detection, typed text for what the caller said, a tone for the agent's
+voice. The agent is the rule-based stand-in unless a model is named (--llm or
+VOICE_DESK_LLM) or ANTHROPIC_API_KEY is set; keys come only from the environment.
+Every flag of serve also reads a VOICE_DESK_* variable (see README).
 """
 
 from __future__ import annotations
@@ -15,48 +17,26 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 import statistics
 import sys
 from pathlib import Path
 
-MODELS = Path("models")
-MODEL_FILES = {
-    "silero_vad.onnx": ("https://github.com/snakers4/silero-vad/raw/master/src/silero_vad/data/silero_vad.onnx", "about 2 MB", "MIT"),
-    "smart-turn-v3.onnx": ("https://huggingface.co/pipecat-ai/smart-turn-v3/resolve/main/smart-turn-v3.2-cpu.onnx", "about 8 MB", "BSD-2-Clause"),
-    "en_US-lessac-medium.onnx": ("https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx",
-                                 "about 63 MB", "voice: see its model card"),
-    "en_US-lessac-medium.onnx.json": ("https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx.json",
-                                      "about 5 KB", "voice: see its model card"),
-    # A second voice, for the simulated caller in the test calls, so caller and agent do not share a voice.
-    "en_GB-alan-medium.onnx": ("https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_GB/alan/medium/en_GB-alan-medium.onnx",
-                               "about 63 MB", "voice: see its model card"),
-    "en_GB-alan-medium.onnx.json": ("https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_GB/alan/medium/en_GB-alan-medium.onnx.json",
-                                    "about 5 KB", "voice: see its model card"),
-}
-WHISPER = "small.en"  # faster-whisper downloads it into models/whisper on first use (about 480 MB)
+from .models import WHISPER, models_dir
 
 
-def local_engines(turn: str = "silence+text"):
-    from .call import Engines
-    from .engines.asr import FasterWhisperAsr
-    from .engines.tts import PiperTts
-    from .engines.vad import SileroVad
-
-    missing = [f for f in ("silero_vad.onnx", "en_US-lessac-medium.onnx") if not (MODELS / f).exists()]
-    if missing:
-        raise SystemExit(f"missing model files in models/: {', '.join(missing)}. See `voice-desk models list`.")
-    asr = FasterWhisperAsr(WHISPER, download_root=str(MODELS / "whisper"))
-    return lambda: Engines(SileroVad(MODELS / "silero_vad.onnx"), asr, PiperTts(MODELS / "en_US-lessac-medium.onnx"), make_turn(turn)())
-
-
-def make_turn(name: str):
+def make_turn(name: str, models: Path):
     from .engines.turn import SilencePolicy, SilenceTextPolicy, SmartTurnPolicy
 
     if name == "silence":
         return lambda: SilencePolicy(600)
     if name == "smart-turn":
-        return lambda: SmartTurnPolicy(MODELS / "smart-turn-v3.onnx")
+        return lambda: SmartTurnPolicy(models / "smart-turn-v3.onnx")
     return lambda: SilenceTextPolicy()
+
+
+def _env(name: str, default=None):
+    return os.environ.get(f"VOICE_DESK_{name}") or default
 
 
 def _pct(xs: list[float], q: float) -> float | None:
@@ -90,11 +70,12 @@ async def _measure(args: argparse.Namespace) -> dict:
     from .store import Store
 
     store = Store(args.db)
+    models = models_dir(args.models)
     if args.engines == "local":
-        engines = local_engines(args.turn, args.whisper, MODELS)
-        voice = PiperVoice(MODELS / "en_GB-alan-medium.onnx")  # the caller speaks with a second Piper voice
+        engines = local_engines(args.turn, args.whisper, models)
+        voice = PiperVoice(models / "en_GB-alan-medium.onnx")  # the caller speaks with a second Piper voice
     else:
-        engines, voice = scripted_engines(args.tts_delay, make_turn(args.turn)), None
+        engines, voice = scripted_engines(args.tts_delay, make_turn(args.turn, models)), None
     calls = load_calls(args.calls)
     if args.only:
         calls = [c for c in calls if c.name in args.only.split(",")]
@@ -113,12 +94,18 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="voice-desk", description=__doc__.split("\n\n")[0])
     sub = p.add_subparsers(dest="command", required=True)
     s = sub.add_parser("serve", help="the call console and its WebSocket")
-    s.add_argument("--engines", choices=("standin", "local"), default="standin")
-    s.add_argument("--turn", choices=("silence+text", "silence", "smart-turn"), default="silence+text")
-    s.add_argument("--llm", help="provider:model for the agent (default: the rule-based stand-in)")
+    s.add_argument("--host", default=_env("HOST", "127.0.0.1"), help="the address to listen on (default 127.0.0.1; there is no login)")
+    s.add_argument("--port", type=int, default=int(_env("PORT", 8030)))
+    s.add_argument("--engines", choices=("auto", "standin", "local"), default=_env("ENGINES", "auto"),
+                   help="auto: the speech models if they are here, stand-ins if not")
+    s.add_argument("--turn", choices=("silence+text", "silence", "smart-turn"), default=_env("TURN", "silence+text"))
+    s.add_argument("--llm", default=_env("LLM"), help="provider:model for the agent; its key comes from the environment")
+    s.add_argument("--whisper", default=_env("WHISPER", WHISPER), help="the faster-whisper model for the real engines")
+    s.add_argument("--models", default=None, help="the folder of speech models (default models/, or VOICE_DESK_MODELS)")
+    s.add_argument("--fetch-models", action="store_true", default=_env("FETCH_MODELS", "0") not in ("0", "false", "no"),
+                   help="download any missing speech models before starting; if that fails, start with the stand-ins")
     s.add_argument("--model-delay", type=float, default=0.0, help="the stand-in agent's time to first text, in seconds")
-    s.add_argument("--port", type=int, default=8030)
-    s.add_argument("--db", default="data/calls.db")
+    s.add_argument("--db", default=_env("DB", "data/calls.db"))
     m = sub.add_parser("measure", help="run the scripted test calls in real time and write the results")
     m.add_argument("--calls", default=str(Path(__file__).with_name("calls.yaml")))
     m.add_argument("--only", help="comma-separated call names")
@@ -129,20 +116,16 @@ def main(argv: list[str] | None = None) -> int:
     m.add_argument("--turn", choices=("silence+text", "silence", "smart-turn"), default="silence+text")
     m.add_argument("--engines", choices=("standin", "local"), default="standin",
                    help="local: Silero VAD, faster-whisper on the CPU, Piper, and a Piper voice for the caller (models/ must be fetched)")
-    m.add_argument("--whisper", default="base.en", help="the faster-whisper model for --engines local")
+    m.add_argument("--whisper", default=WHISPER, help="the faster-whisper model for --engines local")
+    m.add_argument("--models", default=None, help="the folder of speech models (default models/, or VOICE_DESK_MODELS)")
     md = sub.add_parser("models", help="list or fetch the speech model files")
     md.add_argument("action", choices=("list", "fetch"))
+    md.add_argument("--models", default=None, help="the folder of speech models (default models/, or VOICE_DESK_MODELS)")
+    md.add_argument("--whisper", default=_env("WHISPER", WHISPER), help="the faster-whisper model to fetch")
     args = p.parse_args(argv)
 
     if args.command == "serve":
-        import uvicorn
-
-        from .server import app, default_agent, standin_engines
-        from .store import Store
-
-        engines = local_engines(args.turn) if args.engines == "local" else standin_engines
-        print(f"call console on http://127.0.0.1:{args.port}/  (engines: {args.engines}; agent: {args.llm or 'rule-based stand-in'})")
-        uvicorn.run(app(engines, default_agent(args.llm, args.model_delay), Store(args.db)), host="127.0.0.1", port=args.port, log_level="warning")
+        return serve(args)
     elif args.command == "measure":
         from .measure_info import describe
 
@@ -158,18 +141,49 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(result["summary"], indent=2))
         print(f"wrote {path}")
     elif args.command == "models":
-        for name, (url, size, licence) in MODEL_FILES.items():
-            print(f"{name:32} {size:>12}  {licence:28} {url}")
-        print(f"{'whisper ' + WHISPER:32} {'about 480 MB':>12}  {'MIT':28} fetched by faster-whisper on first use, into models/whisper")
-        if args.action == "fetch":
-            import urllib.request
+        from . import models
 
-            MODELS.mkdir(exist_ok=True)
-            for name, (url, _, _) in MODEL_FILES.items():
-                target = MODELS / name
-                if not target.exists():
-                    print(f"fetching {name} ...", flush=True)
-                    urllib.request.urlretrieve(url, target)
+        folder = models_dir(args.models)
+        print(f"speech models in {folder.resolve()}:")
+        for line in models.listing(folder, args.whisper):
+            print("  " + line)
+        if args.action == "fetch":
+            problems = models.fetch(folder, args.whisper)
+            for p in problems:
+                print(f"problem: {p}", file=sys.stderr)
+            if problems:
+                return 1
+            print("every model is here.")
+    return 0
+
+
+def serve(args: argparse.Namespace) -> int:
+    import uvicorn
+
+    from . import models
+    from .runtime import resolve
+    from .server import app
+    from .store import Store
+
+    folder = models_dir(args.models)
+    fetch_problems: list[str] = []
+    if args.fetch_models and args.engines != "standin":
+        print(f"fetching any missing speech models into {folder} ...", flush=True)
+        fetch_problems = models.fetch(folder, args.whisper, log=lambda line: print("  " + line, flush=True))
+        for p in fetch_problems:
+            print(f"  problem: {p}", flush=True)
+    setup = resolve(args.engines, folder, args.whisper, args.turn, args.llm, args.model_delay)
+    if fetch_problems and setup.describe()["engines"]["standin"]:
+        setup.notes.append("Fetching the speech models failed: " + "; ".join(fetch_problems))
+    config = setup.describe()
+    shown = "127.0.0.1" if args.host in ("0.0.0.0", "::") else args.host
+    print(f"call console on http://{shown}:{args.port}/  (listening on {args.host}:{args.port})", flush=True)
+    print(f"  speech: {config['engines']['reason']}", flush=True)
+    print(f"  agent:  {config['agent']['reason']}", flush=True)
+    for note in config["notes"]:
+        print(f"  note:   {note}", flush=True)
+    api = app(setup.make_engines, setup.make_agent, Store(args.db), config=config)
+    uvicorn.run(api, host=args.host, port=args.port, log_level="warning")
     return 0
 
 

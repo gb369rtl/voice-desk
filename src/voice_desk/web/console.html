@@ -29,22 +29,36 @@
   <a href="#/calls" id="nav-calls">Call log <span class="mono" id="calls-total"></span></a>
 </nav>
 
+<div class="notice" id="notice" role="alert" hidden>
+  <p id="notice-text"></p>
+  <div class="notice-actions" id="notice-actions"></div>
+</div>
+
 <main id="view-live" class="desk">
   <section class="strips" aria-label="pipeline stages">
+    <section class="setup" aria-labelledby="setup-title">
+      <h2 id="setup-title">On this desk</h2>
+      <dl>
+        <div><dt>Speech</dt><dd id="setup-engines">checking…</dd></div>
+        <div><dt>Agent</dt><dd id="setup-agent">checking…</dd></div>
+        <div><dt>Microphone</dt><dd id="setup-mic">not asked for yet</dd></div>
+      </dl>
+      <p class="setup-why" id="setup-why"></p>
+    </section>
     <div class="strip" data-stage="vad">
-      <h2>Voice detection</h2>
+      <h2>Voice detection <span class="engine" data-kind="vad"></span></h2>
       <div class="well"><div class="meter" id="meter"><i></i></div><span class="mono well-text" id="vad-text">mic off</span></div>
     </div>
     <div class="strip" data-stage="stt">
-      <h2>Speech to text</h2>
+      <h2>Speech to text <span class="engine" data-kind="asr"></span></h2>
       <div class="well"><p id="stt-text" class="well-text"><span class="settled"></span><span class="unsettled"></span></p></div>
     </div>
     <div class="strip" data-stage="agent">
-      <h2>Agent</h2>
+      <h2>Agent <span class="engine" id="engine-agent"></span></h2>
       <div class="well"><p id="agent-text" class="well-text">waiting</p></div>
     </div>
     <div class="strip" data-stage="tts">
-      <h2>Text to speech</h2>
+      <h2>Text to speech <span class="engine" data-kind="tts"></span></h2>
       <div class="well"><p id="tts-text" class="well-text">—</p></div>
     </div>
     <div class="strip" data-stage="play">
@@ -52,7 +66,7 @@
       <div class="well"><p id="play-text" class="well-text mono">—</p></div>
     </div>
     <form class="typed" id="typed" autocomplete="off">
-      <label for="typed-text">Say it by typing <small>(when the server has no speech recogniser)</small></label>
+      <label for="typed-text">Say it by typing <small id="typed-hint"></small></label>
       <div><input id="typed-text" type="text" placeholder="Where is my order? It's 4471." disabled><button type="submit" disabled id="typed-send">Send</button></div>
     </form>
     <p class="echo mono" id="echo-note"></p>
@@ -60,7 +74,9 @@
 
   <section class="log" aria-label="broadcast log">
     <div class="log-head"><span>Time</span><span>Who</span><span>What was said</span></div>
-    <ol id="log"></ol>
+    <ol id="log"><li class="empty hint">No call on the line. Press <b>Start a call</b> and allow the microphone, then ask
+      “Where is my order? It's 4471.”, answer the read-back with “yes”, and talk over the answer to cut it off.
+      Past calls are in the <a href="#/calls">call log</a>.</li></ol>
   </section>
 </main>
 

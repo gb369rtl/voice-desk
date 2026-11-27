@@ -438,8 +438,11 @@ def local_engines(turn: str = "silence+text", whisper: str = "base.en", models: 
     from .engines.turn import SilencePolicy, SilenceTextPolicy, SmartTurnPolicy
     from .engines.vad import SileroVad
 
+    from .models import whisper_present
+
     models = Path(models)
-    asr = FasterWhisperAsr(whisper, device="cpu", compute_type="int8", download_root=str(models / "whisper"))
+    asr = FasterWhisperAsr(whisper, device="cpu", compute_type="int8", download_root=str(models / "whisper"),
+                           local_files_only=whisper_present(models, whisper))  # no network call when the model is here
     tts = PiperTts(models / "en_US-lessac-medium.onnx")
     smart = SmartTurnPolicy(models / "smart-turn-v3.onnx") if turn == "smart-turn" else None
 
