@@ -46,7 +46,8 @@ calls:
       - {kind: say, text: "How do returns and refunds work?"}
   - name: booking
     means: "Priya Shah on March 12"
-    expect_said: "10:30 am"
+    # A model says a time in any of the ways a person would; each is the right answer.
+    expect_said: "10:30 am | 10:30 in the morning | ten thirty in the morning | half past ten"
     steps:
       - {kind: say, text: "I have a booking under Priya Shah on March 12, what time is it?"}
   - name: wants-a-person

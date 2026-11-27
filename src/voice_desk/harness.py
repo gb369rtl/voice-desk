@@ -110,7 +110,7 @@ class TestCall:
     expect: str = "answered"  # answered | transferred
     seed: int = 0
     means: str | None = None  # for a name or date read back: what the caller actually said (confirmed if the read-back has it)
-    expect_said: str | None = None  # completed only if the agent says this
+    expect_said: str | None = None  # completed only if the agent says this; "a | b" accepts any of the forms
 
 
 def load_calls(path: str | Path) -> list[TestCall]:
@@ -408,7 +408,7 @@ async def run_call(call: TestCall, agent_factory, engines_factory, settings: Set
         completed = session.ended == "transferred" or (phone.ended == "transferred")
     else:
         completed = (phone.ended != "transferred" and (call.order is None or (call.order in looked_up and spell(call.order) in spoken))
-                     and (call.expect_said is None or call.expect_said.lower() in spoken))
+                     and (call.expect_said is None or any(form.strip().lower() in spoken for form in call.expect_said.split("|"))))
     return {
         "call": call.name, "engines": engines.describe(), **results,
         "false_cutoffs": session.metrics["false_cutoffs"], "false_interruptions_resumed": session.metrics["false_interruptions"],
