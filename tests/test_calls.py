@@ -76,6 +76,6 @@ def test_a_booking_by_name_and_date_is_read_back_and_answered():
     """The one call whose read-back is a name and a date, not a number. On 2026-11-27 a change to how numbers are spoken
     made the agent silent on it, and only the full measurement noticed; this call is now in the suite."""
     r = run(TestCall("booking", [Step("say", "I have a booking under Priya Shah on March 12, what time is it?")],
-                     means="Priya Shah on March 12", expect_said="10:30 am"))
+                     means="Priya Shah on March 12", expect_said="half past ten | 10:30 am"))
     assert r["turns"][1]["agent"].startswith("Just to check")
     assert r["completed"], r["turns"]
