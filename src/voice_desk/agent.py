@@ -286,7 +286,8 @@ class Agent:
     def identifiers(self) -> set[str]:
         """Every number this call treats as an identifier: said or keyed by the caller, read back or confirmed."""
         rb = self.readback
-        return set(self.said_numbers) | set(rb.confirmed) | ({rb.pending} if rb.pending else set())
+        values = set(self.said_numbers) | set(rb.confirmed) | ({rb.pending} if rb.pending else set())
+        return {v for v in values if v.isdigit()}  # a booking's read-back is a name and a date, not a number to spell
 
     def keep_heard(self, heard_chars: int) -> str:
         """Cut this turn's spoken text down to the first `heard_chars` characters the caller heard,

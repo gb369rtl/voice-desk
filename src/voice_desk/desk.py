@@ -81,7 +81,7 @@ def speakable(text: str, identifiers: set[str]) -> str:
     seventy-one", which a caller cannot check against their order. Only numbers known to be identifiers in this call are
     spelled out, so a price, a date or a year is still read as a number."""
     for ident in sorted(identifiers, key=len, reverse=True):
-        if len(ident) >= 3:
+        if len(ident) >= 3 and ident.isdigit():
             text = re.sub(rf"(?<![\d.,]){re.escape(ident)}(?!\d)(?![.,]\d)", spell(ident), text)
     return text
 
