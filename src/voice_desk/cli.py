@@ -3,6 +3,7 @@
     voice-desk serve [--host 127.0.0.1] [--port 8030] [--engines auto|standin|local] [--llm provider:model] [--fetch-models]
     voice-desk measure [--engines standin|local] [--turn silence+text|silence|smart-turn] [--model-delay 0.4] [--out results/]
     voice-desk models list|fetch       the speech models' files, sizes, sources and whether they are here
+    voice-desk hear "uh-huh" "no"      what Whisper writes for each line in the caller voices, and whether it is a backchannel
 
 `serve --engines auto` (the default) runs Silero VAD, faster-whisper and Piper when the
 speech extra is installed and the models are in models/, and the stand-ins otherwise:
@@ -122,6 +123,10 @@ def main(argv: list[str] | None = None) -> int:
     md.add_argument("action", choices=("list", "fetch"))
     md.add_argument("--models", default=None, help="the folder of speech models (default models/, or VOICE_DESK_MODELS)")
     md.add_argument("--whisper", default=_env("WHISPER", WHISPER), help="the faster-whisper model to fetch")
+    h = sub.add_parser("hear", help="say each line in the Piper caller voices and print what Whisper writes (offline)")
+    h.add_argument("lines", nargs="+")
+    h.add_argument("--models", default=None, help="the folder of speech models (default models/, or VOICE_DESK_MODELS)")
+    h.add_argument("--whisper", default=_env("WHISPER", WHISPER), help="the faster-whisper model")
     args = p.parse_args(argv)
 
     if args.command == "serve":
@@ -140,6 +145,8 @@ def main(argv: list[str] | None = None) -> int:
         path.write_text(json.dumps(result, indent=2), encoding="utf-8")
         print(json.dumps(result["summary"], indent=2))
         print(f"wrote {path}")
+    elif args.command == "hear":
+        return hear(args)
     elif args.command == "models":
         from . import models
 
@@ -154,6 +161,26 @@ def main(argv: list[str] | None = None) -> int:
             if problems:
                 return 1
             print("every model is here.")
+    return 0
+
+
+def hear(args: argparse.Namespace) -> int:
+    """What the recogniser writes for short lines, said by both Piper voices: no timing, so it can run on a busy machine.
+    Each voice speaks the lines in the order given; Piper's variation depends on what the voice said before."""
+    from .call import BACKCHANNEL
+    from .engines.asr import FasterWhisperAsr
+    from .harness import PiperVoice
+    from .models import whisper_present
+
+    folder = models_dir(args.models)
+    asr = FasterWhisperAsr(args.whisper, device="cpu", compute_type="int8", download_root=str(folder / "whisper"),
+                           local_files_only=whisper_present(folder, args.whisper))
+    for name in ("en_GB-alan-medium", "en_US-lessac-medium"):
+        voice = PiperVoice(folder / f"{name}.onnx")
+        for line in args.lines:
+            t = asr.transcribe(voice.audio(line), final=True)
+            kind = "backchannel" if BACKCHANNEL.match(t.text.strip()) else "words"
+            print(f"{name:22s} {line!r:40s} -> {t.text.strip()!r:40s} {kind:12s} confidence {t.confidence:.2f}", flush=True)
     return 0
 
 

@@ -49,6 +49,7 @@ uv run voice-desk models list      # the files, their sizes, licences and source
 uv run voice-desk models fetch     # downloads what is missing into models/
 uv run voice-desk serve            # finds them and uses them
 ANTHROPIC_API_KEY=... uv run voice-desk serve    # and Claude Haiku 5.5 answers
+uv run voice-desk hear "uh-huh" "no, wait"       # what Whisper writes for a line in the caller voices, offline
 ```
 
 The local engines are:
@@ -124,7 +125,7 @@ The call opens with the greeting: "Hi, you're through to the support desk. I'm a
 9. **Playback.** The browser reports which chunk is playing and how many samples have played.
 10. **Barge-in.** While the agent speaks, a frame counts as the caller only if it is within 15 dB of the level of the audio being played (a double-talk check, the idea behind the Geigel detector). Echo left after echo cancellation is far quieter than that; a person talking over the agent is not. Gaps of up to 160 ms between words do not reset the count. 200 ms of caller speech sends `pause`. The interruption is then judged:
     - Real words, or 700 ms of talking, confirm it. The server sends `stop`, cancels the model's stream, trims the history to the words that were played, and the caller's interrupting speech becomes the start of their next turn.
-    - A cough or an "uh-huh" sends `resume`, and the answer carries on from where it paused.
+    - A cough or a backchannel sends `resume`, and the answer carries on from where it paused. A backchannel is a transcript made only of sounds such as "uh-huh", "mm-hm", "mhm", "aha", "yeah", "right" or "okay", in the spellings Whisper writes for them; "no", "wait" or anything else stops the answer. A murmur Whisper writes as other words ("Amen.") still stops it ([RESULTS](RESULTS.md#offline-checks-of-the-recogniser-2026-11-27)).
 11. **Memory.** The history keeps only what was heard. A sentence cut off mid-way is kept up to the last whole word heard, marked `[the caller interrupted here]`.
 12. **Hand-off.** Asking for a person works at any point in the call: words such as "person", "human", "someone", "colleague" or "operator", or a "yes" when the agent has just offered a colleague, hand the call off in code before the model is asked, even while a number waits for its read-back. An unsure transcript that asks for a person still reaches one. The model can also hand off by itself, with a note. Either way the hand-off carries a record built from the call, so the person taking it need not ask again: why it was handed off, who called (a name only from a booking the caller confirmed), everything the caller said, every number or booking they confirmed and the ones they corrected or rejected, what the agent looked up and found (or that a system did not answer), and the model's note. The record is stored with the call, shown in the console and served at `/api/calls/{id}/handoff`. The agent tells the caller they won't need to repeat themselves, and the hand-off line cannot be interrupted. There is no telephony, so no phone line is bridged: the record goes to the desk's back end (`Desk.transfers`), where a real deployment would queue the call.
 13. **Silence on the line.** After 8 s of nothing, one "Are you still there?". After 8 s more, a polite goodbye.
