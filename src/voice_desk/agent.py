@@ -9,6 +9,9 @@ Two rules are enforced in code rather than left to the model:
   gets identifiers wrong often enough that acting on one unconfirmed is not acceptable.
 - What was heard. After each answer the session tells the agent how much of it the
   caller actually heard; the history keeps only that.
+- A person, at any point. A caller who asks for a person, or says yes when offered one,
+  is handed off at once, without asking the model, with a record built in code (handoff.py)
+  that a person can act on without asking the caller again.
 """
 
 from __future__ import annotations
@@ -21,8 +24,10 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
+from . import handoff
 from .desk import TOOLS, Desk, ToolFailed, digits_in, spell
 from .llm import LLM, AssistantMessage, Message, ToolResult, ToolResultsMessage, UserMessage
+from .sentences import split_all
 
 SYSTEM = """You are the voice of a furniture shop's support line. Everything you write is spoken aloud.
 
@@ -40,6 +45,12 @@ NO = re.compile(r"\b(no|nope|wrong|not right|incorrect|that's not)\b", re.IGNORE
 
 BRIDGE = {"lookup_order": "Let me check that order.", "find_booking": "Let me find that booking.",
           "search_articles": "Let me look that up.", "transfer": ""}
+
+# Asking for a person works at any point in the call, whatever the model would have said: 87% of customers say a
+# company using AI for service must give access to a person (Gartner, 2026-08).
+PERSON = re.compile(r"\b(person|human|someone|somebody|colleague|operator|representative|agent|manager|staff)\b", re.IGNORECASE)
+OFFERED_PERSON = re.compile(r"\b(colleague|person|someone|human|team member|specialist)\b[^.!?]*\?$", re.IGNORECASE)
+HANDOFF_LINE = "I'll put you through to a colleague now, with everything you've told me, so you won't need to repeat it. Please hold."
 
 
 @dataclass
@@ -84,6 +95,7 @@ class TurnResult:
     tools: list[dict[str, Any]] = field(default_factory=list)
     transfer_summary: str | None = None
     first_text_ms: float | None = None
+    handoff: dict[str, Any] | None = None  # the hand-off record (handoff.py), when the call was handed to a person
 
 
 class Agent:
@@ -95,6 +107,10 @@ class Agent:
         self.segments: list[tuple[int | None, str]] = []  # this turn's spoken pieces: (history index of their message, or None; text)
         self.turn_start = 0
         self.readback_before: tuple[set[str], str | None, int] = (set(), None, 0)
+        self.actions: list[dict[str, Any]] = []  # every tool the agent ran in this call, with its result, for the hand-off record
+        self.offered_person = False  # the agent's last words offered a person: a "yes" now hands off
+        self.before: tuple[int, bool] = (0, False)
+        self.call_id: str | None = None  # set by the call session, so the hand-off record names the call
 
     def respond(self, caller_text: str, on_text: Callable[[str], None], on_tool: Callable[[str, dict, str], None],
                 cancelled: threading.Event, preface: str | None = None) -> TurnResult:
@@ -103,6 +119,7 @@ class Agent:
         the caller hears it, but it is not put in the model's mouth."""
         self.turn_start = len(self.history)
         self.readback_before = (set(self.readback.confirmed), self.readback.pending, len(self.readback.log))
+        self.before = (len(self.actions), self.offered_person)
         self.readback.caller_said(caller_text)
         self.history.append(UserMessage(caller_text))
         self.segments = []
@@ -116,6 +133,37 @@ class Agent:
 
         if preface:
             text(preface, None)
+        result = self._turn(caller_text, result, text, owner, on_tool, cancelled)
+        last = split_all("".join(result.spoken))[-1:]
+        self.offered_person = result.stop in ("end", "error") and bool(last) and bool(OFFERED_PERSON.search(last[0]))
+        return result
+
+    def wants_person(self, caller_text: str) -> str | None:
+        """Why the caller is to be handed off now, or None: they asked for a person, or said yes when offered one."""
+        if PERSON.search(caller_text):
+            return "The caller asked for a person."
+        if self.offered_person and YES.search(caller_text) and not NO.search(caller_text) and not digits_in(caller_text):
+            return "The caller said yes when offered a person."
+        return None
+
+    def record(self, reason: str, note: str | None = None) -> dict[str, Any]:
+        asked = [m.text for m in self.history if isinstance(m, UserMessage)]
+        return handoff.build(reason, asked, self.readback.log, self.readback.pending, self.actions, note, self.call_id)
+
+    def _turn(self, caller_text: str, result: TurnResult, text, owner: list[int | None], on_tool, cancelled: threading.Event) -> TurnResult:
+        if reason := self.wants_person(caller_text):
+            # Handed off in code, before the model is asked: no model can talk the caller out of reaching a person.
+            args = {"summary": reason}
+            rec = self.record(reason)
+            on_tool("transfer", args, "start")
+            value = self.desk.run("transfer", {**args, "record": rec})
+            on_tool("transfer", args, "ok")
+            result.tools.append({"tool": "transfer", "arguments": args, "status": "ok", "result": value, "ms": 0.0})
+            result.stop, result.transfer_summary, result.handoff = "transfer", reason, rec
+            self.history.append(AssistantMessage(HANDOFF_LINE))
+            lead = " " if result.spoken and not result.spoken[-1].endswith(" ") else ""
+            text(lead + HANDOFF_LINE, len(self.history) - 1)
+            return result
         for _ in range(self.max_steps):
             spoken_before = len(result.spoken)
             owner[0] = len(self.history)
@@ -145,25 +193,31 @@ class Agent:
                 if len(result.spoken) == spoken_before and BRIDGE.get(call.name):
                     text(BRIDGE[call.name] + " ", None)  # the caller hears something while the tool runs; it is not the model's
                 on_tool(call.name, call.arguments, "start")
+                run_args, rec = call.arguments, None
+                if call.name == "transfer":  # the model chose to hand off: the record goes with its note
+                    rec = self.record("The agent handed off the call; its note says why.", str(call.arguments.get("summary", "")))
+                    run_args = {**call.arguments, "record": rec}
                 t0 = time.perf_counter()
                 try:
-                    value = self.desk.run(call.name, call.arguments, cancelled)
+                    value = self.desk.run(call.name, run_args, cancelled)
                     status, content = "ok", json.dumps(value)
                 except ToolFailed as exc:
                     value, status, content = str(exc), "cancelled" if cancelled.is_set() else "failed", f"The tool failed: {exc}"
                 ms = (time.perf_counter() - t0) * 1000
                 on_tool(call.name, call.arguments, status)
                 result.tools.append({"tool": call.name, "arguments": call.arguments, "status": status, "result": value, "ms": round(ms, 1)})
+                if call.name != "transfer":
+                    self.actions.append({"tool": call.name, "arguments": call.arguments, "status": status, "result": value})
                 outputs.append(ToolResult(call.id, call.name, content, status != "ok"))
                 if call.name == "transfer" and status == "ok":
-                    result.stop, result.transfer_summary = "transfer", str(call.arguments.get("summary", ""))
+                    result.stop, result.transfer_summary, result.handoff = "transfer", str(call.arguments.get("summary", "")), rec
             self.history.append(ToolResultsMessage(tuple(outputs)))
             if cancelled.is_set():
                 result.stop = "cancelled"
                 return result
             if result.stop in ("readback", "transfer"):
                 # The read-back line, or the hand-off line, is spoken and stands as the agent's words for this turn.
-                line = self.readback.log[-1]["line"] if result.stop == "readback" else "I'll pass you to a colleague now. Please hold."
+                line = self.readback.log[-1]["line"] if result.stop == "readback" else HANDOFF_LINE
                 lead = " " if result.spoken and not result.spoken[-1].endswith(" ") else ""
                 self.history.append(AssistantMessage(line))
                 text(lead + line, len(self.history) - 1)
@@ -176,6 +230,8 @@ class Agent:
         confirmed, pending, n = self.readback_before
         self.readback.confirmed, self.readback.pending = confirmed, pending
         del self.readback.log[n:]
+        del self.actions[self.before[0]:]
+        self.offered_person = self.before[1]
         self.segments = []
 
     def keep_heard(self, heard_chars: int) -> str:

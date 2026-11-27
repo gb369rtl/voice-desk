@@ -106,7 +106,7 @@ class Desk:
 
     latency_s: float = 0.0
     failing: set[str] = field(default_factory=set)
-    transfers: list[str] = field(default_factory=list)
+    transfers: list[dict[str, Any]] = field(default_factory=list)  # the hand-off records a person would receive
 
     def run(self, name: str, args: dict[str, Any], cancelled: threading.Event | None = None) -> Any:
         if name in self.failing:
@@ -132,7 +132,7 @@ class Desk:
             if match(question, best) > MIN_MATCH:
                 return {"articles": [best]}
             return {"articles": [], "note": NO_ARTICLE}
-        if name == "transfer":
-            self.transfers.append(str(args.get("summary", "")))
+        if name == "transfer":  # a real deployment queues the call for a person here, with the record
+            self.transfers.append(args.get("record") or {"agent_note": str(args.get("summary", ""))})
             return {"transferred": True}
         raise ToolFailed(f"no tool called {name}")

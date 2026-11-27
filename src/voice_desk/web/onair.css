@@ -127,8 +127,15 @@ button:disabled { color: var(--ink-2); cursor: default; opacity: .6; }
 .detail-head .sub { color: var(--ink-2); font-family: var(--sans); font-size: 13px; line-height: 18px; }
 .detail-setup { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 2px 16px; font-size: 14px; line-height: 20px; margin: 10px 0 14px; }
 .detail-setup .eng { display: flex; flex-direction: column; }
-.handoff { font-size: 14px; line-height: 22px; margin: 0 0 14px; }
-.handoff .label { display: block; }
+/* the hand-off record: what the person taking the call gets, so the caller need not say it again */
+.handoff { margin: 8px 0 14px; padding: 8px 10px 10px; background: var(--strip); border-left: 6px solid var(--ink); border-radius: 2px; max-width: 760px; }
+.handoff h3 { margin: 0 0 6px; font-size: 14px; line-height: 20px; font-weight: 600; }
+.handoff h3 .label { font-weight: 400; margin-left: 8px; }
+.handoff dl { margin: 0; display: grid; gap: 4px; }
+.handoff dl > div { display: grid; grid-template-columns: 112px 1fr; gap: 8px; font-size: 14px; line-height: 20px; }
+.handoff dt { color: var(--ink-2); }
+.handoff dd { margin: 0; overflow-wrap: anywhere; }
+.handoff ol, .handoff ul { margin: 0; padding-left: 18px; }
 .transcript { list-style: none; margin: 0 0 16px; padding: 0; }
 .stage-title { font-size: 14px; margin: 16px 0 6px; }
 .table-wrap { overflow-x: auto; }
@@ -161,5 +168,6 @@ table.stages td.over { text-decoration: underline; font-weight: 600; }
   .readout .big { font-size: 22px; line-height: 28px; }
   .actions button { flex: 1; min-height: 40px; }
   .setup dl > div { grid-template-columns: 84px 1fr; }
+  .handoff dl > div { grid-template-columns: 1fr; gap: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .row .unheard { transition: none; } }
