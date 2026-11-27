@@ -36,6 +36,7 @@ SYSTEM = """You are the voice of a furniture shop's support line. Everything you
 
 - Answer in one to three short sentences. No lists, no markdown, no emoji.
 - Order numbers are digits only. Ask for the order number if you need it and do not have it.
+- Do not ask the caller to confirm an order number yourself: call the tool with it. The desk reads the number back to the caller and waits for a yes before the lookup runs.
 - Use the tools for order status, bookings and help articles. Never guess an order's status.
 - Answer questions about returns, damage, delivery or any other policy only from the article search_articles returns. If it returns no article, say you don't know and offer to pass the caller to a colleague. Never make up a policy.
 - If a lookup tool says the value is waiting for the caller to confirm it, do not call it again until they have confirmed.
@@ -122,6 +123,7 @@ class Agent:
         self.llm, self.desk = llm, desk or Desk()
         self.max_steps, self.max_tokens, self.effort = max_steps, max_tokens, effort
         self.history: list[Message] = []
+        self.said_numbers: set[str] = set()  # identifiers the caller has said or keyed in this call
         self.readback = ReadBack()
         self.segments: list[tuple[int | None, str]] = []  # this turn's spoken pieces: (history index of their message, or None; text)
         self.turn_start = 0
@@ -149,6 +151,8 @@ class Agent:
             if e["outcome"] in ("corrected", "rejected") and "|" not in e["value"]:
                 self.number_failures += 1
         self.history.append(UserMessage(caller_text))
+        if found := digits_in(caller_text):
+            self.said_numbers.add(found)
         self.segments = []
         result = TurnResult([], "end")
         owner: list[int | None] = [None]  # the streamed text belongs to the message appended next
@@ -278,6 +282,11 @@ class Agent:
         del self.actions[self.before[0]:]
         self.offered_person, self.number_failures = self.before[1], self.before[2]
         self.segments = []
+
+    def identifiers(self) -> set[str]:
+        """Every number this call treats as an identifier: said or keyed by the caller, read back or confirmed."""
+        rb = self.readback
+        return set(self.said_numbers) | set(rb.confirmed) | ({rb.pending} if rb.pending else set())
 
     def keep_heard(self, heard_chars: int) -> str:
         """Cut this turn's spoken text down to the first `heard_chars` characters the caller heard,
