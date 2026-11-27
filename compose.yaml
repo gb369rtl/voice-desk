@@ -1,0 +1,25 @@
+# docker compose up --build    then open http://127.0.0.1:8030
+# No key is needed: without one the rule-based stand-in agent answers, and the console says so.
+services:
+  voice-desk:
+    build: .
+    image: voice-desk:dev
+    ports:
+      - "127.0.0.1:${VOICE_DESK_HOST_PORT:-8030}:8030"  # localhost only: there is no login
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      VOICE_DESK_LLM: ${VOICE_DESK_LLM:-}
+      VOICE_DESK_ENGINES: ${VOICE_DESK_ENGINES:-auto}
+      VOICE_DESK_TURN: ${VOICE_DESK_TURN:-silence+text}
+      VOICE_DESK_FETCH_MODELS: ${VOICE_DESK_FETCH_MODELS:-1}
+    volumes:
+      - models:/app/models  # the speech models, fetched on first start, kept across rebuilds
+      - data:/app/data      # data/calls.db: the call log
+    restart: unless-stopped
+
+volumes:
+  models:
+  data:

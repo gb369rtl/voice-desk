@@ -174,7 +174,9 @@ def serve(args: argparse.Namespace) -> int:
             print(f"  problem: {p}", flush=True)
     setup = resolve(args.engines, folder, args.whisper, args.turn, args.llm, args.model_delay)
     if fetch_problems and setup.describe()["engines"]["standin"]:
-        setup.notes.append("Fetching the speech models failed: " + "; ".join(fetch_problems))
+        first = fetch_problems[0].split("\n")[0]
+        more = f" (and {len(fetch_problems) - 1} more)" if len(fetch_problems) > 1 else ""
+        setup.notes.append(f"Downloading the speech models at start failed: {first}{more}.")
     config = setup.describe()
     shown = "127.0.0.1" if args.host in ("0.0.0.0", "::") else args.host
     print(f"call console on http://{shown}:{args.port}/  (listening on {args.host}:{args.port})", flush=True)
