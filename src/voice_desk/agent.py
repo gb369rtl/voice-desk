@@ -44,7 +44,9 @@ SYSTEM = """You are the voice of a furniture shop's support line. Everything you
 - If you did not understand, ask the caller to say it again."""
 
 YES = re.compile(r"\b(yes|yeah|yep|yup|correct|right|that's it|that is it|exactly|sure|affirmative|uh-huh|it is)\b", re.IGNORECASE)
-NO = re.compile(r"\b(no|nope|wrong|not right|incorrect|that's not)\b", re.IGNORECASE)
+# A no wins over a yes in the same answer ("Yes... no, it isn't"), and "not" alone is a no: "It is not." used to confirm,
+# because "it is" counted as yes. A read-back left unanswered is safe; a wrong one confirmed is not.
+NO = re.compile(r"\b(no|nope|nah|not|isn[\u2019']?t|wasn[\u2019']?t|wrong|incorrect|negative|uh-uh|mm-mm)\b", re.IGNORECASE)
 
 BRIDGE = {"lookup_order": "Let me check that order.", "find_booking": "Let me find that booking.",
           "search_articles": "Let me look that up.", "transfer": ""}
