@@ -160,10 +160,52 @@ Every interruption met the design's 300 ms target, and none was missed. The floo
 ### What went wrong, plainly
 
 1. **The booking call did not complete.** The caller said "I have a booking under Priya Shah on March 12, what time is it?". Whisper `base.en` wrote "I have a booking and a pre-asshot on March 12, what time is it?". With no name in the sentence, the rule-based agent could not form a booking lookup, so it said "Sorry, I'm not sure I followed. Could you tell me a little more about what you need?". The scripted caller has nothing more to say in that call, so it ended there. Nothing wrong was looked up, and no wrong booking time was given: the agent asked instead of guessing. Names are where a small Whisper model is weakest, which is why a name and a date are read back before a booking is looked up; here there was no name to read back.
-2. **One "uh-huh" stopped an answer: the false stop and the false pause are the same event.** In `backchannel-then-interrupt`, the caller said "uh-huh" 600 ms into "Let me check that order. Order five one eight zero is delayed at the depot...". Playback paused, as it does for any 200 ms of speech; that pause is the false pause. Whisper then wrote the sound as "aha", which was not on the list of backchannels, so it was taken for words: the answer stopped after "Let me check th" (the false stop), and "Aha!" became a caller turn, to which the agent said it had not followed. The caller never heard the order's status. The call still counts as completed, because the harness's test is that the right order was looked up and its number spoken, and the number had been spoken in the read-back. By "the caller heard the status" this call would not count, which would make 18 of 20. **Fixed since** (`76cde73`): "aha" and its spellings now resume the answer like "uh-huh". Not yet re-measured.
+2. **One "uh-huh" stopped an answer: the false stop and the false pause are the same event.** In `backchannel-then-interrupt`, the caller said "uh-huh" 600 ms into "Let me check that order. Order five one eight zero is delayed at the depot...". Playback paused, as it does for any 200 ms of speech; that pause is the false pause. Whisper then wrote the sound as "aha", which was not on the list of backchannels, so it was taken for words: the answer stopped after "Let me check th" (the false stop), and "Aha!" became a caller turn, to which the agent said it had not followed. The caller never heard the order's status. The call still counts as completed, because the harness's test is that the right order was looked up and its number spoken, and the number had been spoken in the read-back. By "the caller heard the status" this call would not count, which would make 18 of 20. **Fixed since** (`76cde73`): "aha" and its spellings now resume the answer like "uh-huh". Not yet re-measured in the test calls; the offline check below shows which spellings the list now takes, and which it cannot.
 3. **In the same call, a question about delivery times got the returns article.** "Thanks and how long do deliveries take?" matched the returns article on "and" and "long". The caller cut in before hearing it. **Fixed since** (`be121a8`): the article search ignores filler words and matches "deliveries" to "delivery". Not yet re-measured.
 
 The calls themselves, turn by turn, are in the console's call log when `data/calls.db` from that run is present.
+
+## Offline checks of the recogniser, 2026-11-27
+
+These are not timings, so they were run on the shared server: what Whisper writes for a few short sounds and for spelled-out names, and what the agent does with that.
+
+| | |
+|---|---|
+| Machine | AMD EPYC 9J14 96-Core Processor (8 logical CPUs), Linux 7.0.0-1013-oracle, CPU only |
+| Software | Python 3.14.10, faster-whisper 1.2.1 (`base.en`, int8, beam 1), piper-tts 1.8.0, onnxruntime 1.32.0, numpy 2.5.5 |
+| The speaker | The two Piper voices of the test calls, `en_GB-alan-medium` and `en_US-lessac-medium` |
+| Reproduce | `uv run --extra speech voice-desk hear "uh-huh" "mhm" "no, wait"` (prints each transcript and whether it counts as a backchannel) |
+
+A Piper voice varies its delivery a little, and the variation depends on what that voice said before, so the same word can come back in different forms. Each sound below was transcribed in three runs, each with the words in a different order. The table gives every form Whisper wrote.
+
+**Backchannels and stop words.** While the agent speaks, a transcript that is only a backchannel resumes the answer, and anything else stops it. "Before" is the word list of `76cde73`; "now" is the list after this check.
+
+| Said | What Whisper wrote (both voices, three runs) | Taken as a backchannel, before | Now |
+|---|---|---|---|
+| "uh-huh" | "Aha!", "Aha.", "Uh-huh!", "Uh-huh." | 4 of 4 | 4 of 4 |
+| "aha" | "aha", "Oh, oh.", "Oh, ha." | 2 of 3 | 2 of 3 |
+| "yeah", "right", "okay" | "Yeah.", "Yeah?", "Right.", "Right", "Okay." | 5 of 5 | 5 of 5 |
+| "mhm" | "MHM", "M.H.M.", "M.H.N." | 1 of 3 | 2 of 3 |
+| "mm-hm" | "MMHM", "and M.H.M.", "and MIMI CHM.", "MMA champ.", "MMA champ" | 0 of 5 | 1 of 5 |
+| "mm-hmm" | "Amen.", "Amen on.", "Mm-Him.", "and Memhem." | 0 of 4 | 0 of 4 |
+| **All backchannels** | 24 forms | **12** | **14** |
+| "no", "wait", "no, wait", "hang on" | "No", "No.", "Now", "Wait.", "No way.", "No, wait.", "No wait.", "Hang on.", "Come on.", "I'm on." | 0 of 10 (right: each stops the answer) | 0 of 10 |
+
+- **The clear words are safe.** "uh-huh", "yeah", "right" and "okay" were taken as backchannels in every form, and no form of "no", "wait" or "hang on" was. The test `test_backchannel.py` holds both, through the real voice and recogniser.
+- **A murmur is not a word, and a word list cannot hold it.** "mhm", "mm-hm" and "mm-hmm" came back as letters, as other words ("Amen", "MMA champ") or with an "and" in front. 10 of the 24 forms would still stop the answer. These are synthetic voices saying a written "mm-hmm"; a person's hum may come out differently, which this check does not show.
+
+**Spelled-out names.** Whether a "spell it" path for names would be reliable on this recogniser: one run, each voice saying six spellings.
+
+| Said | `en_GB-alan-medium` | `en_US-lessac-medium` |
+|---|---|---|
+| "P, R, I, Y, A." | "P-R-I-Y-A." (right) | "P-R-I-Y-A." (right) |
+| "S, H, A, H." | "SHAH" (right) | "S-H-A-H." (right) |
+| "O, K, A, F, O, R." | "Okay, AFOR" | "Okay, a F or" |
+| "Shah, S H A H." | "HRSHH" | "HR, SHH." |
+| "Papa, Romeo, India, Yankee, Alfa." | "Nepal, Romeo, India, Yankee, Alpha." | "Papa Romeo India, Yankee Alpha." (right) |
+| "T, O, M." | "T-O-M." (right) | "T.O.M." (right) |
+
+7 of 12 came back as the letters spelled. "O, K" became "Okay" for both voices, so any name with those letters fails the same way. That is not reliable enough to build on, so names are listed as not solved in the README.
 
 ## Not measured yet
 
