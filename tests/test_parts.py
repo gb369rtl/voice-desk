@@ -181,3 +181,20 @@ def test_alright_is_a_backchannel_like_right():
         assert BACKCHANNEL.match(heard), heard
     for heard in ("Alright, wait.", "No.", "All right, but that's the wrong order."):
         assert not BACKCHANNEL.match(heard), heard
+
+
+
+def test_a_booking_read_back_is_spoken_and_not_spelled():
+    """A regression the real-time measurement caught on 2026-11-27: the booking's pending read-back is a name and a date,
+    spelling it raised in the speech step, and the agent said nothing, so the caller hung up."""
+    from voice_desk.desk import speakable
+    from voice_desk.policy import policy_llm
+
+    agent = Agent(policy_llm())
+    said: list[str] = []
+    agent.respond("I have a booking under Priya Shah on March 12, what time is it?", said.append, lambda *a: None, threading.Event())
+    assert agent.readback.pending and not agent.readback.pending.isdigit()
+    assert agent.identifiers() == set()
+    line = "Just to check, a booking under Priya Shah on March 12. Is that right?"
+    assert speakable(line, agent.identifiers()) == line
+    assert speakable(line, {"priya shah|march 12", "4471"}) == line

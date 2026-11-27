@@ -70,3 +70,12 @@ def test_the_agent_does_not_pause_on_its_own_echo():
     cut = run(TestCall("echo-cut", [Step("say", "Where is order 4472?"), Step("interrupt", "Can it come tomorrow instead?", after_ms=1000)],
                        order="4472", echo_gain=0.08))
     assert cut["interrupt_ms"] and cut["interrupt_ms"][0] < 400 and cut["missed_barge_ins"] == 0
+
+
+def test_a_booking_by_name_and_date_is_read_back_and_answered():
+    """The one call whose read-back is a name and a date, not a number. On 2026-11-27 a change to how numbers are spoken
+    made the agent silent on it, and only the full measurement noticed; this call is now in the suite."""
+    r = run(TestCall("booking", [Step("say", "I have a booking under Priya Shah on March 12, what time is it?")],
+                     means="Priya Shah on March 12", expect_said="10:30 am"))
+    assert r["turns"][1]["agent"].startswith("Just to check")
+    assert r["completed"], r["turns"]
