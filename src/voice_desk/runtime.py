@@ -14,6 +14,9 @@ The agent (`--llm`, or VOICE_DESK_LLM, as provider:model):
   the key the rule-based stand-in answers, and the console says why;
 - with no model named, ANTHROPIC_API_KEY alone selects Claude Haiku 5.5, the model this
   project suggests for the live voice loop; with no key at all, the rule-based stand-in.
+- effort (`--effort`, or VOICE_DESK_EFFORT): how hard the model thinks before it writes. A
+  Claude model runs at `low` unless told otherwise, because the time to its first words is the
+  time the caller waits; `none` sends no effort and leaves the provider's default.
 
 The choice and the reason for it are served at /api/config and shown in the console, so
 nobody mistakes the stand-ins for the real thing. No key is ever shown or stored.
@@ -40,6 +43,17 @@ def _version() -> str:
         return "unknown"
 
 VOICE_MODEL = "anthropic:claude-haiku-5-5"  # with ANTHROPIC_API_KEY set and no model named
+EFFORTS = ("low", "medium", "high", "xhigh", "max", "none")
+
+
+def effort_for(spec: str | None, asked: str | None = None) -> str | None:
+    """The effort sent with each request: as asked, else `low` for a Claude model (both Haiku 5.5 and Opus 5.5 accept it),
+    else none, since other providers' models may not take one."""
+    if asked == "none" or spec is None:
+        return None
+    if asked:
+        return asked
+    return "low" if spec.startswith("anthropic:") else None
 
 
 @dataclass
@@ -51,6 +65,7 @@ class Setup:
     agent_spec: str | None  # None: the rule-based stand-in
     agent_reason: str
     notes: list[str] = field(default_factory=list)
+    effort: str | None = None
 
     def describe(self) -> dict[str, Any]:
         standin = is_standin(self.engines)
@@ -59,7 +74,7 @@ class Setup:
             "engines": {"mode": "standin" if standin else "local", "standin": standin, "reason": self.engines_reason,
                         "stages": engine_labels(self.engines)},
             "agent": {"spec": self.agent_spec, "standin": self.agent_spec is None,
-                      "label": self.agent_spec or "rule-based stand-in", "reason": self.agent_reason},
+                      "label": self.agent_spec or "rule-based stand-in", "reason": self.agent_reason, "effort": self.effort},
             "notes": self.notes,
         }
 
@@ -114,8 +129,10 @@ def choose_engines(mode: str, models: Path, whisper: str = WHISPER, turn: str = 
     return (lambda: make(None)), f"Real speech models, loaded from {models.as_posix().rstrip('/')}/.", notes
 
 
-def choose_agent(spec: str | None, first_text_delay: float = 0.0, env: dict[str, str] | None = None) -> tuple[Callable[[Any], Any], str | None, str]:
-    """The agent factory, the model spec (None for the rule-based stand-in), and the reason."""
+def choose_agent(spec: str | None, first_text_delay: float = 0.0, env: dict[str, str] | None = None,
+                 effort: str | None = None) -> tuple[Callable[[Any], Any], str | None, str]:
+    """The agent factory, the model spec (None for the rule-based stand-in), and the reason. `effort` is as asked
+    (see effort_for); the agent gets the effort that applies to the chosen model."""
     from .agent import Agent
     from .llm import make_llm, parse_spec
     from .llm.factory import KEY_VARS as KEY_VARS_BY_PROVIDER
@@ -126,7 +143,7 @@ def choose_agent(spec: str | None, first_text_delay: float = 0.0, env: dict[str,
     def rule_based(desk):
         return Agent(policy_llm(first_text_delay=first_text_delay), desk)
 
-    has_key = lambda provider: any(env.get(v) for v in KEY_VARS_BY_PROVIDER[provider])  # noqa: E731
+    has_key = lambda provider: provider == "scripted" or any(env.get(v) for v in KEY_VARS_BY_PROVIDER[provider])  # noqa: E731
     if spec:
         try:
             provider, _ = parse_spec(spec)
@@ -144,12 +161,13 @@ def choose_agent(spec: str | None, first_text_delay: float = 0.0, env: dict[str,
         make_llm(spec)  # builds the client only; nothing is sent
     except Exception as exc:
         return rule_based, None, f"{spec} could not be set up ({type(exc).__name__}: {exc}), so the rule-based stand-in answers."
-    return (lambda desk: Agent(make_llm(spec), desk)), spec, reason
+    chosen_effort = effort_for(spec, effort)
+    return (lambda desk: Agent(make_llm(spec), desk, effort=chosen_effort)), spec, reason
 
 
 def resolve(engines: str = "auto", models: str | Path = "models", whisper: str = WHISPER, turn: str = "silence+text",
-            llm: str | None = None, first_text_delay: float = 0.0) -> Setup:
+            llm: str | None = None, first_text_delay: float = 0.0, effort: str | None = None) -> Setup:
     make_engines, engines_reason, notes = choose_engines(engines, Path(models), whisper, turn)
-    make_agent, spec, agent_reason = choose_agent(llm, first_text_delay)
+    make_agent, spec, agent_reason = choose_agent(llm, first_text_delay, effort=effort)
     names = make_engines().describe()
-    return Setup(make_engines, make_agent, names, engines_reason, spec, agent_reason, notes)
+    return Setup(make_engines, make_agent, names, engines_reason, spec, agent_reason, notes, effort_for(spec, effort))

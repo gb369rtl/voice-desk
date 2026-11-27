@@ -356,7 +356,8 @@
     $("setup-engines").innerHTML = e.standin
       ? `<b>Stand-ins</b>: loudness, typed text and a tone. The agent's voice is a tone, not speech.`
       : `<b>Speech models</b>: ${e.stages.filter((x) => x.kind !== "turn").map((x) => esc(x.label)).join(", ")}`;
-    $("setup-agent").innerHTML = a.standin ? `<b>Rule-based stand-in</b>: fixed rules, no language model` : `<b>${esc(a.label)}</b>`;
+    $("setup-agent").innerHTML = a.standin ? `<b>Rule-based stand-in</b>: fixed rules, no language model`
+      : `<b>${esc(a.label)}</b>${a.effort ? ` at effort ${esc(a.effort)}` : ""}`;
     $("setup-why").textContent = [e.reason, a.reason, ...config.notes].filter(Boolean).join(" ");
     for (const x of e.stages) document.querySelectorAll(`.engine[data-kind="${x.kind}"]`).forEach((el) => { el.textContent = x.label; });
     $("engine-agent").textContent = a.label;
