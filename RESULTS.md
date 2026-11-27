@@ -1,6 +1,6 @@
 # Results
 
-Two runs of the twenty scripted test calls, both on the same Windows laptop. Nothing here is estimated: every number below was measured, with the date, the engines, the agent and the machine it was measured on. What has not been measured yet is listed at the end, with the exact commands.
+Three sets of runs of the twenty scripted test calls: two on a Windows laptop (2026-11-20 and 2026-11-25) and one on a Linux server with real models (2026-11-27, Run 3 below). Nothing here is estimated: every number below was measured, with the date, the engines, the agent and the machine it was measured on.
 
 | | Run 1: stand-in engines | Run 2: real speech engines |
 |---|---|---|
@@ -14,6 +14,34 @@ Two runs of the twenty scripted test calls, both on the same Windows laptop. Not
 | Wrong numbers acted on | 0 | 0 |
 
 Neither run used a real language model: the agent is the rule-based stand-in with a fixed 400 ms wait standing in for a model's time to first text. Neither run includes network time.
+
+## Run 3: the Linux server, alone on the machine, with real models, 2026-11-27
+
+The twenty test calls in eight configurations, one after another with nothing else running, on the Linux server (AMD EPYC 9J14, 8 logical CPUs, 31 GB, no GPU), Python 3.14.10, onnxruntime 1.32.0, faster-whisper 1.2.1, Piper 1.8.0. The model runs went through a local proxy that priced every call; all of voice-desk's model calls on 2026-11-27 cost $0.33. The raw results are in [results/2026-11-27-server/](results/2026-11-27-server/).
+
+| Engines | Agent | First audio after the caller stops, median / p95 | Model's first text, median / p95 | Interruption to silence, median (8) | Calls completed |
+|---|---|---:|---:|---:|---:|
+| stand-in | rule-based, 400 ms | **992** / 995 ms | 400 ms | 193 ms | 20 of 20 |
+| stand-in | **Claude Haiku 5.5**, effort low | **1,364** / 2,005 ms | 775 / 1,416 ms | 193 ms | 20 of 20 |
+| stand-in | **Claude Opus 5.5**, effort low | **1,504** / 2,496 ms | 911 / 1,857 ms | 193 ms | 19 of 20 |
+| stand-in | Claude Opus 5.5, its default effort | 1,539 / 2,501 ms | 942 / 1,910 ms | 192 ms | 20 of 20 |
+| real (Silero, Whisper base.en, Piper), silence + text | rule-based, 400 ms | 1,056 / 1,185 ms | 400 ms | 224 ms | 19 of 20 |
+| real, Smart Turn v3.2 | rule-based, 400 ms | 1,076 / 1,282 ms | 400 ms | 208 ms | 19 of 20 |
+| real, silence only | rule-based, 400 ms | 1,090 / 1,184 ms | 400 ms | 209 ms | 20 of 20 |
+| real, silence + text | **Claude Haiku 5.5**, effort low | **1,377** / 2,272 ms | 760 / 1,437 ms | 209 ms | 20 of 20 |
+
+In every configuration: no interruption was missed, no wrong number was acted on, and no false stop. Numbers misheard: 2 in each stand-in run (the scripted recogniser mishears on purpose in the two misheard-number calls), 0 with Whisper.
+
+**How "completed" was counted.** The booking call failed in all eight runs because of a bug introduced earlier the same day, when numbers began to be spelled out digit by digit before speech: a booking's read-back is a name and a date, spelling it raised, and the caller heard nothing. That is fixed (`fix(voice): speak a booking's read-back again`) and the booking call was then run again alone in each configuration ([booking-after-fix/](results/2026-11-27-server/booking-after-fix/)); the column above counts that re-run in place of the broken one. In that re-run Opus 5.5 said the time as "ten thirty in the morning", which the test caller first scored as wrong because it looked for "10:30 am"; it now accepts the usual spoken forms, and the Opus booking calls were re-run once more. The remaining failures:
+- **Opus 5.5 at low effort, interrupt-with-echo:** the caller cut in with "Can it come tomorrow instead?"; the desk has no way to move a delivery, and Opus handed the call to a person with a hand-off record, as its prompt says to. The test counts a transfer as not completed.
+- **Real engines with the rule-based agent, silence + text and Smart Turn:** Whisper misheard the booking question, and the rule-based agent said it did not know rather than guess, and offered a person. With Haiku 5.5 as the agent on the same engines, the booking call completed.
+
+**What this shows:**
+- **A real model costs about 370 to 550 ms of first audio at the median** over the 400 ms stand-in, almost all of it the model's own time to first text. **Opus 5.5 is slower than Haiku 5.5, but by about 140 ms at the median and 490 ms at p95** (effort low); at its default effort Opus adds another 35 ms at the median. The README's choice of Haiku 5.5 for the live voice now rests on these numbers.
+- **The p95 is the problem:** 2.0 to 2.5 seconds with a real model, against about 1 second with the stand-in. One slow model turn in twenty is felt on a call.
+- **Turn detection:** silence + text (the default) cut nobody off; Smart Turn v3.2 and silence alone each cut off the mid-sentence pause once (in the "mid-sentence-pause" call). Smart Turn is measured here on synthetic speech, which is not what it was trained on.
+- **Interruptions** went quiet in 192 to 224 ms in every configuration, with none missed.
+- **One false pause in every run,** in backchannel-then-interrupt: the caller's "uh-huh" paused the answer, which then resumed, as designed.
 
 ## Run 1: stand-in engines, 2026-11-20
 
@@ -209,13 +237,12 @@ A Piper voice varies its delivery a little, and the variation depends on what th
 
 ## Not measured yet
 
-- **Smart Turn v3 against the silence rules.** The model is fetched and wired in (`--turn smart-turn`), and it is tested for giving sensible probabilities, but it has not been run through the twenty calls.
-- **Both runs on this Linux server**, and the stand-in run at the final commit. The commands are below.
-- **A real model's time to first text:** Claude Haiku 5.5 or Opus 5.5, or a Gemini, OpenAI or OpenRouter model. These need keys. The 400 ms used here is a stand-in, not a measurement. Nor has a real model's behaviour been measured: whether it completes the calls, answers policy only from the articles, and hands off when it should.
-- **Real recorded audio**, including the browser's own echo cancellation, a real microphone, real noise and more than one voice. The test calls are synthetic; their timings come from the caller's side of the simulation.
-- **Network time.** The simulated phone shares the server's process.
+- **Whether a real model answers policy only from the articles, and hands off when it should, over many calls.** Run 3 has Claude Haiku 5.5 and Opus 5.5 on the twenty test calls, which check completion, read-backs, interruptions and hand-off on request; it does not score what the model says against the articles.
+- **The other providers' models** (Gemini, OpenAI, OpenRouter): they need their keys.
+- **Real recorded audio**, including the browser's own echo cancellation, a real microphone, real noise, accents and more than one voice. The test calls are synthetic; their timings come from the caller's side of the simulation, and Smart Turn is measured on synthetic speech it was not trained on.
+- **Network time and a real phone line.** The simulated phone shares the server's process.
 
-### The commands, for a quiet machine
+### The commands (Run 3 used these)
 
 Run these one at a time with nothing else heavy running, since every number is a wall-clock time. Each writes a JSON file and stores its calls in `data/calls.db`. `--out` keeps them apart from the laptop's file.
 

@@ -1,0 +1,128 @@
+{
+  "summary": {
+    "calls": 1,
+    "turns_timed": 2,
+    "ttfa_ms": {
+      "median": 1618.65,
+      "p95": 1664.3,
+      "max": 1664.3
+    },
+    "llm_first_text_ms": {
+      "n": 2,
+      "median": 877.95,
+      "p95": 928.3,
+      "max": 928.3
+    },
+    "interrupt_to_silence_ms": {
+      "n": 0,
+      "median": null,
+      "p95": null,
+      "max": null
+    },
+    "missed_barge_ins": 0,
+    "false_stops": 0,
+    "false_pauses": 0,
+    "false_interruptions_resumed": 0,
+    "false_cutoffs": 0,
+    "numbers_misheard": 0,
+    "wrong_numbers_acted_on": 0,
+    "completed": 1
+  },
+  "calls": [
+    {
+      "call": "booking",
+      "engines": {
+        "vad": "silero",
+        "asr": "faster-whisper:base.en",
+        "tts": "piper:en_US-lessac-medium",
+        "turn": "silence+text-550/1400ms"
+      },
+      "ttfa_ms": [
+        1664.3,
+        1573.0
+      ],
+      "interrupt_ms": [],
+      "missed_barge_ins": 0,
+      "false_stops": 0,
+      "false_pauses": 0,
+      "steps": [
+        {
+          "readback": "Just to check, a booking under Priya Shah on March 12.",
+          "reply": "Yes, that's right."
+        }
+      ],
+      "false_cutoffs": 0,
+      "false_interruptions_resumed": 0,
+      "interruptions": [],
+      "numbers_misheard": 0,
+      "wrong_numbers_acted_on": 0,
+      "looked_up": [],
+      "completed": true,
+      "ended": "caller hung up",
+      "turns": [
+        {
+          "turn": 0,
+          "stages": {},
+          "caller": "",
+          "agent": "Hi, you're through to the support desk. I'm an AI assistant, and you can ask for a person at any time. How can I help?"
+        },
+        {
+          "turn": 1,
+          "stages": {
+            "endpoint_wait": 577.1,
+            "asr_final": 170.8,
+            "first_sentence_ready": 1594.9,
+            "llm_first_text": 827.6,
+            "tts_first_audio": 86.7,
+            "end_of_speech_to_first_audio_sent": 1689.4,
+            "end_of_speech_to_first_audio_heard": 1695.7
+          },
+          "caller": "I have a booking under Priya Shah on March 12, what time is it?",
+          "agent": "Just to check, a booking under Priya Shah on March 12. Is that right?",
+          "interrupted": false,
+          "stop": "readback"
+        },
+        {
+          "turn": 2,
+          "stages": {
+            "endpoint_wait": 575.4,
+            "asr_final": 3.7,
+            "first_sentence_ready": 1528.0,
+            "tts_first_audio": 64.0,
+            "end_of_speech_to_first_audio_sent": 1600.1,
+            "end_of_speech_to_first_audio_heard": 1604.4,
+            "llm_first_text": 928.3
+          },
+          "caller": "Yes, that's right.",
+          "agent": "Let me find that booking. Your chair fitting under Priya Shah on March 12 is at 10:30 am at the Leeds showroom.",
+          "interrupted": false,
+          "stop": "end"
+        }
+      ]
+    }
+  ],
+  "settings": {
+    "model_delay_s": null,
+    "llm": "anthropic:claude-haiku-5-5",
+    "effort": "low",
+    "tts_delay_ms": 0.0,
+    "turn": "silence+text",
+    "engines": "local",
+    "described": "Silero VAD, faster-whisper base.en (CPU, int8), Piper en_US-lessac-medium; the caller is Piper en_GB-alan-medium; the agent: anthropic:claude-haiku-5-5 at effort low"
+  },
+  "machine": {
+    "measured_at": "2026-11-27T16:28:12Z",
+    "cpu": "AMD EPYC 9J14 96-Core Processor",
+    "logical_cpus": 8,
+    "os": "Linux 7.0.0-1013-oracle (#13~24.04.1-Ubuntu SMP PREEMPT Fri Sep 25 09:28:21 UTC 2026)",
+    "python": "3.14.10",
+    "packages": {
+      "voice-desk": "0.1.0",
+      "numpy": "2.5.5",
+      "onnxruntime": "1.32.0",
+      "faster-whisper": "1.2.1",
+      "piper-tts": "1.8.0",
+      "fastapi": "0.165.0"
+    }
+  }
+}
