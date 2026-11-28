@@ -151,7 +151,7 @@ def test_the_measured_table_is_read_from_the_result_files(site):
                 "calls-standin-silence-text-anthropic-claude-opus-5-5.json": 20, "calls-local-silence-text-400ms.json": 19,
                 "calls-local-smart-turn-400ms.json": 19, "calls-local-silence-400ms.json": 20, replay.LEAD_FILE: 20}
     assert {name: replay.completed_with_rerun(r) for name, r in runs.items()} == expected
-    assert replay.echo_greetings_cut(runs) == (7, 8)  # the echo stopped the greeting, which the test does not count
+    assert replay.echo_greetings_cut(runs) == (7, 8)  # the echo stopped the greeting, which the test did not count then
     page = (site / "configurations.html").read_text(encoding="utf-8")
     for r in runs.values():
         first = r["summary"]["ttfa_ms"]
@@ -187,6 +187,15 @@ def test_the_echo_call_says_it_was_fixed_afterwards_and_where_the_evidence_is(si
     slugs = {re.sub(r"[^\w\- ]", "", h.lower()).replace(" ", "-") for h in headings}  # GitHub's heading anchors
     assert replay.ECHO_FIXED_ANCHOR in slugs
     assert (ROOT / replay.ECHO_FIXED / "after" / "calls-local-silence-text-400ms.json").is_file()
+
+
+def test_no_page_says_the_echo_still_goes_uncounted(site):
+    """Since 2026-11-28 the test calls count the agent's own echo as a false stop, so the notes recorded the day before
+    say the test did not count it then, and the other echo call and the configurations page point to the fix too."""
+    pages = {p.relative_to(site).as_posix(): p.read_text(encoding="utf-8") for p in site.rglob("*.html")}
+    assert not [name for name, text in pages.items() if "does not count" in text]
+    assert "The echo was fixed the next day" in pages["calls/interrupt-with-echo-37d4af.html"]
+    assert f"RESULTS.md#{replay.ECHO_FIXED_ANCHOR}" in pages["configurations.html"]
 
 
 def test_the_recorded_data_holds_no_keys_and_only_invented_calls():
