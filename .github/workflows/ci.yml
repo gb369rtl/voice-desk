@@ -16,7 +16,7 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.0
         with:
           enable-cache: true
-      # Without the speech extra and the model files, the three real-engine tests skip;
+      # Without the speech extra and the model files, the four real-engine tests skip;
       # everything else runs, including the whole calls in real time (about four minutes).
       - run: uv sync --frozen
       - run: uv run pytest -q

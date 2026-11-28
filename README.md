@@ -1,6 +1,6 @@
 # Voice Desk
 
-A phone-style voice agent for a shop's customer desk, every stage my own code. The caller talks in the browser; the agent hears them with streaming speech recognition, decides when they have finished, reads any order number back before it looks it up, answers sentence by sentence in speech, and stops the moment the caller talks over it, remembering only the part they heard. The console ("On Air") runs a live call from the microphone and keeps a log of every call, turn by turn, with the time each stage took. It runs on local models (Silero VAD, faster-whisper, Piper) or, with nothing downloaded, on stand-ins that say they are stand-ins; the agent is a rule-based stand-in until a model key is set.
+A phone-style voice agent for a shop's customer desk, every stage my own code. The caller talks in the browser; the agent transcribes them as they speak (Whisper run again over the growing audio, since it is not a streaming model), decides when they have finished, reads any order number back before it looks it up, answers sentence by sentence in speech, and stops the moment the caller talks over it, remembering only the part they heard. The console ("On Air") runs a live call from the microphone and keeps a log of every call, turn by turn, with the time each stage took. It runs on local models (Silero VAD, faster-whisper, Piper) or, with nothing downloaded, on stand-ins that say they are stand-ins; the agent is a rule-based stand-in until a model key is set.
 
 ![The On Air console during a call: a read-back answered "No.", the agent offering the keypad, the order number keyed in, the answer cut off with its unheard part struck through, and the hand-off to a person with its record](docs/console.png)
 
@@ -181,7 +181,7 @@ The "On Air" theme is a broadcast desk in brushed aluminium. It has two views, "
 
 ## The test calls and what is measured
 
-[`calls.yaml`](src/voice_desk/calls.yaml) holds the 20 calls. Half include an interruption. Some have background noise or the echo of the agent's own voice, and others add coughs, backchannels, a pause in the middle of a sentence, misheard digits, a slow lookup, a failing tool, a booking, a question about returns, or a request for a person.
+[`calls.yaml`](src/voice_desk/calls.yaml) holds the 20 calls. Eight include an interruption. Some have background noise or the echo of the agent's own voice, and others add coughs, backchannels, a pause in the middle of a sentence, misheard digits, a slow lookup, a failing tool, a booking, a question about returns, or a request for a person.
 
 A simulated caller speaks each call into a real call session, frame by frame in real time. A simulated phone plays the agent's audio in real time and acknowledges it, as the browser does. Every number is taken where the caller is:
 
@@ -194,7 +194,7 @@ A simulated caller speaks each call into a real call session, frame by frame in 
 ## Tests
 
 ```sh
-uv run pytest     # 141 tests, about six minutes: several are whole calls in real time
+uv run pytest     # 145 tests, about six minutes: several are whole calls in real time
 ```
 
 The four tests of the real engines skip unless the speech extra is installed and the models are fetched. The tests of the fixes for users' problems are named for them: `test_disclosure.py`, `test_articles.py`, `test_handoff.py`, `test_keypad.py`, `test_backchannel.py`, `test_readback_no.py`, and `test_real_model.py` for the measured run still to come. CI (`.github/workflows/ci.yml`) runs the tests and builds and starts the Docker image.
