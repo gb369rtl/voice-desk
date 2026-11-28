@@ -1,0 +1,801 @@
+{
+  "summary": {
+    "calls": 2,
+    "turns_timed": 5,
+    "ttfa_ms": {
+      "median": 1094.5,
+      "p95": 1150.9,
+      "max": 1150.9
+    },
+    "llm_first_text_ms": {
+      "n": 27,
+      "median": 400.4,
+      "p95": 400.6,
+      "max": 400.9
+    },
+    "interrupt_to_silence_ms": {
+      "n": 1,
+      "median": 160.2,
+      "p95": 160.2,
+      "max": 160.2
+    },
+    "missed_barge_ins": 0,
+    "false_stops": 24,
+    "false_pauses": 0,
+    "false_interruptions_resumed": 0,
+    "false_cutoffs": 0,
+    "numbers_misheard": 0,
+    "wrong_numbers_acted_on": 0,
+    "completed": 2
+  },
+  "calls": [
+    {
+      "call": "echo-on-the-line",
+      "engines": {
+        "vad": "silero",
+        "asr": "faster-whisper:base.en",
+        "tts": "piper:en_US-lessac-medium",
+        "turn": "silence+text-550/1400ms"
+      },
+      "ttfa_ms": [
+        1120.0,
+        1087.8
+      ],
+      "interrupt_ms": [],
+      "missed_barge_ins": 0,
+      "false_stops": 1,
+      "false_pauses": 0,
+      "steps": [
+        {
+          "readback": "Just to check, that's order four four seven one.",
+          "reply": "Yes, that's right."
+        }
+      ],
+      "false_cutoffs": 0,
+      "false_interruptions_resumed": 0,
+      "interruptions": [
+        {
+          "turn": 2,
+          "pause_ms": 223.9,
+          "outcome": "stopped",
+          "why": "order.",
+          "heard_chars": 22
+        }
+      ],
+      "numbers_misheard": 0,
+      "wrong_numbers_acted_on": 0,
+      "looked_up": [
+        "4471"
+      ],
+      "completed": true,
+      "ended": "caller hung up",
+      "turns": [
+        {
+          "turn": 0,
+          "stages": {},
+          "caller": "",
+          "agent": "Hi, you're through to the support desk. I'm an AI assistant, and you can ask for a person at any time. How can I help?"
+        },
+        {
+          "turn": 1,
+          "stages": {
+            "endpoint_wait": 575.9,
+            "asr_final": 66.2,
+            "first_sentence_ready": 1064.2,
+            "llm_first_text": 400.9,
+            "tts_first_audio": 65.1,
+            "end_of_speech_to_first_audio_sent": 1138.3,
+            "end_of_speech_to_first_audio_heard": 1151.5
+          },
+          "caller": "is order 4471 on its way.",
+          "agent": "Just to check, that's order four four seven one. Is that right?",
+          "interrupted": false,
+          "stop": "readback"
+        },
+        {
+          "turn": 2,
+          "stages": {
+            "endpoint_wait": 575.7,
+            "asr_final": 3.6,
+            "first_sentence_ready": 999.0,
+            "tts_first_audio": 60.0,
+            "end_of_speech_to_first_audio_sent": 1067.7,
+            "end_of_speech_to_first_audio_heard": 1087.1,
+            "llm_first_text": 400.4
+          },
+          "caller": "Yes, that's right.",
+          "agent": "Let me check that order. Order four four seven one is delivered. That's a desk lamp, and it's due Tuesday the 17th. Is there anything else I can help with?",
+          "interrupted": true,
+          "stop": "end",
+          "heard": "Let me check that orde",
+          "heard_in_history": "Let me check that "
+        },
+        {
+          "turn": 3,
+          "stages": {
+            "endpoint_wait": 576.8,
+            "asr_final": 138.8,
+            "first_sentence_ready": 1136.1,
+            "llm_first_text": 400.5,
+            "tts_first_audio": 33.1,
+            "end_of_speech_to_first_audio_sent": 1178.0,
+            "end_of_speech_to_first_audio_heard": 1184.1
+          },
+          "caller": "order.",
+          "agent": "I can help with that. What's the order number?",
+          "interrupted": false,
+          "stop": "end"
+        }
+      ]
+    },
+    {
+      "call": "interrupt-with-echo",
+      "engines": {
+        "vad": "silero",
+        "asr": "faster-whisper:base.en",
+        "tts": "piper:en_US-lessac-medium",
+        "turn": "silence+text-550/1400ms"
+      },
+      "ttfa_ms": [
+        1150.9,
+        1094.5,
+        1056.2
+      ],
+      "interrupt_ms": [
+        160.2
+      ],
+      "missed_barge_ins": 0,
+      "false_stops": 23,
+      "false_pauses": 0,
+      "steps": [
+        {
+          "readback": "Just to check, that's order four four seven two.",
+          "reply": "Yes, that's right."
+        }
+      ],
+      "false_cutoffs": 0,
+      "false_interruptions_resumed": 0,
+      "interruptions": [
+        {
+          "turn": 0,
+          "pause_ms": 287.5,
+          "outcome": "stopped",
+          "why": "time.",
+          "heard_chars": 100
+        },
+        {
+          "turn": 1,
+          "pause_ms": 319.9,
+          "outcome": "stopped",
+          "why": "I followed.",
+          "heard_chars": 29
+        },
+        {
+          "turn": 2,
+          "pause_ms": 287.5,
+          "outcome": "stopped",
+          "why": "I followed.",
+          "heard_chars": 28
+        },
+        {
+          "turn": 3,
+          "pause_ms": 256.0,
+          "outcome": "stopped",
+          "why": "What you need.",
+          "heard_chars": 83
+        },
+        {
+          "turn": 4,
+          "pause_ms": 319.8,
+          "outcome": "stopped",
+          "why": "I followed.",
+          "heard_chars": 30
+        },
+        {
+          "turn": 5,
+          "pause_ms": 288.5,
+          "outcome": "stopped",
+          "why": "Sorry.",
+          "heard_chars": 8
+        },
+        {
+          "turn": 6,
+          "pause_ms": 256.3,
+          "outcome": "stopped",
+          "why": "followed.",
+          "heard_chars": 30
+        },
+        {
+          "turn": 7,
+          "pause_ms": 320.1,
+          "outcome": "stopped",
+          "why": "I follow.",
+          "heard_chars": 27
+        },
+        {
+          "turn": 8,
+          "pause_ms": 256.2,
+          "outcome": "stopped",
+          "why": "Is that right?",
+          "heard_chars": 61
+        },
+        {
+          "turn": 9,
+          "pause_ms": 320.0,
+          "outcome": "stopped",
+          "why": "for delivery.",
+          "heard_chars": 69
+        },
+        {
+          "turn": 10,
+          "pause_ms": 256.0,
+          "outcome": "stopped",
+          "why": "with that.",
+          "heard_chars": 19
+        },
+        {
+          "turn": 11,
+          "pause_ms": 287.7,
+          "outcome": "stopped",
+          "why": "I follow.",
+          "heard_chars": 30
+        },
+        {
+          "turn": 12,
+          "pause_ms": 255.1,
+          "outcome": "stopped",
+          "why": "what you need.",
+          "heard_chars": 83
+        },
+        {
+          "turn": 13,
+          "pause_ms": 256.3,
+          "outcome": "stopped",
+          "why": "I'm sorry.",
+          "heard_chars": 32
+        },
+        {
+          "turn": 14,
+          "pause_ms": 256.1,
+          "outcome": "stopped",
+          "why": "followed.",
+          "heard_chars": 30
+        },
+        {
+          "turn": 15,
+          "pause_ms": 223.8,
+          "outcome": "stopped",
+          "why": "kept talking",
+          "heard_chars": 16
+        },
+        {
+          "turn": 16,
+          "pause_ms": 223.4,
+          "outcome": "stopped",
+          "why": "Can you?",
+          "heard_chars": 21
+        },
+        {
+          "turn": 17,
+          "pause_ms": 256.3,
+          "outcome": "stopped",
+          "why": "to that.",
+          "heard_chars": 65
+        },
+        {
+          "turn": 18,
+          "pause_ms": 287.6,
+          "outcome": "stopped",
+          "why": "followed.",
+          "heard_chars": 29
+        },
+        {
+          "turn": 19,
+          "pause_ms": 319.9,
+          "outcome": "stopped",
+          "why": "I follow.",
+          "heard_chars": 28
+        },
+        {
+          "turn": 20,
+          "pause_ms": 256.2,
+          "outcome": "stopped",
+          "why": "followed.",
+          "heard_chars": 30
+        },
+        {
+          "turn": 21,
+          "pause_ms": 255.1,
+          "outcome": "stopped",
+          "why": "what you need.",
+          "heard_chars": 83
+        },
+        {
+          "turn": 22,
+          "pause_ms": 256.1,
+          "outcome": "stopped",
+          "why": "I'm sorry.",
+          "heard_chars": 35
+        },
+        {
+          "turn": 23,
+          "pause_ms": 256.1,
+          "outcome": "stopped",
+          "why": "what you need.",
+          "heard_chars": 82
+        }
+      ],
+      "numbers_misheard": 0,
+      "wrong_numbers_acted_on": 0,
+      "looked_up": [
+        "4472",
+        "4472"
+      ],
+      "completed": true,
+      "ended": "caller hung up",
+      "turns": [
+        {
+          "turn": 0,
+          "stages": {},
+          "caller": "",
+          "agent": "Hi, you're through to the support desk. I'm an AI assistant, and you can ask for a person at any time. How can I help?",
+          "interrupted": true,
+          "heard": "Hi, you're through to the support desk. I'm an AI assistant, and you can ask for a person at any tim"
+        },
+        {
+          "turn": 1,
+          "stages": {
+            "endpoint_wait": 576.4,
+            "asr_final": 171.5,
+            "first_sentence_ready": 1165.8,
+            "llm_first_text": 400.3,
+            "tts_first_audio": 63.3,
+            "end_of_speech_to_first_audio_sent": 1238.0,
+            "end_of_speech_to_first_audio_heard": 1247.4
+          },
+          "caller": "time.",
+          "agent": "Sorry, I'm not sure I followed. Could you tell me a little more about what you need?",
+          "interrupted": true,
+          "stop": "end",
+          "heard": "Sorry, I'm not sure I followe",
+          "heard_in_history": "Sorry, I'm not sure I "
+        },
+        {
+          "turn": 2,
+          "stages": {
+            "endpoint_wait": 575.5,
+            "asr_final": 179.0,
+            "first_sentence_ready": 1171.9,
+            "llm_first_text": 400.4,
+            "tts_first_audio": 48.5,
+            "end_of_speech_to_first_audio_sent": 1229.6,
+            "end_of_speech_to_first_audio_heard": 1248.4
+          },
+          "caller": "I followed.",
+          "agent": "Sorry, I'm not sure I followed. Could you tell me a little more about what you need?",
+          "interrupted": true,
+          "stop": "end",
+          "heard": "Sorry, I'm not sure I follow",
+          "heard_in_history": "Sorry, I'm not sure I "
+        },
+        {
+          "turn": 3,
+          "stages": {
+            "endpoint_wait": 577.0,
+            "asr_final": 160.0,
+            "first_sentence_ready": 1156.8,
+            "llm_first_text": 400.3,
+            "tts_first_audio": 45.4,
+            "end_of_speech_to_first_audio_sent": 1211.3,
+            "end_of_speech_to_first_audio_heard": 1216.2
+          },
+          "caller": "I followed.",
+          "agent": "Sorry, I'm not sure I followed. Could you tell me a little more about what you need?",
+          "interrupted": true,
+          "stop": "end",
+          "heard": "Sorry, I'm not sure I followed. Could you tell me a little more about what you need",
+          "heard_in_history": "Sorry, I'm not sure I followed. Could you tell me a little more about what you "
+        },
+        {
+          "turn": 4,
+          "stages": {
+            "endpoint_wait": 576.7,
+            "asr_final": 142.9,
+            "first_sentence_ready": 1138.8,
+            "llm_first_text": 400.4,
+            "tts_first_audio": 44.9,
+            "end_of_speech_to_first_audio_sent": 1192.6,
+            "end_of_speech_to_first_audio_heard": 1216.6
+          },
+          "caller": "you need.",
+          "agent": "Sorry, I'm not sure I followed. Could you tell me a little more about what you need?",
+          "interrupted": true,
+          "stop": "end",
+          "heard": "Sorry, I'm not sure I followed",
+          "heard_in_history": "Sorry, I'm not sure I "
+        },
+        {
+          "turn": 5,
+          "stages": {
+            "endpoint_wait": 569.0,
+            "asr_final": 183.8,
+            "first_sentence_ready": 1171.5,
+            "llm_first_text": 400.4,
+            "tts_first_audio": 49.9,
+            "end_of_speech_to_first_audio_sent": 1229.1,
+            "end_of_speech_to_first_audio_heard": 1240.4
+          },
+          "caller": "I followed.",
+          "agent": "Sorry, I'm not sure I followed. Could you tell me a little more about what you need?",
+          "interrupted": true,
+          "stop": "end",
+          "heard": "Sorry, I",
+          "heard_in_history": "Sorry, "
+        },
+        {
+          "turn": 6,
+          "stages": {
+            "endpoint_wait": 561.2,
+            "asr_final": 152.8,
+            "first_sentence_ready": 1132.9,
+            "llm_first_text": 400.4,
+            "tts_first_audio": 46.7,
+            "end_of_speech_to_first_audio_sent": 1189.4,
+            "end_of_speech_to_first_audio_heard": 1200.6
+          },
+          "caller": "Sorry.",
+          "agent": "Sorry, I'm not sure I followed. Could you tell me a little more about what you need?",
+          "interrupted": true,
+          "stop": "end",
+          "heard": "Sorry, I'm not sure I followed",
+          "heard_in_history": "Sorry, I'm not sure I "
+        },
+        {
+          "turn": 7,
+          "stages": {
+            "endpoint_wait": 575.2,
+            "asr_final": 149.0,
+            "first_sentence_ready": 1143.3,
+            "llm_first_text": 400.4,
+            "tts_first_audio": 46.5,
+            "end_of_speech_to_first_audio_sent": 1199.0,
+            "end_of_speech_to_first_audio_heard": 1215.1
+          },
+          "caller": "followed.",
+          "agent": "Sorry, I'm not sure I followed. Could you tell me a little more about what you need?",
+          "interrupted": true,
+          "stop": "end",
+          "heard": "Sorry, I'm not sure I follo",
+          "heard_in_history": "Sorry, I'm not sure I "
+        },
+        {
+          "turn": 8,
+          "stages": {
+            "endpoint_wait": 575.4,
+            "asr_final": 62.9,
+            "first_sentence_ready": 1058.6,
+            "llm_first_text": 400.3,
+            "tts_first_audio": 108.0,
+            "end_of_speech_to_first_audio_sent": 1176.2,
+            "end_of_speech_to_first_audio_heard": 1182.4
+          },
+          "caller": "I followed. Where is order 4472?",
+          "agent": "Just to check, that's order four four seven two. Is that right?",
+          "interrupted": true,
+          "stop": "readback",
+          "heard": "Just to check, that's order four four seven two. Is that righ",
+          "heard_in_history": "Just to check, that's order four four seven two. Is that "
+        },
+        {
+          "turn": 9,
+          "stages": {
+            "endpoint_wait": 577.0,
+            "asr_final": 179.8,
+            "first_sentence_ready": 1178.0,
+            "tts_first_audio": 58.8,
+            "end_of_speech_to_first_audio_sent": 1245.5,
+            "end_of_speech_to_first_audio_heard": 1250.3,
+            "llm_first_text": 400.4
+          },
+          "caller": "Is that right?",
+          "agent": "Let me check that order. Order four four seven two is out for delivery. That's two bookshelves, and it's due today before 6 pm. Is there anything else I can help with?",
+          "interrupted": true,
+          "stop": "end",
+          "heard": "Let me check that order. Order four four seven two is out for deliver",
+          "heard_in_history": "Let me check that order. Order four four seven two is out for "
+        },
+        {
+          "turn": 10,
+          "stages": {
+            "endpoint_wait": 576.1,
+            "asr_final": 177.4,
+            "first_sentence_ready": 1174.5,
+            "llm_first_text": 400.4,
+            "tts_first_audio": 33.2,
+            "end_of_speech_to_first_audio_sent": 1216.2,
+            "end_of_speech_to_first_audio_heard": 1220.5
+          },
+          "caller": "for delivery.",
+          "agent": "I can help with that. What's the order number?",
+          "interrupted": true,
+          "stop": "end",
+          "heard": "I can help with tha",
+          "heard_in_history": "I can help with "
+        },
+        {
+          "turn": 11,
+          "stages": {
+            "endpoint_wait": 576.5,
+            "asr_final": 140.6,
+            "first_sentence_ready": 1135.8,
+            "llm_first_text": 400.2,
+            "tts_first_audio": 42.4,
+            "end_of_speech_to_first_audio_sent": 1186.7,
+            "end_of_speech_to_first_audio_heard": 1191.7
+          },
+          "caller": "with that.",
+          "agent": "Sorry, I'm not sure I followed. Could you tell me a little more about what you need?",
+          "interrupted": true,
+          "stop": "end",
+          "heard": "Sorry, I'm not sure I followed",
+          "heard_in_history": "Sorry, I'm not sure I "
+        },
+        {
+          "turn": 12,
+          "stages": {
+            "endpoint_wait": 576.2,
+            "asr_final": 142.5,
+            "first_sentence_ready": 1138.7,
+            "llm_first_text": 400.4,
+            "tts_first_audio": 45.6,
+            "end_of_speech_to_first_audio_sent": 1193.0,
+            "end_of_speech_to_first_audio_heard": 1216.7
+          },
+          "caller": "I followed.",
+          "agent": "Sorry, I'm not sure I followed. Could you tell me a little more about what you need?",
+          "interrupted": true,
+          "stop": "end",
+          "heard": "Sorry, I'm not sure I followed. Could you tell me a little more about what you need",
+          "heard_in_history": "Sorry, I'm not sure I followed. Could you tell me a little more about what you "
+        },
+        {
+          "turn": 13,
+          "stages": {
+            "endpoint_wait": 576.7,
+            "asr_final": 155.5,
+            "first_sentence_ready": 1151.7,
+            "tts_first_audio": 34.3,
+            "end_of_speech_to_first_audio_sent": 1195.5,
+            "end_of_speech_to_first_audio_heard": 1216.2,
+            "llm_first_text": 400.5
+          },
+          "caller": "what you need.",
+          "agent": "Let me look that up. I'm sorry, I don't know the answer to that, and I don't want to guess. Would you like me to pass you to a colleague?",
+          "interrupted": true,
+          "stop": "end",
+          "heard": "Let me look that up. I'm sorry, ",
+          "heard_in_history": "Let me look that up. I'm sorry, "
+        },
+        {
+          "turn": 14,
+          "stages": {
+            "endpoint_wait": 575.6,
+            "asr_final": 183.6,
+            "first_sentence_ready": 1178.4,
+            "llm_first_text": 400.4,
+            "tts_first_audio": 50.2,
+            "end_of_speech_to_first_audio_sent": 1238.0,
+            "end_of_speech_to_first_audio_heard": 1247.1
+          },
+          "caller": "I'm sorry.",
+          "agent": "Sorry, I'm not sure I followed. Could you tell me a little more about what you need?",
+          "interrupted": true,
+          "stop": "end",
+          "heard": "Sorry, I'm not sure I followed",
+          "heard_in_history": "Sorry, I'm not sure I "
+        },
+        {
+          "turn": 15,
+          "stages": {
+            "endpoint_wait": 575.4,
+            "asr_final": 203.6,
+            "first_sentence_ready": 1199.5,
+            "llm_first_text": 400.4,
+            "tts_first_audio": 46.5,
+            "end_of_speech_to_first_audio_sent": 1254.8,
+            "end_of_speech_to_first_audio_heard": 1279.2
+          },
+          "caller": "followed.",
+          "agent": "Sorry, I'm not sure I followed. Could you tell me a little more about what you need?",
+          "interrupted": true,
+          "stop": "end",
+          "heard": "Sorry, I'm not s",
+          "heard_in_history": "Sorry, I'm not "
+        },
+        {
+          "turn": 16,
+          "stages": {
+            "endpoint_wait": 575.9,
+            "asr_final": 50.0,
+            "first_sentence_ready": 1045.6,
+            "tts_first_audio": 34.8,
+            "end_of_speech_to_first_audio_sent": 1089.1,
+            "end_of_speech_to_first_audio_heard": 1094.2,
+            "llm_first_text": 400.6
+          },
+          "caller": "Yes, that's right",
+          "agent": "Let me check that order. Order four four seven two is out for delivery. That's two bookshelves, and it's due today before 6 pm. Is there anything else I can help with?",
+          "interrupted": true,
+          "stop": "end",
+          "heard": "Let me check that ord",
+          "heard_in_history": "Let me check that "
+        },
+        {
+          "turn": 17,
+          "stages": {
+            "endpoint_wait": 576.2,
+            "asr_final": 36.6,
+            "first_sentence_ready": 1033.6,
+            "tts_first_audio": 34.6,
+            "end_of_speech_to_first_audio_sent": 1077.0,
+            "end_of_speech_to_first_audio_heard": 1087.6,
+            "llm_first_text": 400.4
+          },
+          "caller": "Can it come tomorrow instead?",
+          "agent": "Let me look that up. I'm sorry, I don't know the answer to that, and I don't want to guess. Would you like me to pass you to a colleague?",
+          "interrupted": true,
+          "stop": "end",
+          "heard": "Let me look that up. I'm sorry, I don't know the answer to that, ",
+          "heard_in_history": "Let me look that up. I'm sorry, I don't know the answer to that, "
+        },
+        {
+          "turn": 18,
+          "stages": {
+            "endpoint_wait": 567.6,
+            "asr_final": 142.9,
+            "first_sentence_ready": 1133.0,
+            "llm_first_text": 400.5,
+            "tts_first_audio": 47.5,
+            "end_of_speech_to_first_audio_sent": 1189.6,
+            "end_of_speech_to_first_audio_heard": 1206.4
+          },
+          "caller": "to that.",
+          "agent": "Sorry, I'm not sure I followed. Could you tell me a little more about what you need?",
+          "interrupted": true,
+          "stop": "end",
+          "heard": "Sorry, I'm not sure I followe",
+          "heard_in_history": "Sorry, I'm not sure I "
+        },
+        {
+          "turn": 19,
+          "stages": {
+            "endpoint_wait": 564.7,
+            "asr_final": 118.8,
+            "first_sentence_ready": 1104.3,
+            "llm_first_text": 400.4,
+            "tts_first_audio": 58.0,
+            "end_of_speech_to_first_audio_sent": 1171.3,
+            "end_of_speech_to_first_audio_heard": 1176.0
+          },
+          "caller": "followed.",
+          "agent": "Sorry, I'm not sure I followed. Could you tell me a little more about what you need?",
+          "interrupted": true,
+          "stop": "end",
+          "heard": "Sorry, I'm not sure I follow",
+          "heard_in_history": "Sorry, I'm not sure I "
+        },
+        {
+          "turn": 20,
+          "stages": {
+            "endpoint_wait": 563.5,
+            "asr_final": 168.7,
+            "first_sentence_ready": 1151.9,
+            "llm_first_text": 400.2,
+            "tts_first_audio": 45.6,
+            "end_of_speech_to_first_audio_sent": 1207.1,
+            "end_of_speech_to_first_audio_heard": 1212.0
+          },
+          "caller": "I followed.",
+          "agent": "Sorry, I'm not sure I followed. Could you tell me a little more about what you need?",
+          "interrupted": true,
+          "stop": "end",
+          "heard": "Sorry, I'm not sure I followed",
+          "heard_in_history": "Sorry, I'm not sure I "
+        },
+        {
+          "turn": 21,
+          "stages": {
+            "endpoint_wait": 568.0,
+            "asr_final": 138.0,
+            "first_sentence_ready": 1124.9,
+            "llm_first_text": 400.2,
+            "tts_first_audio": 60.1,
+            "end_of_speech_to_first_audio_sent": 1195.2,
+            "end_of_speech_to_first_audio_heard": 1207.9
+          },
+          "caller": "followed.",
+          "agent": "Sorry, I'm not sure I followed. Could you tell me a little more about what you need?",
+          "interrupted": true,
+          "stop": "end",
+          "heard": "Sorry, I'm not sure I followed. Could you tell me a little more about what you need",
+          "heard_in_history": "Sorry, I'm not sure I followed. Could you tell me a little more about what you "
+        },
+        {
+          "turn": 22,
+          "stages": {
+            "endpoint_wait": 576.1,
+            "asr_final": 139.6,
+            "first_sentence_ready": 1137.4,
+            "tts_first_audio": 31.7,
+            "end_of_speech_to_first_audio_sent": 1177.5,
+            "end_of_speech_to_first_audio_heard": 1183.4,
+            "llm_first_text": 400.5
+          },
+          "caller": "what you need.",
+          "agent": "Let me look that up. I'm sorry, I don't know the answer to that, and I don't want to guess. Would you like me to pass you to a colleague?",
+          "interrupted": true,
+          "stop": "end",
+          "heard": "Let me look that up. I'm sorry, I d",
+          "heard_in_history": "Let me look that up. I'm sorry, I "
+        },
+        {
+          "turn": 23,
+          "stages": {
+            "endpoint_wait": 560.8,
+            "asr_final": 155.2,
+            "first_sentence_ready": 1136.7,
+            "llm_first_text": 400.3,
+            "tts_first_audio": 44.7,
+            "end_of_speech_to_first_audio_sent": 1191.0,
+            "end_of_speech_to_first_audio_heard": 1199.9
+          },
+          "caller": "I'm sorry.",
+          "agent": "Sorry, I'm not sure I followed. Could you tell me a little more about what you need?",
+          "interrupted": true,
+          "stop": "end",
+          "heard": "Sorry, I'm not sure I followed. Could you tell me a little more about what you nee",
+          "heard_in_history": "Sorry, I'm not sure I followed. Could you tell me a little more about what you "
+        },
+        {
+          "turn": 24,
+          "stages": {
+            "endpoint_wait": 566.3,
+            "asr_final": 146.6,
+            "first_sentence_ready": 1133.5,
+            "tts_first_audio": 32.2,
+            "end_of_speech_to_first_audio_sent": 1174.2,
+            "end_of_speech_to_first_audio_heard": 1178.9,
+            "llm_first_text": 400.5
+          },
+          "caller": "what you need.",
+          "agent": "",
+          "interrupted": false
+        }
+      ]
+    }
+  ],
+  "settings": {
+    "model_delay_s": 0.4,
+    "llm": null,
+    "effort": null,
+    "tts_delay_ms": 0.0,
+    "turn": "silence+text",
+    "engines": "local",
+    "described": "Silero VAD, faster-whisper base.en (CPU, int8), Piper en_US-lessac-medium; the caller is Piper en_GB-alan-medium; the rule-based agent"
+  },
+  "machine": {
+    "measured_at": "2026-11-28T06:48:44Z",
+    "cpu": "AMD EPYC 9J14 96-Core Processor",
+    "logical_cpus": 8,
+    "os": "Linux 7.0.0-1013-oracle (#13~24.04.1-Ubuntu SMP PREEMPT Fri Sep 25 09:28:21 UTC 2026)",
+    "python": "3.14.10",
+    "packages": {
+      "voice-desk": "0.1.0",
+      "numpy": "2.5.5",
+      "onnxruntime": "1.32.0",
+      "faster-whisper": "1.2.1",
+      "piper-tts": "1.8.0",
+      "fastapi": "0.165.0"
+    }
+  }
+}
