@@ -423,7 +423,8 @@ class Site:
         about = ABOUT.get(self.name(call_id), "")
         parts = []
         if about:
-            parts.append(f'<p><span class="label">The test call</span> {e(about)}</p>')
+            what = "The typed call" if call_id in self.typed_ids else "The test call"
+            parts.append(f'<p><span class="label">{what}</span> {e(about)}</p>')
         if note:
             parts.append(f"<p>{note}</p>")
         if not parts:
