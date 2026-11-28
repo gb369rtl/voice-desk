@@ -104,6 +104,7 @@ class TestCall:
     order: str | None = None  # the order number the caller means (the truth read-backs are checked against)
     noise_snr_db: float | None = None
     echo_gain: float = 0.0  # what is left of the agent's voice in the microphone after echo cancellation
+    echo_delay_ms: float = 0.0  # the echo path: the agent's voice reaches the microphone this long after the phone plays it
     mishear_rate: float = 0.0
     tool_latency_s: float = 0.0
     failing: list[str] = field(default_factory=list)
@@ -223,7 +224,9 @@ class Caller:
         self.rng = np.random.default_rng(call.seed)
         self.pos = 0  # samples sent
         self.echo_buffer = np.zeros(0, dtype=np.float32)
+        self.echo_path = np.zeros(int(SAMPLE_RATE * call.echo_delay_ms / 1000), dtype=np.float32)  # played, not yet in the microphone
         self.heard_upto = 0
+        self.stops_caused = 0  # stops an interrupt step caused; every other stop is a false stop
         self.results: dict[str, Any] = {"ttfa_ms": [], "interrupt_ms": [], "missed_barge_ins": 0, "false_stops": 0,
                                         "false_pauses": 0, "steps": []}
 
@@ -234,9 +237,12 @@ class Caller:
         mic = np.zeros(FRAME, dtype=np.float32)
         if speech is not None:
             mic[: len(speech)] += speech[:FRAME]
-        if self.call.echo_gain and len(self.echo_buffer):
-            echo = self.echo_buffer[:FRAME]
-            mic[: len(echo)] += echo * self.call.echo_gain
+        if self.call.echo_gain:
+            out = np.zeros(FRAME, dtype=np.float32)  # what the speaker gave out during this frame
+            out[: min(len(self.echo_buffer), FRAME)] = self.echo_buffer[:FRAME]
+            line = np.concatenate([self.echo_path, out])  # and the echo path delays it on its way to the microphone
+            mic += line[:FRAME] * self.call.echo_gain
+            self.echo_path = line[FRAME:]
         self.echo_buffer = self.echo_buffer[FRAME:] if len(self.echo_buffer) > FRAME else np.zeros(0, dtype=np.float32)
         if self.call.noise_snr_db is not None:
             level = self.voice.rms * 10 ** (-self.call.noise_snr_db / 20)  # SNR against the caller's speech level, as RMS
@@ -330,8 +336,15 @@ class Caller:
         if not overlap_next:
             await self.wait_for_agent()
 
+    def stops(self) -> int:
+        return sum(1 for _, k, _ in self.phone.events if k == "stop")
+
     async def run(self) -> dict[str, Any]:
-        self.next_due = time.perf_counter()
+        # The line opens now, so the phone starts playing the greeting now. Before 2026-11-28 the phone's clock ran from
+        # its creation, so its first tick played at once all the greeting the session had taken to synthesise, and the
+        # greeting's echo reached the microphone that much late (100 to 150 ms on the Linux server): an echo delay that
+        # depended on the machine's speed, and that no other answer had. The echo path's delay is now the call's own.
+        self.next_due = self.phone.last_tick = time.perf_counter()
         await self.wait_for_agent()  # the greeting
         steps = self.call.steps
         for i, step in enumerate(steps):
@@ -350,6 +363,7 @@ class Caller:
                     continue
                 onset = time.perf_counter()
                 n_silenced = len(self.phone.silenced_at)
+                stops_before = self.stops()
                 end = await self.speak(step.text)
                 silenced = [t for t in self.phone.silenced_at[n_silenced:] if t >= onset]
                 if silenced:
@@ -357,11 +371,12 @@ class Caller:
                 else:
                     self.results["missed_barge_ins"] += 1
                 await self._first_audio(end)
+                if self.stops() > stops_before:
+                    self.stops_caused += 1  # the one stop this interruption was meant to cause
                 await self.respond_to_answer(overlap_next)
             elif step.kind in ("backchannel", "cough"):
                 if not await self.wait_for_audio(step.after_ms):
                     continue
-                stops_before = sum(1 for _, k, _ in self.phone.events if k == "stop")
                 pauses_before = len(self.phone.silenced_at)
                 if step.kind == "cough":
                     burst = self.rng.normal(0, 0.25, int(SAMPLE_RATE * 0.15)).astype(np.float32)
@@ -370,14 +385,15 @@ class Caller:
                 else:
                     await self.speak(step.text or "uh-huh")
                 await self.idle(1200)
-                if sum(1 for _, k, _ in self.phone.events if k == "stop") > stops_before:
-                    self.results["false_stops"] += 1
                 if len(self.phone.silenced_at) > pauses_before:
                     self.results["false_pauses"] += 1
                 if not overlap_next:
                     await self.wait_for_agent()
         if not self.phone.ended:
             await self.session.on_control({"type": "hangup"})
+        # A false stop is any stop no interruption caused: after a cough or a backchannel, and also the agent's own echo,
+        # which until 2026-11-28 the count left out (it stopped the greeting in 7 of 8 echo calls on 2026-11-27, unseen).
+        self.results["false_stops"] = self.stops() - self.stops_caused
         return self.results
 
 
