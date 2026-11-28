@@ -156,8 +156,9 @@ EXTRA_NOTES = {
                       "Nothing was looked up. The booking call was run again at 16:27 UTC "
                       f"(<a href=\"{RERUN}.html\">{RERUN}</a>), when Whisper heard the name, and completed.",
     "interrupt-with-echo-37d4af": "As in the other echo call, the agent's own echo (“support desk.” to Whisper) "
-                                  "stopped the greeting, which the test does not count as a false stop. The caller's real "
-                                  "interruption later in the call was caught, and the answer stopped where they cut in.",
+                                  "stopped the greeting, which the test did not then count as a false stop. The caller's "
+                                  "real interruption later in the call was caught, and the answer stopped where they cut "
+                                  "in. The echo was fixed the next day: see the echo call's note.",
     "backchannel-then-interrupt-90bc43": "Look at the second answer: the caller's “uh-huh”, which Whisper wrote as "
                                          "“Aha!”, paused it, and it resumed, because a backchannel is not an "
                                          "interruption. The caller's later “Never mind” stopped the third answer.",
@@ -625,9 +626,10 @@ docker compose up --build</pre></div>
       own booking call.</li>
       <li><b>Numbers misheard</b> is 2 in each stand-in run because the scripted recogniser mishears on purpose in two calls;
       every one was read back and corrected before a lookup, so none was acted on.</li>
-      <li><b>The echo.</b> No configuration had a false stop as the test counts them (after a cough or a backchannel), but
-      on the real speech engines the agent's own echo stopped its greeting in {cut} of the {of} echo calls, which the test
-      does not count.</li>
+      <li><b>The echo.</b> No configuration had a false stop as the test counted them then (after a cough or a backchannel),
+      but on the real speech engines the agent's own echo stopped its greeting in {cut} of the {of} echo calls, which the
+      test did not count. The next day the cause was found and fixed, and the test now counts any stop no interruption
+      caused (<a href="{REPO}/blob/main/RESULTS.md#{ECHO_FIXED_ANCHOR}">RESULTS.md</a>).</li>
       <li>The speech is synthetic (a Piper voice is the caller), there is no network or phone line, and Smart Turn was
       measured on speech it was not trained on. <a href="{REPO}/blob/main/RESULTS.md">RESULTS.md</a> says what each run
       shows, and what is not measured yet.</li>
