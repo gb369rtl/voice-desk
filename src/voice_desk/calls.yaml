@@ -3,6 +3,9 @@
 #       backchannel ("uh-huh" over the agent: must not stop it), cough (a 150 ms burst over the agent: must not stop it).
 # order: the number the caller means; read-backs are answered against it.
 # noise_snr_db: background noise; echo_gain: agent voice left in the mic after echo cancellation;
+# echo_delay_ms: how long after the phone plays the agent's voice its echo reaches the mic. A real line has such a delay
+#   (the browser's output and input buffering); 150 ms is about what the greeting's echo had by accident before
+#   2026-11-28 (100 to 150 ms on the Linux server), when no other answer had any;
 # mishear_rate: share of utterances with a number in which one digit is misheard.
 calls:
   - name: order-status
@@ -38,6 +41,7 @@ calls:
   - name: echo-on-the-line
     order: "4471"
     echo_gain: 0.08
+    echo_delay_ms: 150
     steps:
       - {kind: say, text: "Is order 4471 on its way?"}
   - name: returns-question
@@ -78,6 +82,7 @@ calls:
   - name: interrupt-with-echo
     order: "4472"
     echo_gain: 0.08
+    echo_delay_ms: 150
     steps:
       - {kind: say, text: "Where is order 4472?"}
       - {kind: interrupt, after_ms: 1000, text: "Can it come tomorrow instead?"}

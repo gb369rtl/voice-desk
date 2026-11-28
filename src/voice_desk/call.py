@@ -5,7 +5,9 @@ synthesis) runs in worker threads, so a frame of caller audio is never kept wait
 
 Barge-in, in two steps (pause first, discard later):
 1. While the agent's audio is playing, `barge_in_ms` of caller speech pauses playback at
-   once ("pause"). This is the interruption-to-silence time.
+   once ("pause"). This is the interruption-to-silence time. Speech here has passed a
+   double-talk check against the agent's own echo, and some of it must be louder than any
+   echo of the last half second's audio could be (`_echo_reference_db`).
 2. If what the caller says turns out to be words (and not only "uh-huh"), or they keep
    talking for `confirm_ms`, the interruption is confirmed: the rest of the answer is
    dropped ("stop"), the model's stream is cancelled, the history keeps only what was
@@ -25,6 +27,7 @@ import re
 import struct
 import threading
 import time
+from collections import deque
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any
@@ -66,6 +69,8 @@ class Settings:
     barge_in_ms: float = 200  # speech during playback needed to pause it
     gap_ms: float = 160  # a gap shorter than this, between words, does not reset the count
     echo_margin_db: float = 15  # while the agent plays, the caller must be within this of its level to count
+    echo_window_ms: float = 500  # the echo comes back up to this long after its audio played
+    clear_of_echo_ms: float = 96  # of the speech that pauses playback, this much must be louder than any echo in the window
     confirm_ms: float = 700  # speech that confirms a barge-in even before any words are recognised
     resume_after_ms: float = 400  # silence after a pause with no words: a false interruption, so resume
     partial_every_ms: float = 300
@@ -164,6 +169,7 @@ class CallSession:
         self.barge_audio: list[np.ndarray] = []
         self.barge_onset_sample = 0
         self.barge_silence_ms = 0.0
+        self.barge_clear_ms = 0.0  # of this barge-in's speech, how much was louder than any echo could be
         self.false_starts = 0
         self.last_activity = time.perf_counter()
         self.prompted = False
@@ -181,6 +187,7 @@ class CallSession:
         self.ended_after: str | None = None
         self.end_after_line = False
         self.disclosure: tuple[Speech, int] | None = None  # the speech that carries the AI disclosure, and how much must play
+        self.played_levels: deque[tuple[float, float]] = deque()  # (when, level) of each chunk the phone said it was playing
 
     # ---- helpers -------------------------------------------------------------
     def now_ms(self) -> float:
@@ -226,6 +233,7 @@ class CallSession:
         if kind in ("played", "playing") and sp is not None:
             for c in sp.chunks:
                 if c.id == msg.get("chunk"):
+                    self.played_levels.append((time.perf_counter(), c.level_db))  # its echo may be in the microphone soon
                     if kind == "playing" and sp.first_audio_at is None:
                         sp.first_audio_at = time.perf_counter()
                         if self.speech_end_at is not None and sp.turn == self.turn and self.turn > 0:
@@ -278,19 +286,25 @@ class CallSession:
         self.history_audio.append(frame)
         del self.history_audio[: -int(SAMPLE_RATE * 2 / FRAME)]
         speech = self.engines.vad.prob(frame) >= self.threshold
+        clear = speech  # louder than the echo of anything the agent played within the echo window could be
         if speech and self.state == "agent" and not self.paused and self.speech is not None:
             # Double-talk check (the Geigel detector's idea): while the agent's audio plays, a frame is the caller only
             # if it is within echo_margin_db of what is being played. Echo left after the browser's echo cancellation
-            # is far quieter than that; a person talking over the agent is not.
+            # is far quieter than that; a person talking over the agent is not. Because the echo comes back late, a
+            # frame is also checked against the loudest audio played within the echo window, and playback pauses only
+            # once some of the caller's speech has passed that check too (see _echo_reference_db).
+            level = rms_dbfs(frame)
             playing = self.speech.playing_level_db()
-            if playing is not None and rms_dbfs(frame) < playing - self.s.echo_margin_db:
+            if playing is not None and level < playing - self.s.echo_margin_db:
                 speech = False
+            loudest = self._echo_reference_db()
+            clear = speech and (loudest is None or level >= loudest - self.s.echo_margin_db)
         if self.state in ("idle", "caller"):
             await self._listen(frame, speech)
         elif self.state == "agent":
             if self.turn > 0 and (self.speech is None or not self.speech.chunks) and len(self.tail_audio) < 400:
                 self.tail_audio.append(frame)
-            await self._watch_barge_in(frame, speech)
+            await self._watch_barge_in(frame, speech, clear)
 
     # ---- the caller's turn ----------------------------------------------------
     async def _listen(self, frame: np.ndarray, speech: bool) -> None:
@@ -572,7 +586,26 @@ class CallSession:
             await self.close("no response")
 
     # ---- barge-in -------------------------------------------------------------
-    async def _watch_barge_in(self, frame: np.ndarray, speech: bool) -> None:
+    def _echo_reference_db(self) -> float | None:
+        """The loudest chunk the phone has played within the echo window, or the one it is playing now: the most the
+        echo in the microphone can be the echo of.
+
+        An echo reaches the microphone a little after the phone reports playing its audio: the browser's output and input
+        buffering, and its acknowledgements every 100 ms. Compared only with the chunk playing at that instant, as before
+        2026-11-28, the echo of a loud word met whatever followed it, often far quieter (a word's tail, the silence that
+        closes a sentence, or nothing at all while the next sentence was being synthesised), passed for the caller, and
+        stopped the agent. A Geigel detector compares with the loudest far-end level over the echo path's span for this
+        reason. It is not the only test, though: a caller's quieter syllables, just after a loud word of the agent's, fall
+        below it too, so it decides only whether a barge-in may pause playback (clear_of_echo_ms), not how fast it counts."""
+        cutoff = time.perf_counter() - self.s.echo_window_ms / 1000
+        while self.played_levels and self.played_levels[0][0] < cutoff:
+            self.played_levels.popleft()
+        levels = [level for _, level in self.played_levels]
+        if self.speech is not None and (now := self.speech.playing_level_db()) is not None:
+            levels.append(now)  # before its first acknowledgement, the first chunk of an answer
+        return max(levels) if levels else None
+
+    async def _watch_barge_in(self, frame: np.ndarray, speech: bool, clear: bool = True) -> None:
         sp = self.speech
         playing = sp is not None and sp.chunks and not sp.finished()
         if not playing and self.turn > 0 and (sp is None or not sp.chunks) and self.ended is None:
@@ -582,16 +615,19 @@ class CallSession:
                 await self._caller_continued()
             return
         if not playing or not sp.interruptible:
-            self.barge_ms = 0.0
+            self.barge_ms = self.barge_clear_ms = 0.0
             return
         if speech:
             if self.barge_onset is None:
                 self.barge_onset = time.perf_counter() - FRAME_MS / 1000
                 self.barge_onset_sample = self.mic_pos - FRAME
                 self.barge_audio = self.history_audio[-int(self.s.pre_roll_ms / FRAME_MS):]
+                self.barge_clear_ms = 0.0
             else:
                 self.barge_audio.append(frame)
             self.barge_ms += FRAME_MS
+            if clear:
+                self.barge_clear_ms += FRAME_MS
             self.barge_silence_ms = 0.0
         elif self.barge_onset is not None:
             self.barge_audio.append(frame)
@@ -599,7 +635,7 @@ class CallSession:
             if not self.paused and self.barge_silence_ms >= self.s.gap_ms:
                 self.barge_ms = 0.0
                 self.barge_onset = None  # it stopped before it counted: a click or a cough
-        if not self.paused and self.barge_ms >= self.s.barge_in_ms:
+        if not self.paused and self.barge_ms >= self.s.barge_in_ms and self.barge_clear_ms >= self.s.clear_of_echo_ms:
             self.paused = True
             await self.emit("pause")
             ms = (time.perf_counter() - self.barge_onset) * 1000

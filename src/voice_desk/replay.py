@@ -52,6 +52,9 @@ LEAD_CALLS = (
     "tool-fails-db4908", "two-questions-and-interrupt-d17bf7",
 )
 RERUN = "booking-ac0dbd"
+# The echo that stopped the greeting was fixed the day after these calls; the echo call's note points to the evidence.
+ECHO_FIXED = Path("results/2026-11-28-echo")
+ECHO_FIXED_ANCHOR = "the-echo-that-stopped-the-greeting-found-and-fixed-2026-11-28"
 # Recorded for the replay with `voice-desk replay record-typed`: no call of 2026-11-27 reached the keypad offer.
 TYPED_CALLS = ("keypad-offer-a5083b",)
 ONAIR = "interrupt-wrong-number-f6f4d4"  # the call the On air page shows, as the desk stood when it ended
@@ -122,7 +125,12 @@ def _featured(echo_cut: tuple[int, int]) -> list[Featured]:
                  "“support des”. The double-talk check did not catch it. The test counts false stops only after a "
                  "cough or a backchannel, so the run's count of none leaves this out: on the real speech "
                  f"engines on 2026-11-27 the echo stopped the greeting in {cut} of the {of} echo calls. Because the caller "
-                 "never heard “I'm an AI assistant”, the next answer says it again."),
+                 "never heard “I'm an AI assistant”, the next answer says it again. "
+                 "<b>Fixed afterwards.</b> This is the recording of 27 November, shown as it was. The next day the cause "
+                 "was found and fixed: the double-talk check compared the echo with the audio playing when the echo arrived, "
+                 "not with the louder audio it was the echo of. Run again on the real speech engines, the echo stopped no "
+                 f"greeting in 8 echo calls (<a href=\"{REPO}/blob/main/RESULTS.md#{ECHO_FIXED_ANCHOR}\">RESULTS.md</a>; "
+                 f"the raw files are in <a href=\"{REPO}/tree/main/{ECHO_FIXED.as_posix()}\">{ECHO_FIXED.as_posix()}</a>)."),
         Featured("tool-fails-db4908", "The hand-off",
                  "The order system does not answer. The agent offers a person, the caller says yes, and the hand-off record "
                  "carries the confirmed number and the failed lookup, so nobody has to ask again.",
