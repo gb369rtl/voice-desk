@@ -13,9 +13,10 @@ wheels/
 .pytest_cache/
 .ruff_cache/
 .impeccable/
+_site/
 
 # Local data, models and measurement output
-data/
+/data/
 models/
 results/*
 # the measurement RESULTS.md reports, kept as evidence; new runs stay local until they are written up
