@@ -1,0 +1,5249 @@
+{
+ "calls": [
+  {
+   "call": {
+    "id": "order-status-82fc12",
+    "started": 1795795311.8931732,
+    "ended": 1795795340.3383956,
+    "how_it_ended": "caller hung up",
+    "engines": "{\"vad\": \"silero\", \"asr\": \"faster-whisper:base.en\", \"tts\": \"piper:en_US-lessac-medium\", \"turn\": \"silence+text-550/1400ms\"}",
+    "agent": "anthropic:claude-haiku-5-5",
+    "source": "test call"
+   },
+   "turns": [
+    {
+     "call_id": "order-status-82fc12",
+     "turn": 1,
+     "caller_text": "Hi, where is my order? It's 4,471.",
+     "agent_text": "Just to check, that's order four four seven one. Is that right?",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": "[{\"value\": \"4471\", \"outcome\": \"read back\", \"line\": \"Just to check, that's order four four seven one. Is that right?\"}]"
+    },
+    {
+     "call_id": "order-status-82fc12",
+     "turn": 2,
+     "caller_text": "Yes, that's right.",
+     "agent_text": "Let me check that order. Your order 4471, a desk lamp, was delivered on Tuesday the 17th. Is there anything else I can help you with?",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": "[{\"value\": \"4471\", \"outcome\": \"confirmed\"}]"
+    }
+   ],
+   "timings": [
+    {
+     "call_id": "order-status-82fc12",
+     "turn": 1,
+     "stage": "endpoint_wait",
+     "ms": 608.4
+    },
+    {
+     "call_id": "order-status-82fc12",
+     "turn": 1,
+     "stage": "asr_final",
+     "ms": 3.9
+    },
+    {
+     "call_id": "order-status-82fc12",
+     "turn": 1,
+     "stage": "first_sentence_ready",
+     "ms": 1895.9
+    },
+    {
+     "call_id": "order-status-82fc12",
+     "turn": 1,
+     "stage": "llm_first_text",
+     "ms": 1263.8
+    },
+    {
+     "call_id": "order-status-82fc12",
+     "turn": 1,
+     "stage": "tts_first_audio",
+     "ms": 65.0
+    },
+    {
+     "call_id": "order-status-82fc12",
+     "turn": 1,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1969.3
+    },
+    {
+     "call_id": "order-status-82fc12",
+     "turn": 1,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1984.4
+    },
+    {
+     "call_id": "order-status-82fc12",
+     "turn": 2,
+     "stage": "endpoint_wait",
+     "ms": 575.6
+    },
+    {
+     "call_id": "order-status-82fc12",
+     "turn": 2,
+     "stage": "asr_final",
+     "ms": 4.5
+    },
+    {
+     "call_id": "order-status-82fc12",
+     "turn": 2,
+     "stage": "first_sentence_ready",
+     "ms": 1337.8
+    },
+    {
+     "call_id": "order-status-82fc12",
+     "turn": 2,
+     "stage": "tts_first_audio",
+     "ms": 36.4
+    },
+    {
+     "call_id": "order-status-82fc12",
+     "turn": 2,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1382.3
+    },
+    {
+     "call_id": "order-status-82fc12",
+     "turn": 2,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1407.8
+    },
+    {
+     "call_id": "order-status-82fc12",
+     "turn": 2,
+     "stage": "llm_first_text",
+     "ms": 736.1
+    }
+   ],
+   "tool_calls": [
+    {
+     "call_id": "order-status-82fc12",
+     "turn": 1,
+     "tool": "lookup_order",
+     "arguments": "{\"order_id\": \"4471\"}",
+     "result": "null",
+     "ms": 0.0,
+     "status": "read back"
+    },
+    {
+     "call_id": "order-status-82fc12",
+     "turn": 2,
+     "tool": "lookup_order",
+     "arguments": "{\"order_id\": \"4471\"}",
+     "result": "{\"found\": true, \"order_id\": \"4471\", \"status\": \"delivered\", \"when\": \"Tuesday the 17th\", \"item\": \"a desk lamp\"}",
+     "ms": 0.0,
+     "status": "ok"
+    }
+   ],
+   "events": [
+    {
+     "call_id": "order-status-82fc12",
+     "t_ms": 9.9,
+     "kind": "line",
+     "detail": "{\"text\": \"Hi, you're through to the support desk. I'm an AI assistant, and you can ask for a person at any time. How can I help?\"}",
+     "turn": 0
+    },
+    {
+     "call_id": "order-status-82fc12",
+     "t_ms": 7026.3,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 0
+    },
+    {
+     "call_id": "order-status-82fc12",
+     "t_ms": 12067.6,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 0.0}",
+     "turn": 1
+    },
+    {
+     "call_id": "order-status-82fc12",
+     "t_ms": 12081.8,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"Hi, where is my order? It's 4,471.\", \"confidence\": 0.8366012901809503}",
+     "turn": 1
+    },
+    {
+     "call_id": "order-status-82fc12",
+     "t_ms": 17377.9,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 1
+    },
+    {
+     "call_id": "order-status-82fc12",
+     "t_ms": 19298.7,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 0.0}",
+     "turn": 2
+    },
+    {
+     "call_id": "order-status-82fc12",
+     "t_ms": 19314.9,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"Yes, that's right.\", \"confidence\": 0.904828627407446}",
+     "turn": 2
+    },
+    {
+     "call_id": "order-status-82fc12",
+     "t_ms": 28449.9,
+     "kind": "end",
+     "detail": "\"caller hung up\"",
+     "turn": 2
+    }
+   ]
+  },
+  {
+   "call": {
+    "id": "order-asked-for-number-03ae0c",
+    "started": 1795795340.4061458,
+    "ended": 1795795377.2202995,
+    "how_it_ended": "caller hung up",
+    "engines": "{\"vad\": \"silero\", \"asr\": \"faster-whisper:base.en\", \"tts\": \"piper:en_US-lessac-medium\", \"turn\": \"silence+text-550/1400ms\"}",
+    "agent": "anthropic:claude-haiku-5-5",
+    "source": "test call"
+   },
+   "turns": [
+    {
+     "call_id": "order-asked-for-number-03ae0c",
+     "turn": 1,
+     "caller_text": "I'm calling about a delivery.",
+     "agent_text": "I can help with that. Could you give me your order number, or the name and date on your booking?",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": null
+    },
+    {
+     "call_id": "order-asked-for-number-03ae0c",
+     "turn": 2,
+     "caller_text": "The number is 4472.",
+     "agent_text": "Just to check, that's order four four seven two. Is that right?",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": "[{\"value\": \"4472\", \"outcome\": \"read back\", \"line\": \"Just to check, that's order four four seven two. Is that right?\"}]"
+    },
+    {
+     "call_id": "order-asked-for-number-03ae0c",
+     "turn": 3,
+     "caller_text": "Yes, that's right.",
+     "agent_text": "Let me check that order. Your order 4472, two bookshelves, is out for delivery and should arrive today before 6 pm. Is there anything else you need about the delivery?",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": "[{\"value\": \"4472\", \"outcome\": \"confirmed\"}]"
+    }
+   ],
+   "timings": [
+    {
+     "call_id": "order-asked-for-number-03ae0c",
+     "turn": 1,
+     "stage": "endpoint_wait",
+     "ms": 575.4
+    },
+    {
+     "call_id": "order-asked-for-number-03ae0c",
+     "turn": 1,
+     "stage": "asr_final",
+     "ms": 57.9
+    },
+    {
+     "call_id": "order-asked-for-number-03ae0c",
+     "turn": 1,
+     "stage": "first_sentence_ready",
+     "ms": 1309.7
+    },
+    {
+     "call_id": "order-asked-for-number-03ae0c",
+     "turn": 1,
+     "stage": "llm_first_text",
+     "ms": 526.0
+    },
+    {
+     "call_id": "order-asked-for-number-03ae0c",
+     "turn": 1,
+     "stage": "tts_first_audio",
+     "ms": 49.7
+    },
+    {
+     "call_id": "order-asked-for-number-03ae0c",
+     "turn": 1,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1367.9
+    },
+    {
+     "call_id": "order-asked-for-number-03ae0c",
+     "turn": 1,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1374.8
+    },
+    {
+     "call_id": "order-asked-for-number-03ae0c",
+     "turn": 2,
+     "stage": "endpoint_wait",
+     "ms": 576.6
+    },
+    {
+     "call_id": "order-asked-for-number-03ae0c",
+     "turn": 2,
+     "stage": "asr_final",
+     "ms": 3.7
+    },
+    {
+     "call_id": "order-asked-for-number-03ae0c",
+     "turn": 2,
+     "stage": "first_sentence_ready",
+     "ms": 1772.2
+    },
+    {
+     "call_id": "order-asked-for-number-03ae0c",
+     "turn": 2,
+     "stage": "llm_first_text",
+     "ms": 1170.6
+    },
+    {
+     "call_id": "order-asked-for-number-03ae0c",
+     "turn": 2,
+     "stage": "tts_first_audio",
+     "ms": 62.5
+    },
+    {
+     "call_id": "order-asked-for-number-03ae0c",
+     "turn": 2,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1843.4
+    },
+    {
+     "call_id": "order-asked-for-number-03ae0c",
+     "turn": 2,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1856.1
+    },
+    {
+     "call_id": "order-asked-for-number-03ae0c",
+     "turn": 3,
+     "stage": "endpoint_wait",
+     "ms": 576.0
+    },
+    {
+     "call_id": "order-asked-for-number-03ae0c",
+     "turn": 3,
+     "stage": "asr_final",
+     "ms": 3.7
+    },
+    {
+     "call_id": "order-asked-for-number-03ae0c",
+     "turn": 3,
+     "stage": "first_sentence_ready",
+     "ms": 1265.5
+    },
+    {
+     "call_id": "order-asked-for-number-03ae0c",
+     "turn": 3,
+     "stage": "tts_first_audio",
+     "ms": 36.3
+    },
+    {
+     "call_id": "order-asked-for-number-03ae0c",
+     "turn": 3,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1310.2
+    },
+    {
+     "call_id": "order-asked-for-number-03ae0c",
+     "turn": 3,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1314.5
+    },
+    {
+     "call_id": "order-asked-for-number-03ae0c",
+     "turn": 3,
+     "stage": "llm_first_text",
+     "ms": 665.9
+    }
+   ],
+   "tool_calls": [
+    {
+     "call_id": "order-asked-for-number-03ae0c",
+     "turn": 2,
+     "tool": "lookup_order",
+     "arguments": "{\"order_id\": \"4472\"}",
+     "result": "null",
+     "ms": 0.0,
+     "status": "read back"
+    },
+    {
+     "call_id": "order-asked-for-number-03ae0c",
+     "turn": 3,
+     "tool": "lookup_order",
+     "arguments": "{\"order_id\": \"4472\"}",
+     "result": "{\"found\": true, \"order_id\": \"4472\", \"status\": \"out for delivery\", \"when\": \"today before 6 pm\", \"item\": \"two bookshelves\"}",
+     "ms": 0.0,
+     "status": "ok"
+    }
+   ],
+   "events": [
+    {
+     "call_id": "order-asked-for-number-03ae0c",
+     "t_ms": 4.4,
+     "kind": "line",
+     "detail": "{\"text\": \"Hi, you're through to the support desk. I'm an AI assistant, and you can ask for a person at any time. How can I help?\"}",
+     "turn": 0
+    },
+    {
+     "call_id": "order-asked-for-number-03ae0c",
+     "t_ms": 7004.3,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 0
+    },
+    {
+     "call_id": "order-asked-for-number-03ae0c",
+     "t_ms": 9320.3,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 53.7}",
+     "turn": 1
+    },
+    {
+     "call_id": "order-asked-for-number-03ae0c",
+     "t_ms": 9335.3,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"I'm calling about a delivery.\", \"confidence\": 0.8810375936937906}",
+     "turn": 1
+    },
+    {
+     "call_id": "order-asked-for-number-03ae0c",
+     "t_ms": 14968.3,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 1
+    },
+    {
+     "call_id": "order-asked-for-number-03ae0c",
+     "t_ms": 18643.3,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 0.0}",
+     "turn": 2
+    },
+    {
+     "call_id": "order-asked-for-number-03ae0c",
+     "t_ms": 18658.8,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"The number is 4472.\", \"confidence\": 0.8317930806851006}",
+     "turn": 2
+    },
+    {
+     "call_id": "order-asked-for-number-03ae0c",
+     "t_ms": 23885.9,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 2
+    },
+    {
+     "call_id": "order-asked-for-number-03ae0c",
+     "t_ms": 25810.8,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 0.0}",
+     "turn": 3
+    },
+    {
+     "call_id": "order-asked-for-number-03ae0c",
+     "t_ms": 25825.3,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"Yes, that's right.\", \"confidence\": 0.9068746596550868}",
+     "turn": 3
+    },
+    {
+     "call_id": "order-asked-for-number-03ae0c",
+     "t_ms": 36818.0,
+     "kind": "end",
+     "detail": "\"caller hung up\"",
+     "turn": 3
+    }
+   ]
+  },
+  {
+   "call": {
+    "id": "mid-sentence-pause-9e6322",
+    "started": 1795795377.2865016,
+    "ended": 1795795406.3006983,
+    "how_it_ended": "caller hung up",
+    "engines": "{\"vad\": \"silero\", \"asr\": \"faster-whisper:base.en\", \"tts\": \"piper:en_US-lessac-medium\", \"turn\": \"silence+text-550/1400ms\"}",
+    "agent": "anthropic:claude-haiku-5-5",
+    "source": "test call"
+   },
+   "turns": [
+    {
+     "call_id": "mid-sentence-pause-9e6322",
+     "turn": 1,
+     "caller_text": "My order number is... I'm 5180 and it's late.",
+     "agent_text": "Just to check, that's order five one eight zero. Is that right?",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": "[{\"value\": \"5180\", \"outcome\": \"read back\", \"line\": \"Just to check, that's order five one eight zero. Is that right?\"}]"
+    },
+    {
+     "call_id": "mid-sentence-pause-9e6322",
+     "turn": 2,
+     "caller_text": "Yes, that's right.",
+     "agent_text": "Let me check that order. I'm sorry for the wait. Your monitor arm order is delayed at the depot, and it's due by Friday the 20th at the latest.",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": "[{\"value\": \"5180\", \"outcome\": \"confirmed\"}]"
+    }
+   ],
+   "timings": [
+    {
+     "call_id": "mid-sentence-pause-9e6322",
+     "turn": 1,
+     "stage": "endpoint_wait",
+     "ms": 576.3
+    },
+    {
+     "call_id": "mid-sentence-pause-9e6322",
+     "turn": 1,
+     "stage": "asr_final",
+     "ms": 4.2
+    },
+    {
+     "call_id": "mid-sentence-pause-9e6322",
+     "turn": 1,
+     "stage": "first_sentence_ready",
+     "ms": 1737.4
+    },
+    {
+     "call_id": "mid-sentence-pause-9e6322",
+     "turn": 1,
+     "stage": "llm_first_text",
+     "ms": 1136.6
+    },
+    {
+     "call_id": "mid-sentence-pause-9e6322",
+     "turn": 1,
+     "stage": "tts_first_audio",
+     "ms": 70.8
+    },
+    {
+     "call_id": "mid-sentence-pause-9e6322",
+     "turn": 1,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1816.1
+    },
+    {
+     "call_id": "mid-sentence-pause-9e6322",
+     "turn": 1,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1822.0
+    },
+    {
+     "call_id": "mid-sentence-pause-9e6322",
+     "turn": 2,
+     "stage": "endpoint_wait",
+     "ms": 575.4
+    },
+    {
+     "call_id": "mid-sentence-pause-9e6322",
+     "turn": 2,
+     "stage": "asr_final",
+     "ms": 4.1
+    },
+    {
+     "call_id": "mid-sentence-pause-9e6322",
+     "turn": 2,
+     "stage": "first_sentence_ready",
+     "ms": 1314.4
+    },
+    {
+     "call_id": "mid-sentence-pause-9e6322",
+     "turn": 2,
+     "stage": "tts_first_audio",
+     "ms": 58.8
+    },
+    {
+     "call_id": "mid-sentence-pause-9e6322",
+     "turn": 2,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1382.2
+    },
+    {
+     "call_id": "mid-sentence-pause-9e6322",
+     "turn": 2,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1406.5
+    },
+    {
+     "call_id": "mid-sentence-pause-9e6322",
+     "turn": 2,
+     "stage": "llm_first_text",
+     "ms": 716.3
+    }
+   ],
+   "tool_calls": [
+    {
+     "call_id": "mid-sentence-pause-9e6322",
+     "turn": 1,
+     "tool": "lookup_order",
+     "arguments": "{\"order_id\": \"5180\"}",
+     "result": "null",
+     "ms": 0.0,
+     "status": "read back"
+    },
+    {
+     "call_id": "mid-sentence-pause-9e6322",
+     "turn": 2,
+     "tool": "lookup_order",
+     "arguments": "{\"order_id\": \"5180\"}",
+     "result": "{\"found\": true, \"order_id\": \"5180\", \"status\": \"delayed at the depot\", \"when\": \"Friday the 20th at the latest\", \"item\": \"a monitor arm\"}",
+     "ms": 0.0,
+     "status": "ok"
+    }
+   ],
+   "events": [
+    {
+     "call_id": "mid-sentence-pause-9e6322",
+     "t_ms": 4.1,
+     "kind": "line",
+     "detail": "{\"text\": \"Hi, you're through to the support desk. I'm an AI assistant, and you can ask for a person at any time. How can I help?\"}",
+     "turn": 0
+    },
+    {
+     "call_id": "mid-sentence-pause-9e6322",
+     "t_ms": 6774.4,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 0
+    },
+    {
+     "call_id": "mid-sentence-pause-9e6322",
+     "t_ms": 12957.0,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 0.0}",
+     "turn": 1
+    },
+    {
+     "call_id": "mid-sentence-pause-9e6322",
+     "t_ms": 12973.6,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"My order number is... I'm 5180 and it's late.\", \"confidence\": 0.7310070392867797}",
+     "turn": 1
+    },
+    {
+     "call_id": "mid-sentence-pause-9e6322",
+     "t_ms": 18391.1,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 1
+    },
+    {
+     "call_id": "mid-sentence-pause-9e6322",
+     "t_ms": 20315.1,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 0.0}",
+     "turn": 2
+    },
+    {
+     "call_id": "mid-sentence-pause-9e6322",
+     "t_ms": 20329.8,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"Yes, that's right.\", \"confidence\": 0.9068746596550868}",
+     "turn": 2
+    },
+    {
+     "call_id": "mid-sentence-pause-9e6322",
+     "t_ms": 29018.8,
+     "kind": "end",
+     "detail": "\"caller hung up\"",
+     "turn": 2
+    }
+   ]
+  },
+  {
+   "call": {
+    "id": "misheard-number-ab5788",
+    "started": 1795795406.3685045,
+    "ended": 1795795432.4734979,
+    "how_it_ended": "caller hung up",
+    "engines": "{\"vad\": \"silero\", \"asr\": \"faster-whisper:base.en\", \"tts\": \"piper:en_US-lessac-medium\", \"turn\": \"silence+text-550/1400ms\"}",
+    "agent": "anthropic:claude-haiku-5-5",
+    "source": "test call"
+   },
+   "turns": [
+    {
+     "call_id": "misheard-number-ab5788",
+     "turn": 1,
+     "caller_text": "Where's Order 6203 please?",
+     "agent_text": "Just to check, that's order six two zero three. Is that right?",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": "[{\"value\": \"6203\", \"outcome\": \"read back\", \"line\": \"Just to check, that's order six two zero three. Is that right?\"}]"
+    },
+    {
+     "call_id": "misheard-number-ab5788",
+     "turn": 2,
+     "caller_text": "Yes, that's right.",
+     "agent_text": "Let me check that order. Order 6203, for an office chair, is being packed and is due to go out on Monday the 23rd.",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": "[{\"value\": \"6203\", \"outcome\": \"confirmed\"}]"
+    }
+   ],
+   "timings": [
+    {
+     "call_id": "misheard-number-ab5788",
+     "turn": 1,
+     "stage": "endpoint_wait",
+     "ms": 576.7
+    },
+    {
+     "call_id": "misheard-number-ab5788",
+     "turn": 1,
+     "stage": "asr_final",
+     "ms": 3.8
+    },
+    {
+     "call_id": "misheard-number-ab5788",
+     "turn": 1,
+     "stage": "first_sentence_ready",
+     "ms": 1696.2
+    },
+    {
+     "call_id": "misheard-number-ab5788",
+     "turn": 1,
+     "stage": "llm_first_text",
+     "ms": 1092.2
+    },
+    {
+     "call_id": "misheard-number-ab5788",
+     "turn": 1,
+     "stage": "tts_first_audio",
+     "ms": 70.2
+    },
+    {
+     "call_id": "misheard-number-ab5788",
+     "turn": 1,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1791.2
+    },
+    {
+     "call_id": "misheard-number-ab5788",
+     "turn": 1,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1795.8
+    },
+    {
+     "call_id": "misheard-number-ab5788",
+     "turn": 2,
+     "stage": "endpoint_wait",
+     "ms": 575.5
+    },
+    {
+     "call_id": "misheard-number-ab5788",
+     "turn": 2,
+     "stage": "asr_final",
+     "ms": 3.7
+    },
+    {
+     "call_id": "misheard-number-ab5788",
+     "turn": 2,
+     "stage": "first_sentence_ready",
+     "ms": 1324.0
+    },
+    {
+     "call_id": "misheard-number-ab5788",
+     "turn": 2,
+     "stage": "tts_first_audio",
+     "ms": 55.7
+    },
+    {
+     "call_id": "misheard-number-ab5788",
+     "turn": 2,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1388.6
+    },
+    {
+     "call_id": "misheard-number-ab5788",
+     "turn": 2,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1407.4
+    },
+    {
+     "call_id": "misheard-number-ab5788",
+     "turn": 2,
+     "stage": "llm_first_text",
+     "ms": 724.8
+    }
+   ],
+   "tool_calls": [
+    {
+     "call_id": "misheard-number-ab5788",
+     "turn": 1,
+     "tool": "lookup_order",
+     "arguments": "{\"order_id\": \"6203\"}",
+     "result": "null",
+     "ms": 0.0,
+     "status": "read back"
+    },
+    {
+     "call_id": "misheard-number-ab5788",
+     "turn": 2,
+     "tool": "lookup_order",
+     "arguments": "{\"order_id\": \"6203\"}",
+     "result": "{\"found\": true, \"order_id\": \"6203\", \"status\": \"being packed\", \"when\": \"Monday the 23rd\", \"item\": \"an office chair\"}",
+     "ms": 0.0,
+     "status": "ok"
+    }
+   ],
+   "events": [
+    {
+     "call_id": "misheard-number-ab5788",
+     "t_ms": 4.1,
+     "kind": "line",
+     "detail": "{\"text\": \"Hi, you're through to the support desk. I'm an AI assistant, and you can ask for a person at any time. How can I help?\"}",
+     "turn": 0
+    },
+    {
+     "call_id": "misheard-number-ab5788",
+     "t_ms": 6856.4,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 0
+    },
+    {
+     "call_id": "misheard-number-ab5788",
+     "t_ms": 10334.4,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 0.0}",
+     "turn": 1
+    },
+    {
+     "call_id": "misheard-number-ab5788",
+     "t_ms": 10353.1,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"Where's Order 6203 please?\", \"confidence\": 0.7694457704455595}",
+     "turn": 1
+    },
+    {
+     "call_id": "misheard-number-ab5788",
+     "t_ms": 15897.3,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 1
+    },
+    {
+     "call_id": "misheard-number-ab5788",
+     "t_ms": 17823.8,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 0.0}",
+     "turn": 2
+    },
+    {
+     "call_id": "misheard-number-ab5788",
+     "t_ms": 17838.0,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"Yes, that's right.\", \"confidence\": 0.904828627407446}",
+     "turn": 2
+    },
+    {
+     "call_id": "misheard-number-ab5788",
+     "t_ms": 26109.3,
+     "kind": "end",
+     "detail": "\"caller hung up\"",
+     "turn": 2
+    }
+   ]
+  },
+  {
+   "call": {
+    "id": "misheard-sometimes-60ce26",
+    "started": 1795795432.5409403,
+    "ended": 1795795459.8651915,
+    "how_it_ended": "caller hung up",
+    "engines": "{\"vad\": \"silero\", \"asr\": \"faster-whisper:base.en\", \"tts\": \"piper:en_US-lessac-medium\", \"turn\": \"silence+text-550/1400ms\"}",
+    "agent": "anthropic:claude-haiku-5-5",
+    "source": "test call"
+   },
+   "turns": [
+    {
+     "call_id": "misheard-sometimes-60ce26",
+     "turn": 1,
+     "caller_text": "Can you check order 4471 for me?",
+     "agent_text": "Just to check, that's order four four seven one. Is that right?",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": "[{\"value\": \"4471\", \"outcome\": \"read back\", \"line\": \"Just to check, that's order four four seven one. Is that right?\"}]"
+    },
+    {
+     "call_id": "misheard-sometimes-60ce26",
+     "turn": 2,
+     "caller_text": "Yes, that's right.",
+     "agent_text": "Let me check that order. Order 4471 for a desk lamp was delivered on Tuesday the 17th. Is there anything else I can help you with?",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": "[{\"value\": \"4471\", \"outcome\": \"confirmed\"}]"
+    }
+   ],
+   "timings": [
+    {
+     "call_id": "misheard-sometimes-60ce26",
+     "turn": 1,
+     "stage": "endpoint_wait",
+     "ms": 576.0
+    },
+    {
+     "call_id": "misheard-sometimes-60ce26",
+     "turn": 1,
+     "stage": "asr_final",
+     "ms": 3.7
+    },
+    {
+     "call_id": "misheard-sometimes-60ce26",
+     "turn": 1,
+     "stage": "first_sentence_ready",
+     "ms": 1851.7
+    },
+    {
+     "call_id": "misheard-sometimes-60ce26",
+     "turn": 1,
+     "stage": "llm_first_text",
+     "ms": 1252.3
+    },
+    {
+     "call_id": "misheard-sometimes-60ce26",
+     "turn": 1,
+     "stage": "tts_first_audio",
+     "ms": 64.5
+    },
+    {
+     "call_id": "misheard-sometimes-60ce26",
+     "turn": 1,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1925.7
+    },
+    {
+     "call_id": "misheard-sometimes-60ce26",
+     "turn": 1,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1952.0
+    },
+    {
+     "call_id": "misheard-sometimes-60ce26",
+     "turn": 2,
+     "stage": "endpoint_wait",
+     "ms": 575.9
+    },
+    {
+     "call_id": "misheard-sometimes-60ce26",
+     "turn": 2,
+     "stage": "asr_final",
+     "ms": 3.9
+    },
+    {
+     "call_id": "misheard-sometimes-60ce26",
+     "turn": 2,
+     "stage": "first_sentence_ready",
+     "ms": 1290.7
+    },
+    {
+     "call_id": "misheard-sometimes-60ce26",
+     "turn": 2,
+     "stage": "tts_first_audio",
+     "ms": 39.7
+    },
+    {
+     "call_id": "misheard-sometimes-60ce26",
+     "turn": 2,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1339.1
+    },
+    {
+     "call_id": "misheard-sometimes-60ce26",
+     "turn": 2,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1345.1
+    },
+    {
+     "call_id": "misheard-sometimes-60ce26",
+     "turn": 2,
+     "stage": "llm_first_text",
+     "ms": 691.2
+    }
+   ],
+   "tool_calls": [
+    {
+     "call_id": "misheard-sometimes-60ce26",
+     "turn": 1,
+     "tool": "lookup_order",
+     "arguments": "{\"order_id\": \"4471\"}",
+     "result": "null",
+     "ms": 0.0,
+     "status": "read back"
+    },
+    {
+     "call_id": "misheard-sometimes-60ce26",
+     "turn": 2,
+     "tool": "lookup_order",
+     "arguments": "{\"order_id\": \"4471\"}",
+     "result": "{\"found\": true, \"order_id\": \"4471\", \"status\": \"delivered\", \"when\": \"Tuesday the 17th\", \"item\": \"a desk lamp\"}",
+     "ms": 0.0,
+     "status": "ok"
+    }
+   ],
+   "events": [
+    {
+     "call_id": "misheard-sometimes-60ce26",
+     "t_ms": 4.0,
+     "kind": "line",
+     "detail": "{\"text\": \"Hi, you're through to the support desk. I'm an AI assistant, and you can ask for a person at any time. How can I help?\"}",
+     "turn": 0
+    },
+    {
+     "call_id": "misheard-sometimes-60ce26",
+     "t_ms": 7035.2,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 0
+    },
+    {
+     "call_id": "misheard-sometimes-60ce26",
+     "t_ms": 11265.4,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 0.0}",
+     "turn": 1
+    },
+    {
+     "call_id": "misheard-sometimes-60ce26",
+     "t_ms": 11280.1,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"Can you check order 4471 for me?\", \"confidence\": 0.844293479101006}",
+     "turn": 1
+    },
+    {
+     "call_id": "misheard-sometimes-60ce26",
+     "t_ms": 16604.8,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 1
+    },
+    {
+     "call_id": "misheard-sometimes-60ce26",
+     "t_ms": 18529.4,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 0.0}",
+     "turn": 2
+    },
+    {
+     "call_id": "misheard-sometimes-60ce26",
+     "t_ms": 18544.0,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"Yes, that's right.\", \"confidence\": 0.9067856757705139}",
+     "turn": 2
+    },
+    {
+     "call_id": "misheard-sometimes-60ce26",
+     "t_ms": 27328.4,
+     "kind": "end",
+     "detail": "\"caller hung up\"",
+     "turn": 2
+    }
+   ]
+  },
+  {
+   "call": {
+    "id": "noisy-line-e54339",
+    "started": 1795795459.9315305,
+    "ended": 1795795487.2666073,
+    "how_it_ended": "caller hung up",
+    "engines": "{\"vad\": \"silero\", \"asr\": \"faster-whisper:base.en\", \"tts\": \"piper:en_US-lessac-medium\", \"turn\": \"silence+text-550/1400ms\"}",
+    "agent": "anthropic:claude-haiku-5-5",
+    "source": "test call"
+   },
+   "turns": [
+    {
+     "call_id": "noisy-line-e54339",
+     "turn": 1,
+     "caller_text": "Hello, what's happening with order 4472.",
+     "agent_text": "Just to check, that's order four four seven two. Is that right?",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": "[{\"value\": \"4472\", \"outcome\": \"read back\", \"line\": \"Just to check, that's order four four seven two. Is that right?\"}]"
+    },
+    {
+     "call_id": "noisy-line-e54339",
+     "turn": 2,
+     "caller_text": "Yes, that's right.",
+     "agent_text": "Let me check that order. Order 4472, two bookshelves, is out for delivery and should arrive today before 6 pm.",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": "[{\"value\": \"4472\", \"outcome\": \"confirmed\"}]"
+    }
+   ],
+   "timings": [
+    {
+     "call_id": "noisy-line-e54339",
+     "turn": 1,
+     "stage": "endpoint_wait",
+     "ms": 574.9
+    },
+    {
+     "call_id": "noisy-line-e54339",
+     "turn": 1,
+     "stage": "asr_final",
+     "ms": 163.2
+    },
+    {
+     "call_id": "noisy-line-e54339",
+     "turn": 1,
+     "stage": "first_sentence_ready",
+     "ms": 1859.8
+    },
+    {
+     "call_id": "noisy-line-e54339",
+     "turn": 1,
+     "stage": "llm_first_text",
+     "ms": 1100.5
+    },
+    {
+     "call_id": "noisy-line-e54339",
+     "turn": 1,
+     "stage": "tts_first_audio",
+     "ms": 110.4
+    },
+    {
+     "call_id": "noisy-line-e54339",
+     "turn": 1,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1978.8
+    },
+    {
+     "call_id": "noisy-line-e54339",
+     "turn": 1,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1983.8
+    },
+    {
+     "call_id": "noisy-line-e54339",
+     "turn": 2,
+     "stage": "endpoint_wait",
+     "ms": 575.0
+    },
+    {
+     "call_id": "noisy-line-e54339",
+     "turn": 2,
+     "stage": "asr_final",
+     "ms": 4.5
+    },
+    {
+     "call_id": "noisy-line-e54339",
+     "turn": 2,
+     "stage": "first_sentence_ready",
+     "ms": 1288.0
+    },
+    {
+     "call_id": "noisy-line-e54339",
+     "turn": 2,
+     "stage": "tts_first_audio",
+     "ms": 37.1
+    },
+    {
+     "call_id": "noisy-line-e54339",
+     "turn": 2,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1334.1
+    },
+    {
+     "call_id": "noisy-line-e54339",
+     "turn": 2,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1342.9
+    },
+    {
+     "call_id": "noisy-line-e54339",
+     "turn": 2,
+     "stage": "llm_first_text",
+     "ms": 689.1
+    }
+   ],
+   "tool_calls": [
+    {
+     "call_id": "noisy-line-e54339",
+     "turn": 1,
+     "tool": "lookup_order",
+     "arguments": "{\"order_id\": \"4472\"}",
+     "result": "null",
+     "ms": 0.0,
+     "status": "read back"
+    },
+    {
+     "call_id": "noisy-line-e54339",
+     "turn": 2,
+     "tool": "lookup_order",
+     "arguments": "{\"order_id\": \"4472\"}",
+     "result": "{\"found\": true, \"order_id\": \"4472\", \"status\": \"out for delivery\", \"when\": \"today before 6 pm\", \"item\": \"two bookshelves\"}",
+     "ms": 0.0,
+     "status": "ok"
+    }
+   ],
+   "events": [
+    {
+     "call_id": "noisy-line-e54339",
+     "t_ms": 4.1,
+     "kind": "line",
+     "detail": "{\"text\": \"Hi, you're through to the support desk. I'm an AI assistant, and you can ask for a person at any time. How can I help?\"}",
+     "turn": 0
+    },
+    {
+     "call_id": "noisy-line-e54339",
+     "t_ms": 6898.7,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 0
+    },
+    {
+     "call_id": "noisy-line-e54339",
+     "t_ms": 11532.8,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 158.6}",
+     "turn": 1
+    },
+    {
+     "call_id": "noisy-line-e54339",
+     "t_ms": 11549.3,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"Hello, what's happening with order 4472.\", \"confidence\": 0.7248567563217919}",
+     "turn": 1
+    },
+    {
+     "call_id": "noisy-line-e54339",
+     "t_ms": 17160.3,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 1
+    },
+    {
+     "call_id": "noisy-line-e54339",
+     "t_ms": 19083.9,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 0.0}",
+     "turn": 2
+    },
+    {
+     "call_id": "noisy-line-e54339",
+     "t_ms": 19099.6,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"Yes, that's right.\", \"confidence\": 0.8870362437472373}",
+     "turn": 2
+    },
+    {
+     "call_id": "noisy-line-e54339",
+     "t_ms": 27339.4,
+     "kind": "end",
+     "detail": "\"caller hung up\"",
+     "turn": 2
+    }
+   ]
+  },
+  {
+   "call": {
+    "id": "echo-on-the-line-0a8676",
+    "started": 1795795487.333472,
+    "ended": 1795795515.8039372,
+    "how_it_ended": "caller hung up",
+    "engines": "{\"vad\": \"silero\", \"asr\": \"faster-whisper:base.en\", \"tts\": \"piper:en_US-lessac-medium\", \"turn\": \"silence+text-550/1400ms\"}",
+    "agent": "anthropic:claude-haiku-5-5",
+    "source": "test call"
+   },
+   "turns": [
+    {
+     "call_id": "echo-on-the-line-0a8676",
+     "turn": 0,
+     "caller_text": null,
+     "agent_text": null,
+     "heard_text": "Hi, you're through to the support des",
+     "interrupted": 1,
+     "readback": null
+    },
+    {
+     "call_id": "echo-on-the-line-0a8676",
+     "turn": 1,
+     "caller_text": "or desk.",
+     "agent_text": null,
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": null
+    },
+    {
+     "call_id": "echo-on-the-line-0a8676",
+     "turn": 2,
+     "caller_text": "is order 4471 on its way.",
+     "agent_text": "So you know, I'm an AI assistant, not a person. Just to check, that's order four four seven one. Is that right?",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": "[{\"value\": \"4471\", \"outcome\": \"read back\", \"line\": \"Just to check, that's order four four seven one. Is that right?\"}]"
+    },
+    {
+     "call_id": "echo-on-the-line-0a8676",
+     "turn": 3,
+     "caller_text": "Yes, that's right.",
+     "agent_text": "Let me check that order. Order 4471, a desk lamp, shows as delivered on Tuesday the 17th. So it has already arrived.",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": "[{\"value\": \"4471\", \"outcome\": \"confirmed\"}]"
+    }
+   ],
+   "timings": [
+    {
+     "call_id": "echo-on-the-line-0a8676",
+     "turn": 1,
+     "stage": "endpoint_wait",
+     "ms": 575.5
+    },
+    {
+     "call_id": "echo-on-the-line-0a8676",
+     "turn": 1,
+     "stage": "asr_final",
+     "ms": 3.9
+    },
+    {
+     "call_id": "echo-on-the-line-0a8676",
+     "turn": 1,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 703.3
+    },
+    {
+     "call_id": "echo-on-the-line-0a8676",
+     "turn": 2,
+     "stage": "endpoint_wait",
+     "ms": 575.6
+    },
+    {
+     "call_id": "echo-on-the-line-0a8676",
+     "turn": 2,
+     "stage": "asr_final",
+     "ms": 3.4
+    },
+    {
+     "call_id": "echo-on-the-line-0a8676",
+     "turn": 2,
+     "stage": "first_sentence_ready",
+     "ms": 601.4
+    },
+    {
+     "call_id": "echo-on-the-line-0a8676",
+     "turn": 2,
+     "stage": "tts_first_audio",
+     "ms": 67.3
+    },
+    {
+     "call_id": "echo-on-the-line-0a8676",
+     "turn": 2,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 677.9
+    },
+    {
+     "call_id": "echo-on-the-line-0a8676",
+     "turn": 2,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 703.0
+    },
+    {
+     "call_id": "echo-on-the-line-0a8676",
+     "turn": 2,
+     "stage": "llm_first_text",
+     "ms": 1436.9
+    },
+    {
+     "call_id": "echo-on-the-line-0a8676",
+     "turn": 3,
+     "stage": "endpoint_wait",
+     "ms": 576.8
+    },
+    {
+     "call_id": "echo-on-the-line-0a8676",
+     "turn": 3,
+     "stage": "asr_final",
+     "ms": 3.9
+    },
+    {
+     "call_id": "echo-on-the-line-0a8676",
+     "turn": 3,
+     "stage": "first_sentence_ready",
+     "ms": 1299.2
+    },
+    {
+     "call_id": "echo-on-the-line-0a8676",
+     "turn": 3,
+     "stage": "tts_first_audio",
+     "ms": 37.4
+    },
+    {
+     "call_id": "echo-on-the-line-0a8676",
+     "turn": 3,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1345.4
+    },
+    {
+     "call_id": "echo-on-the-line-0a8676",
+     "turn": 3,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1350.1
+    },
+    {
+     "call_id": "echo-on-the-line-0a8676",
+     "turn": 3,
+     "stage": "llm_first_text",
+     "ms": 697.9
+    }
+   ],
+   "tool_calls": [
+    {
+     "call_id": "echo-on-the-line-0a8676",
+     "turn": 2,
+     "tool": "lookup_order",
+     "arguments": "{\"order_id\": \"4471\"}",
+     "result": "null",
+     "ms": 0.0,
+     "status": "read back"
+    },
+    {
+     "call_id": "echo-on-the-line-0a8676",
+     "turn": 3,
+     "tool": "lookup_order",
+     "arguments": "{\"order_id\": \"4471\"}",
+     "result": "{\"found\": true, \"order_id\": \"4471\", \"status\": \"delivered\", \"when\": \"Tuesday the 17th\", \"item\": \"a desk lamp\"}",
+     "ms": 0.0,
+     "status": "ok"
+    }
+   ],
+   "events": [
+    {
+     "call_id": "echo-on-the-line-0a8676",
+     "t_ms": 4.3,
+     "kind": "line",
+     "detail": "{\"text\": \"Hi, you're through to the support desk. I'm an AI assistant, and you can ask for a person at any time. How can I help?\"}",
+     "turn": 0
+    },
+    {
+     "call_id": "echo-on-the-line-0a8676",
+     "t_ms": 1911.4,
+     "kind": "barge_in_pause",
+     "detail": "{\"ms\": 288.4713150015159}",
+     "turn": 0
+    },
+    {
+     "call_id": "echo-on-the-line-0a8676",
+     "t_ms": 2409.8,
+     "kind": "barge_in_stopped",
+     "detail": "{\"why\": \"report desk.\", \"heard\": \"Hi, you're through to the support des\"}",
+     "turn": 0
+    },
+    {
+     "call_id": "echo-on-the-line-0a8676",
+     "t_ms": 2413.7,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 0
+    },
+    {
+     "call_id": "echo-on-the-line-0a8676",
+     "t_ms": 2970.8,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 0.0}",
+     "turn": 1
+    },
+    {
+     "call_id": "echo-on-the-line-0a8676",
+     "t_ms": 2986.8,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"or desk.\", \"confidence\": 0.3080629908479675}",
+     "turn": 1
+    },
+    {
+     "call_id": "echo-on-the-line-0a8676",
+     "t_ms": 2990.5,
+     "kind": "line",
+     "detail": "{\"text\": \"Sorry, I didn't catch that. Could you say it again?\"}",
+     "turn": 1
+    },
+    {
+     "call_id": "echo-on-the-line-0a8676",
+     "t_ms": 6742.1,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 1
+    },
+    {
+     "call_id": "echo-on-the-line-0a8676",
+     "t_ms": 10875.4,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 0.0}",
+     "turn": 2
+    },
+    {
+     "call_id": "echo-on-the-line-0a8676",
+     "t_ms": 10889.5,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"is order 4471 on its way.\", \"confidence\": 0.7023721559698308}",
+     "turn": 2
+    },
+    {
+     "call_id": "echo-on-the-line-0a8676",
+     "t_ms": 10893.2,
+     "kind": "disclosure_again",
+     "detail": "null",
+     "turn": 2
+    },
+    {
+     "call_id": "echo-on-the-line-0a8676",
+     "t_ms": 17814.9,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 2
+    },
+    {
+     "call_id": "echo-on-the-line-0a8676",
+     "t_ms": 19739.9,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 0.0}",
+     "turn": 3
+    },
+    {
+     "call_id": "echo-on-the-line-0a8676",
+     "t_ms": 19755.1,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"Yes, that's right.\", \"confidence\": 0.9110062543294094}",
+     "turn": 3
+    },
+    {
+     "call_id": "echo-on-the-line-0a8676",
+     "t_ms": 28475.2,
+     "kind": "end",
+     "detail": "\"caller hung up\"",
+     "turn": 3
+    }
+   ]
+  },
+  {
+   "call": {
+    "id": "returns-question-44e954",
+    "started": 1795795515.871545,
+    "ended": 1795795536.4878244,
+    "how_it_ended": "caller hung up",
+    "engines": "{\"vad\": \"silero\", \"asr\": \"faster-whisper:base.en\", \"tts\": \"piper:en_US-lessac-medium\", \"turn\": \"silence+text-550/1400ms\"}",
+    "agent": "anthropic:claude-haiku-5-5",
+    "source": "test call"
+   },
+   "turns": [
+    {
+     "call_id": "returns-question-44e954",
+     "turn": 1,
+     "caller_text": "How do returns and refunds work?",
+     "agent_text": "Let me look that up. You can return any item within 30 days for a full refund, as long as it is unused and still in its box. Is there anything else you'd like to know about returns?",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": null
+    }
+   ],
+   "timings": [
+    {
+     "call_id": "returns-question-44e954",
+     "turn": 1,
+     "stage": "endpoint_wait",
+     "ms": 576.0
+    },
+    {
+     "call_id": "returns-question-44e954",
+     "turn": 1,
+     "stage": "asr_final",
+     "ms": 90.4
+    },
+    {
+     "call_id": "returns-question-44e954",
+     "turn": 1,
+     "stage": "first_sentence_ready",
+     "ms": 1486.0
+    },
+    {
+     "call_id": "returns-question-44e954",
+     "turn": 1,
+     "stage": "tts_first_audio",
+     "ms": 32.9
+    },
+    {
+     "call_id": "returns-question-44e954",
+     "turn": 1,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1527.6
+    },
+    {
+     "call_id": "returns-question-44e954",
+     "turn": 1,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1535.0
+    },
+    {
+     "call_id": "returns-question-44e954",
+     "turn": 1,
+     "stage": "llm_first_text",
+     "ms": 798.4
+    }
+   ],
+   "tool_calls": [
+    {
+     "call_id": "returns-question-44e954",
+     "turn": 1,
+     "tool": "search_articles",
+     "arguments": "{\"query\": \"How do returns and refunds work?\"}",
+     "result": "{\"articles\": [{\"title\": \"Returns\", \"text\": \"You can return anything within 30 days for a full refund, as long as it is unused and in its box.\"}]}",
+     "ms": 0.1,
+     "status": "ok"
+    }
+   ],
+   "events": [
+    {
+     "call_id": "returns-question-44e954",
+     "t_ms": 4.0,
+     "kind": "line",
+     "detail": "{\"text\": \"Hi, you're through to the support desk. I'm an AI assistant, and you can ask for a person at any time. How can I help?\"}",
+     "turn": 0
+    },
+    {
+     "call_id": "returns-question-44e954",
+     "t_ms": 6952.2,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 0
+    },
+    {
+     "call_id": "returns-question-44e954",
+     "t_ms": 9795.9,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 85.1}",
+     "turn": 1
+    },
+    {
+     "call_id": "returns-question-44e954",
+     "t_ms": 9811.6,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"How do returns and refunds work?\", \"confidence\": 0.9549312547449429}",
+     "turn": 1
+    },
+    {
+     "call_id": "returns-question-44e954",
+     "t_ms": 20621.3,
+     "kind": "end",
+     "detail": "\"caller hung up\"",
+     "turn": 1
+    }
+   ]
+  },
+  {
+   "call": {
+    "id": "booking-eeda56",
+    "started": 1795795536.5568867,
+    "ended": 1795795552.5610323,
+    "how_it_ended": "caller hung up",
+    "engines": "{\"vad\": \"silero\", \"asr\": \"faster-whisper:base.en\", \"tts\": \"piper:en_US-lessac-medium\", \"turn\": \"silence+text-550/1400ms\"}",
+    "agent": "anthropic:claude-haiku-5-5",
+    "source": "test call"
+   },
+   "turns": [
+    {
+     "call_id": "booking-eeda56",
+     "turn": 1,
+     "caller_text": "I have a booking and a pre-asshot on March 12th. What time is it?",
+     "agent_text": "I can look that up for you. What name is the booking under?",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": null
+    }
+   ],
+   "timings": [
+    {
+     "call_id": "booking-eeda56",
+     "turn": 1,
+     "stage": "endpoint_wait",
+     "ms": 575.0
+    },
+    {
+     "call_id": "booking-eeda56",
+     "turn": 1,
+     "stage": "asr_final",
+     "ms": 390.7
+    },
+    {
+     "call_id": "booking-eeda56",
+     "turn": 1,
+     "stage": "first_sentence_ready",
+     "ms": 2055.4
+    },
+    {
+     "call_id": "booking-eeda56",
+     "turn": 1,
+     "stage": "tts_first_audio",
+     "ms": 39.8
+    },
+    {
+     "call_id": "booking-eeda56",
+     "turn": 1,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 2103.9
+    },
+    {
+     "call_id": "booking-eeda56",
+     "turn": 1,
+     "stage": "llm_first_text",
+     "ms": 989.1
+    },
+    {
+     "call_id": "booking-eeda56",
+     "turn": 1,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 2113.8
+    }
+   ],
+   "tool_calls": [],
+   "events": [
+    {
+     "call_id": "booking-eeda56",
+     "t_ms": 4.3,
+     "kind": "line",
+     "detail": "{\"text\": \"Hi, you're through to the support desk. I'm an AI assistant, and you can ask for a person at any time. How can I help?\"}",
+     "turn": 0
+    },
+    {
+     "call_id": "booking-eeda56",
+     "t_ms": 6737.6,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 0
+    },
+    {
+     "call_id": "booking-eeda56",
+     "t_ms": 11548.9,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"I have a booking and a pre-asshot on March 12th. What time is it?\", \"confidence\": 0.758666659262312}",
+     "turn": 1
+    },
+    {
+     "call_id": "booking-eeda56",
+     "t_ms": 16008.4,
+     "kind": "end",
+     "detail": "\"caller hung up\"",
+     "turn": 1
+    }
+   ]
+  },
+  {
+   "call": {
+    "id": "booking-ac0dbd",
+    "started": 1795796865.6085691,
+    "ended": 1795796892.512407,
+    "how_it_ended": "caller hung up",
+    "engines": "{\"vad\": \"silero\", \"asr\": \"faster-whisper:base.en\", \"tts\": \"piper:en_US-lessac-medium\", \"turn\": \"silence+text-550/1400ms\"}",
+    "agent": "anthropic:claude-haiku-5-5",
+    "source": "test call"
+   },
+   "turns": [
+    {
+     "call_id": "booking-ac0dbd",
+     "turn": 1,
+     "caller_text": "I have a booking under Priya Shah on March 12, what time is it?",
+     "agent_text": "Just to check, a booking under Priya Shah on March 12. Is that right?",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": "[{\"value\": \"priya shah|march 12\", \"outcome\": \"read back\", \"line\": \"Just to check, a booking under Priya Shah on March 12. Is that right?\"}]"
+    },
+    {
+     "call_id": "booking-ac0dbd",
+     "turn": 2,
+     "caller_text": "Yes, that's right.",
+     "agent_text": "Let me find that booking. Your chair fitting under Priya Shah on March 12 is at 10:30 am at the Leeds showroom.",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": "[{\"value\": \"priya shah|march 12\", \"outcome\": \"confirmed\"}]"
+    }
+   ],
+   "timings": [
+    {
+     "call_id": "booking-ac0dbd",
+     "turn": 1,
+     "stage": "endpoint_wait",
+     "ms": 577.1
+    },
+    {
+     "call_id": "booking-ac0dbd",
+     "turn": 1,
+     "stage": "asr_final",
+     "ms": 170.8
+    },
+    {
+     "call_id": "booking-ac0dbd",
+     "turn": 1,
+     "stage": "first_sentence_ready",
+     "ms": 1594.9
+    },
+    {
+     "call_id": "booking-ac0dbd",
+     "turn": 1,
+     "stage": "llm_first_text",
+     "ms": 827.6
+    },
+    {
+     "call_id": "booking-ac0dbd",
+     "turn": 1,
+     "stage": "tts_first_audio",
+     "ms": 86.7
+    },
+    {
+     "call_id": "booking-ac0dbd",
+     "turn": 1,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1689.4
+    },
+    {
+     "call_id": "booking-ac0dbd",
+     "turn": 1,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1695.7
+    },
+    {
+     "call_id": "booking-ac0dbd",
+     "turn": 2,
+     "stage": "endpoint_wait",
+     "ms": 575.4
+    },
+    {
+     "call_id": "booking-ac0dbd",
+     "turn": 2,
+     "stage": "asr_final",
+     "ms": 3.7
+    },
+    {
+     "call_id": "booking-ac0dbd",
+     "turn": 2,
+     "stage": "first_sentence_ready",
+     "ms": 1528.0
+    },
+    {
+     "call_id": "booking-ac0dbd",
+     "turn": 2,
+     "stage": "tts_first_audio",
+     "ms": 64.0
+    },
+    {
+     "call_id": "booking-ac0dbd",
+     "turn": 2,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1600.1
+    },
+    {
+     "call_id": "booking-ac0dbd",
+     "turn": 2,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1604.4
+    },
+    {
+     "call_id": "booking-ac0dbd",
+     "turn": 2,
+     "stage": "llm_first_text",
+     "ms": 928.3
+    }
+   ],
+   "tool_calls": [
+    {
+     "call_id": "booking-ac0dbd",
+     "turn": 1,
+     "tool": "find_booking",
+     "arguments": "{\"name\": \"Priya Shah\", \"date\": \"March 12\"}",
+     "result": "null",
+     "ms": 0.0,
+     "status": "read back"
+    },
+    {
+     "call_id": "booking-ac0dbd",
+     "turn": 2,
+     "tool": "find_booking",
+     "arguments": "{\"name\": \"Priya Shah\", \"date\": \"March 12\"}",
+     "result": "{\"found\": true, \"time\": \"10:30 am\", \"what\": \"a chair fitting\", \"where\": \"the Leeds showroom\"}",
+     "ms": 0.0,
+     "status": "ok"
+    }
+   ],
+   "events": [
+    {
+     "call_id": "booking-ac0dbd",
+     "t_ms": 9.3,
+     "kind": "line",
+     "detail": "{\"text\": \"Hi, you're through to the support desk. I'm an AI assistant, and you can ask for a person at any time. How can I help?\"}",
+     "turn": 0
+    },
+    {
+     "call_id": "booking-ac0dbd",
+     "t_ms": 6908.7,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 0
+    },
+    {
+     "call_id": "booking-ac0dbd",
+     "t_ms": 11397.4,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 166.6}",
+     "turn": 1
+    },
+    {
+     "call_id": "booking-ac0dbd",
+     "t_ms": 11412.5,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"I have a booking under Priya Shah on March 12, what time is it?\", \"confidence\": 0.8608818713716969}",
+     "turn": 1
+    },
+    {
+     "call_id": "booking-ac0dbd",
+     "t_ms": 17335.9,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 1
+    },
+    {
+     "call_id": "booking-ac0dbd",
+     "t_ms": 19261.1,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 0.0}",
+     "turn": 2
+    },
+    {
+     "call_id": "booking-ac0dbd",
+     "t_ms": 19275.8,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"Yes, that's right.\", \"confidence\": 0.887927146274204}",
+     "turn": 2
+    },
+    {
+     "call_id": "booking-ac0dbd",
+     "t_ms": 26908.1,
+     "kind": "end",
+     "detail": "\"caller hung up\"",
+     "turn": 2
+    }
+   ]
+  },
+  {
+   "call": {
+    "id": "wants-a-person-ea7c80",
+    "started": 1795795552.626376,
+    "ended": 1795795568.765851,
+    "how_it_ended": "transferred",
+    "engines": "{\"vad\": \"silero\", \"asr\": \"faster-whisper:base.en\", \"tts\": \"piper:en_US-lessac-medium\", \"turn\": \"silence+text-550/1400ms\"}",
+    "agent": "anthropic:claude-haiku-5-5",
+    "source": "test call"
+   },
+   "turns": [
+    {
+     "call_id": "wants-a-person-ea7c80",
+     "turn": 1,
+     "caller_text": "I'd like to speak to a person please.",
+     "agent_text": "I'll put you through to a colleague now, with everything you've told me, so you won't need to repeat it. Please hold.",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": null
+    }
+   ],
+   "timings": [
+    {
+     "call_id": "wants-a-person-ea7c80",
+     "turn": 1,
+     "stage": "endpoint_wait",
+     "ms": 576.1
+    },
+    {
+     "call_id": "wants-a-person-ea7c80",
+     "turn": 1,
+     "stage": "asr_final",
+     "ms": 3.9
+    },
+    {
+     "call_id": "wants-a-person-ea7c80",
+     "turn": 1,
+     "stage": "first_sentence_ready",
+     "ms": 599.4
+    },
+    {
+     "call_id": "wants-a-person-ea7c80",
+     "turn": 1,
+     "stage": "llm_first_text",
+     "ms": 0.2
+    },
+    {
+     "call_id": "wants-a-person-ea7c80",
+     "turn": 1,
+     "stage": "tts_first_audio",
+     "ms": 129.2
+    },
+    {
+     "call_id": "wants-a-person-ea7c80",
+     "turn": 1,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 737.0
+    },
+    {
+     "call_id": "wants-a-person-ea7c80",
+     "turn": 1,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 742.5
+    }
+   ],
+   "tool_calls": [
+    {
+     "call_id": "wants-a-person-ea7c80",
+     "turn": 1,
+     "tool": "transfer",
+     "arguments": "{\"summary\": \"The caller asked for a person.\"}",
+     "result": "{\"transferred\": true}",
+     "ms": 0.0,
+     "status": "ok"
+    }
+   ],
+   "events": [
+    {
+     "call_id": "wants-a-person-ea7c80",
+     "t_ms": 4.1,
+     "kind": "line",
+     "detail": "{\"text\": \"Hi, you're through to the support desk. I'm an AI assistant, and you can ask for a person at any time. How can I help?\"}",
+     "turn": 0
+    },
+    {
+     "call_id": "wants-a-person-ea7c80",
+     "t_ms": 7094.6,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 0
+    },
+    {
+     "call_id": "wants-a-person-ea7c80",
+     "t_ms": 10034.3,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 0.0}",
+     "turn": 1
+    },
+    {
+     "call_id": "wants-a-person-ea7c80",
+     "t_ms": 10047.6,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"I'd like to speak to a person please.\", \"confidence\": 0.9238884650964608}",
+     "turn": 1
+    },
+    {
+     "call_id": "wants-a-person-ea7c80",
+     "t_ms": 10063.4,
+     "kind": "handoff",
+     "detail": "{\"call_id\": \"wants-a-person-ea7c80\", \"at\": 1795795562.7, \"reason\": \"The caller asked for a person.\", \"caller\": {\"name\": null, \"phone\": null}, \"asked\": [\"I'd like to speak to a person please.\"], \"confirmed\": [], \"not_confirmed\": [], \"done\": [], \"agent_note\": null}",
+     "turn": 1
+    },
+    {
+     "call_id": "wants-a-person-ea7c80",
+     "t_ms": 16143.7,
+     "kind": "end",
+     "detail": "\"transferred\"",
+     "turn": 1
+    }
+   ]
+  },
+  {
+   "call": {
+    "id": "interrupt-wrong-number-f6f4d4",
+    "started": 1795795568.85591,
+    "ended": 1795795609.6021953,
+    "how_it_ended": "caller hung up",
+    "engines": "{\"vad\": \"silero\", \"asr\": \"faster-whisper:base.en\", \"tts\": \"piper:en_US-lessac-medium\", \"turn\": \"silence+text-550/1400ms\"}",
+    "agent": "anthropic:claude-haiku-5-5",
+    "source": "test call"
+   },
+   "turns": [
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "turn": 1,
+     "caller_text": "Where is Order 4471?",
+     "agent_text": "Just to check, that's order four four seven one. Is that right?",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": "[{\"value\": \"4471\", \"outcome\": \"read back\", \"line\": \"Just to check, that's order four four seven one. Is that right?\"}]"
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "turn": 2,
+     "caller_text": "No, it's 4472.",
+     "agent_text": "Just to check, that's order four four seven two. Is that right?",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": "[{\"value\": \"4471\", \"outcome\": \"corrected\", \"to\": \"4472\"}, {\"value\": \"4472\", \"outcome\": \"read back\", \"line\": \"Just to check, that's order four four seven two. Is that right?\"}]"
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "turn": 3,
+     "caller_text": "Yes, that's right.",
+     "agent_text": "Let me check that order. Order 4472, two bookshelves, is out for delivery and should arrive today before 6 pm.",
+     "heard_text": "Let me check that or",
+     "interrupted": 1,
+     "readback": "[{\"value\": \"4472\", \"outcome\": \"confirmed\"}]"
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "turn": 4,
+     "caller_text": "Sorry, I meant order 4472.",
+     "agent_text": "No problem. Order 4472, two bookshelves, is out for delivery and should arrive today before 6 pm.",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": null
+    }
+   ],
+   "timings": [
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "turn": 1,
+     "stage": "endpoint_wait",
+     "ms": 575.1
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "turn": 1,
+     "stage": "asr_final",
+     "ms": 5.2
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "turn": 1,
+     "stage": "first_sentence_ready",
+     "ms": 2092.7
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "turn": 1,
+     "stage": "llm_first_text",
+     "ms": 1494.1
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "turn": 1,
+     "stage": "tts_first_audio",
+     "ms": 68.6
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "turn": 1,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 2169.6
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "turn": 1,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 2174.8
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "turn": 2,
+     "stage": "endpoint_wait",
+     "ms": 575.6
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "turn": 2,
+     "stage": "asr_final",
+     "ms": 200.5
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "turn": 2,
+     "stage": "first_sentence_ready",
+     "ms": 1537.3
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "turn": 2,
+     "stage": "llm_first_text",
+     "ms": 739.6
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "turn": 2,
+     "stage": "tts_first_audio",
+     "ms": 68.9
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "turn": 2,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1615.2
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "turn": 2,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1630.7
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "turn": 3,
+     "stage": "endpoint_wait",
+     "ms": 575.6
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "turn": 3,
+     "stage": "asr_final",
+     "ms": 2.9
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "turn": 3,
+     "stage": "first_sentence_ready",
+     "ms": 1252.4
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "turn": 3,
+     "stage": "tts_first_audio",
+     "ms": 34.9
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "turn": 3,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1295.7
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "turn": 3,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1311.1
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "turn": 3,
+     "stage": "llm_first_text",
+     "ms": 655.4
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "turn": 4,
+     "stage": "endpoint_wait",
+     "ms": 577.1
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "turn": 4,
+     "stage": "asr_final",
+     "ms": 98.8
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "turn": 4,
+     "stage": "first_sentence_ready",
+     "ms": 1526.9
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "turn": 4,
+     "stage": "tts_first_audio",
+     "ms": 25.7
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "turn": 4,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1562.5
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "turn": 4,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1568.0
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "turn": 4,
+     "stage": "llm_first_text",
+     "ms": 789.8
+    }
+   ],
+   "tool_calls": [
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "turn": 1,
+     "tool": "lookup_order",
+     "arguments": "{\"order_id\": \"4471\"}",
+     "result": "null",
+     "ms": 0.0,
+     "status": "read back"
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "turn": 2,
+     "tool": "lookup_order",
+     "arguments": "{\"order_id\": \"4472\"}",
+     "result": "null",
+     "ms": 0.0,
+     "status": "read back"
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "turn": 3,
+     "tool": "lookup_order",
+     "arguments": "{\"order_id\": \"4472\"}",
+     "result": "{\"found\": true, \"order_id\": \"4472\", \"status\": \"out for delivery\", \"when\": \"today before 6 pm\", \"item\": \"two bookshelves\"}",
+     "ms": 0.0,
+     "status": "ok"
+    }
+   ],
+   "events": [
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "t_ms": 4.6,
+     "kind": "line",
+     "detail": "{\"text\": \"Hi, you're through to the support desk. I'm an AI assistant, and you can ask for a person at any time. How can I help?\"}",
+     "turn": 0
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "t_ms": 7020.8,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 0
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "t_ms": 10671.2,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 0.0}",
+     "turn": 1
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "t_ms": 10686.3,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"Where is Order 4471?\", \"confidence\": 0.7862516206955256}",
+     "turn": 1
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "t_ms": 16458.4,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 1
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "t_ms": 19445.9,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 196.1}",
+     "turn": 2
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "t_ms": 19460.9,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"No, it's 4472.\", \"confidence\": 0.8359480740815468}",
+     "turn": 2
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "t_ms": 24458.3,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 2
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "t_ms": 26383.3,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 0.0}",
+     "turn": 3
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "t_ms": 26395.8,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"Yes, that's right.\", \"confidence\": 0.9067856757705139}",
+     "turn": 3
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "t_ms": 28234.6,
+     "kind": "barge_in_pause",
+     "detail": "{\"ms\": 105.94978399967658}",
+     "turn": 3
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "t_ms": 28562.3,
+     "kind": "barge_in_stopped",
+     "detail": "{\"why\": \"Sorry.\", \"heard\": \"Let me check that or\"}",
+     "turn": 3
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "t_ms": 28565.5,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 3
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "t_ms": 32878.9,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 94.2}",
+     "turn": 4
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "t_ms": 32895.2,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"Sorry, I meant order 4472.\", \"confidence\": 0.8332544327012961}",
+     "turn": 4
+    },
+    {
+     "call_id": "interrupt-wrong-number-f6f4d4",
+     "t_ms": 40750.9,
+     "kind": "end",
+     "detail": "\"caller hung up\"",
+     "turn": 4
+    }
+   ]
+  },
+  {
+   "call": {
+    "id": "interrupt-early-5adefc",
+    "started": 1795795609.6684725,
+    "ended": 1795795645.215427,
+    "how_it_ended": "caller hung up",
+    "engines": "{\"vad\": \"silero\", \"asr\": \"faster-whisper:base.en\", \"tts\": \"piper:en_US-lessac-medium\", \"turn\": \"silence+text-550/1400ms\"}",
+    "agent": "anthropic:claude-haiku-5-5",
+    "source": "test call"
+   },
+   "turns": [
+    {
+     "call_id": "interrupt-early-5adefc",
+     "turn": 1,
+     "caller_text": "What's the status of Order 5180?",
+     "agent_text": "Just to check, that's order five one eight zero. Is that right?",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": "[{\"value\": \"5180\", \"outcome\": \"read back\", \"line\": \"Just to check, that's order five one eight zero. Is that right?\"}]"
+    },
+    {
+     "call_id": "interrupt-early-5adefc",
+     "turn": 2,
+     "caller_text": "Yes, that's right.",
+     "agent_text": "Let me check that order. Order 5180, for a monitor arm, is delayed at the depot. It should arrive by Friday the 20th at the latest.",
+     "heard_text": "Let me check that o",
+     "interrupted": 1,
+     "readback": "[{\"value\": \"5180\", \"outcome\": \"confirmed\"}]"
+    },
+    {
+     "call_id": "interrupt-early-5adefc",
+     "turn": 3,
+     "caller_text": "Actually, is it still coming this week?",
+     "agent_text": "Order 5180, the monitor arm, is delayed at the depot. The latest it's due is Friday the 20th. I can't tell from here whether that falls within this week, so please check the date against today.",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": null
+    }
+   ],
+   "timings": [
+    {
+     "call_id": "interrupt-early-5adefc",
+     "turn": 1,
+     "stage": "endpoint_wait",
+     "ms": 576.6
+    },
+    {
+     "call_id": "interrupt-early-5adefc",
+     "turn": 1,
+     "stage": "asr_final",
+     "ms": 3.4
+    },
+    {
+     "call_id": "interrupt-early-5adefc",
+     "turn": 1,
+     "stage": "first_sentence_ready",
+     "ms": 1343.3
+    },
+    {
+     "call_id": "interrupt-early-5adefc",
+     "turn": 1,
+     "stage": "llm_first_text",
+     "ms": 736.4
+    },
+    {
+     "call_id": "interrupt-early-5adefc",
+     "turn": 1,
+     "stage": "tts_first_audio",
+     "ms": 68.5
+    },
+    {
+     "call_id": "interrupt-early-5adefc",
+     "turn": 1,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1421.4
+    },
+    {
+     "call_id": "interrupt-early-5adefc",
+     "turn": 1,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1440.9
+    },
+    {
+     "call_id": "interrupt-early-5adefc",
+     "turn": 2,
+     "stage": "endpoint_wait",
+     "ms": 575.7
+    },
+    {
+     "call_id": "interrupt-early-5adefc",
+     "turn": 2,
+     "stage": "asr_final",
+     "ms": 3.9
+    },
+    {
+     "call_id": "interrupt-early-5adefc",
+     "turn": 2,
+     "stage": "first_sentence_ready",
+     "ms": 1306.6
+    },
+    {
+     "call_id": "interrupt-early-5adefc",
+     "turn": 2,
+     "stage": "tts_first_audio",
+     "ms": 35.5
+    },
+    {
+     "call_id": "interrupt-early-5adefc",
+     "turn": 2,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1350.4
+    },
+    {
+     "call_id": "interrupt-early-5adefc",
+     "turn": 2,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1375.5
+    },
+    {
+     "call_id": "interrupt-early-5adefc",
+     "turn": 2,
+     "stage": "llm_first_text",
+     "ms": 707.5
+    },
+    {
+     "call_id": "interrupt-early-5adefc",
+     "turn": 3,
+     "stage": "endpoint_wait",
+     "ms": 576.5
+    },
+    {
+     "call_id": "interrupt-early-5adefc",
+     "turn": 3,
+     "stage": "asr_final",
+     "ms": 3.9
+    },
+    {
+     "call_id": "interrupt-early-5adefc",
+     "turn": 3,
+     "stage": "first_sentence_ready",
+     "ms": 1863.0
+    },
+    {
+     "call_id": "interrupt-early-5adefc",
+     "turn": 3,
+     "stage": "tts_first_audio",
+     "ms": 100.7
+    },
+    {
+     "call_id": "interrupt-early-5adefc",
+     "turn": 3,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1973.5
+    },
+    {
+     "call_id": "interrupt-early-5adefc",
+     "turn": 3,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1983.8
+    },
+    {
+     "call_id": "interrupt-early-5adefc",
+     "turn": 3,
+     "stage": "llm_first_text",
+     "ms": 1201.3
+    }
+   ],
+   "tool_calls": [
+    {
+     "call_id": "interrupt-early-5adefc",
+     "turn": 1,
+     "tool": "lookup_order",
+     "arguments": "{\"order_id\": \"5180\"}",
+     "result": "null",
+     "ms": 0.0,
+     "status": "read back"
+    },
+    {
+     "call_id": "interrupt-early-5adefc",
+     "turn": 2,
+     "tool": "lookup_order",
+     "arguments": "{\"order_id\": \"5180\"}",
+     "result": "{\"found\": true, \"order_id\": \"5180\", \"status\": \"delayed at the depot\", \"when\": \"Friday the 20th at the latest\", \"item\": \"a monitor arm\"}",
+     "ms": 0.0,
+     "status": "ok"
+    }
+   ],
+   "events": [
+    {
+     "call_id": "interrupt-early-5adefc",
+     "t_ms": 4.4,
+     "kind": "line",
+     "detail": "{\"text\": \"Hi, you're through to the support desk. I'm an AI assistant, and you can ask for a person at any time. How can I help?\"}",
+     "turn": 0
+    },
+    {
+     "call_id": "interrupt-early-5adefc",
+     "t_ms": 7118.3,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 0
+    },
+    {
+     "call_id": "interrupt-early-5adefc",
+     "t_ms": 11167.8,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 0.0}",
+     "turn": 1
+    },
+    {
+     "call_id": "interrupt-early-5adefc",
+     "t_ms": 11183.0,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"What's the status of Order 5180?\", \"confidence\": 0.8792099872009961}",
+     "turn": 1
+    },
+    {
+     "call_id": "interrupt-early-5adefc",
+     "t_ms": 16187.2,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 1
+    },
+    {
+     "call_id": "interrupt-early-5adefc",
+     "t_ms": 18112.0,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 0.0}",
+     "turn": 2
+    },
+    {
+     "call_id": "interrupt-early-5adefc",
+     "t_ms": 18125.8,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"Yes, that's right.\", \"confidence\": 0.9067856757705139}",
+     "turn": 2
+    },
+    {
+     "call_id": "interrupt-early-5adefc",
+     "t_ms": 19994.9,
+     "kind": "barge_in_pause",
+     "detail": "{\"ms\": 225.30833299970254}",
+     "turn": 2
+    },
+    {
+     "call_id": "interrupt-early-5adefc",
+     "t_ms": 20907.6,
+     "kind": "barge_in_stopped",
+     "detail": "{\"why\": \"Action.\", \"heard\": \"Let me check that o\"}",
+     "turn": 2
+    },
+    {
+     "call_id": "interrupt-early-5adefc",
+     "t_ms": 20911.2,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 2
+    },
+    {
+     "call_id": "interrupt-early-5adefc",
+     "t_ms": 22784.8,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 0.1}",
+     "turn": 3
+    },
+    {
+     "call_id": "interrupt-early-5adefc",
+     "t_ms": 22800.2,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"Actually, is it still coming this week?\", \"confidence\": 0.9282127420333522}",
+     "turn": 3
+    },
+    {
+     "call_id": "interrupt-early-5adefc",
+     "t_ms": 35551.3,
+     "kind": "end",
+     "detail": "\"caller hung up\"",
+     "turn": 3
+    }
+   ]
+  },
+  {
+   "call": {
+    "id": "interrupt-late-de6440",
+    "started": 1795795645.2818437,
+    "ended": 1795795686.0420415,
+    "how_it_ended": "caller hung up",
+    "engines": "{\"vad\": \"silero\", \"asr\": \"faster-whisper:base.en\", \"tts\": \"piper:en_US-lessac-medium\", \"turn\": \"silence+text-550/1400ms\"}",
+    "agent": "anthropic:claude-haiku-5-5",
+    "source": "test call"
+   },
+   "turns": [
+    {
+     "call_id": "interrupt-late-de6440",
+     "turn": 1,
+     "caller_text": "Check order 6203 for me.",
+     "agent_text": "Just to check, that's order six two zero three. Is that right?",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": "[{\"value\": \"6203\", \"outcome\": \"read back\", \"line\": \"Just to check, that's order six two zero three. Is that right?\"}]"
+    },
+    {
+     "call_id": "interrupt-late-de6440",
+     "turn": 2,
+     "caller_text": "Yes, that's right.",
+     "agent_text": "Let me check that order. Order 6203 is an office chair, and it's currently being packed. It's scheduled for Monday the 23rd.",
+     "heard_text": "Let me check that order. Order 6203 is an offi",
+     "interrupted": 1,
+     "readback": "[{\"value\": \"6203\", \"outcome\": \"confirmed\"}]"
+    },
+    {
+     "call_id": "interrupt-late-de6440",
+     "turn": 3,
+     "caller_text": "Okay, and how do returns work?",
+     "agent_text": "Let me look that up. Sorry, my last answer cut off. Order 6203, an office chair, is being packed and is due Monday the 23rd. On returns, you can send back anything within 30 days for a full refund, as long as it is unused and still in its box.",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": null
+    }
+   ],
+   "timings": [
+    {
+     "call_id": "interrupt-late-de6440",
+     "turn": 1,
+     "stage": "endpoint_wait",
+     "ms": 575.0
+    },
+    {
+     "call_id": "interrupt-late-de6440",
+     "turn": 1,
+     "stage": "asr_final",
+     "ms": 4.1
+    },
+    {
+     "call_id": "interrupt-late-de6440",
+     "turn": 1,
+     "stage": "first_sentence_ready",
+     "ms": 1702.9
+    },
+    {
+     "call_id": "interrupt-late-de6440",
+     "turn": 1,
+     "stage": "llm_first_text",
+     "ms": 1103.1
+    },
+    {
+     "call_id": "interrupt-late-de6440",
+     "turn": 1,
+     "stage": "tts_first_audio",
+     "ms": 82.4
+    },
+    {
+     "call_id": "interrupt-late-de6440",
+     "turn": 1,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1793.8
+    },
+    {
+     "call_id": "interrupt-late-de6440",
+     "turn": 1,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1798.7
+    },
+    {
+     "call_id": "interrupt-late-de6440",
+     "turn": 2,
+     "stage": "endpoint_wait",
+     "ms": 575.4
+    },
+    {
+     "call_id": "interrupt-late-de6440",
+     "turn": 2,
+     "stage": "asr_final",
+     "ms": 4.0
+    },
+    {
+     "call_id": "interrupt-late-de6440",
+     "turn": 2,
+     "stage": "first_sentence_ready",
+     "ms": 1244.5
+    },
+    {
+     "call_id": "interrupt-late-de6440",
+     "turn": 2,
+     "stage": "tts_first_audio",
+     "ms": 56.1
+    },
+    {
+     "call_id": "interrupt-late-de6440",
+     "turn": 2,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1309.8
+    },
+    {
+     "call_id": "interrupt-late-de6440",
+     "turn": 2,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1314.0
+    },
+    {
+     "call_id": "interrupt-late-de6440",
+     "turn": 2,
+     "stage": "llm_first_text",
+     "ms": 643.3
+    },
+    {
+     "call_id": "interrupt-late-de6440",
+     "turn": 3,
+     "stage": "endpoint_wait",
+     "ms": 575.7
+    },
+    {
+     "call_id": "interrupt-late-de6440",
+     "turn": 3,
+     "stage": "asr_final",
+     "ms": 3.9
+    },
+    {
+     "call_id": "interrupt-late-de6440",
+     "turn": 3,
+     "stage": "first_sentence_ready",
+     "ms": 1597.8
+    },
+    {
+     "call_id": "interrupt-late-de6440",
+     "turn": 3,
+     "stage": "tts_first_audio",
+     "ms": 49.6
+    },
+    {
+     "call_id": "interrupt-late-de6440",
+     "turn": 3,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1656.0
+    },
+    {
+     "call_id": "interrupt-late-de6440",
+     "turn": 3,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1663.0
+    },
+    {
+     "call_id": "interrupt-late-de6440",
+     "turn": 3,
+     "stage": "llm_first_text",
+     "ms": 996.8
+    }
+   ],
+   "tool_calls": [
+    {
+     "call_id": "interrupt-late-de6440",
+     "turn": 1,
+     "tool": "lookup_order",
+     "arguments": "{\"order_id\": \"6203\"}",
+     "result": "null",
+     "ms": 0.0,
+     "status": "read back"
+    },
+    {
+     "call_id": "interrupt-late-de6440",
+     "turn": 2,
+     "tool": "lookup_order",
+     "arguments": "{\"order_id\": \"6203\"}",
+     "result": "{\"found\": true, \"order_id\": \"6203\", \"status\": \"being packed\", \"when\": \"Monday the 23rd\", \"item\": \"an office chair\"}",
+     "ms": 0.0,
+     "status": "ok"
+    },
+    {
+     "call_id": "interrupt-late-de6440",
+     "turn": 3,
+     "tool": "search_articles",
+     "arguments": "{\"query\": \"how do returns work\"}",
+     "result": "{\"articles\": [{\"title\": \"Returns\", \"text\": \"You can return anything within 30 days for a full refund, as long as it is unused and in its box.\"}]}",
+     "ms": 0.1,
+     "status": "ok"
+    }
+   ],
+   "events": [
+    {
+     "call_id": "interrupt-late-de6440",
+     "t_ms": 4.3,
+     "kind": "line",
+     "detail": "{\"text\": \"Hi, you're through to the support desk. I'm an AI assistant, and you can ask for a person at any time. How can I help?\"}",
+     "turn": 0
+    },
+    {
+     "call_id": "interrupt-late-de6440",
+     "t_ms": 7000.5,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 0
+    },
+    {
+     "call_id": "interrupt-late-de6440",
+     "t_ms": 10781.4,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 0.0}",
+     "turn": 1
+    },
+    {
+     "call_id": "interrupt-late-de6440",
+     "t_ms": 10797.2,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"Check order 6203 for me.\", \"confidence\": 0.7772523073843208}",
+     "turn": 1
+    },
+    {
+     "call_id": "interrupt-late-de6440",
+     "t_ms": 16440.3,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 1
+    },
+    {
+     "call_id": "interrupt-late-de6440",
+     "t_ms": 18364.7,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 0.0}",
+     "turn": 2
+    },
+    {
+     "call_id": "interrupt-late-de6440",
+     "t_ms": 18380.9,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"Yes, that's right.\", \"confidence\": 0.904828627407446}",
+     "turn": 2
+    },
+    {
+     "call_id": "interrupt-late-de6440",
+     "t_ms": 21880.6,
+     "kind": "barge_in_pause",
+     "detail": "{\"ms\": 229.2932819982525}",
+     "turn": 2
+    },
+    {
+     "call_id": "interrupt-late-de6440",
+     "t_ms": 22763.9,
+     "kind": "barge_in_stopped",
+     "detail": "{\"why\": \"kept talking\", \"heard\": \"Let me check that order. Order 6203 is an offi\"}",
+     "turn": 2
+    },
+    {
+     "call_id": "interrupt-late-de6440",
+     "t_ms": 22768.1,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 2
+    },
+    {
+     "call_id": "interrupt-late-de6440",
+     "t_ms": 24445.4,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 0.0}",
+     "turn": 3
+    },
+    {
+     "call_id": "interrupt-late-de6440",
+     "t_ms": 24460.8,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"Okay, and how do returns work?\", \"confidence\": 0.8160976858519561}",
+     "turn": 3
+    },
+    {
+     "call_id": "interrupt-late-de6440",
+     "t_ms": 40765.1,
+     "kind": "end",
+     "detail": "\"caller hung up\"",
+     "turn": 3
+    }
+   ]
+  },
+  {
+   "call": {
+    "id": "interrupt-in-noise-450b4e",
+    "started": 1795795686.1092033,
+    "ended": 1795795719.470561,
+    "how_it_ended": "caller hung up",
+    "engines": "{\"vad\": \"silero\", \"asr\": \"faster-whisper:base.en\", \"tts\": \"piper:en_US-lessac-medium\", \"turn\": \"silence+text-550/1400ms\"}",
+    "agent": "anthropic:claude-haiku-5-5",
+    "source": "test call"
+   },
+   "turns": [
+    {
+     "call_id": "interrupt-in-noise-450b4e",
+     "turn": 1,
+     "caller_text": "Order 4471. Where is it?",
+     "agent_text": "Just to check, that's order four four seven one. Is that right?",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": "[{\"value\": \"4471\", \"outcome\": \"read back\", \"line\": \"Just to check, that's order four four seven one. Is that right?\"}]"
+    },
+    {
+     "call_id": "interrupt-in-noise-450b4e",
+     "turn": 2,
+     "caller_text": "Yes, that's right.",
+     "agent_text": "Let me check that order. Order 4471, a desk lamp, was delivered on Tuesday the 17th. Is there anything else I can help you with?",
+     "heard_text": "Let me check that order. O",
+     "interrupted": 1,
+     "readback": "[{\"value\": \"4471\", \"outcome\": \"confirmed\"}]"
+    },
+    {
+     "call_id": "interrupt-in-noise-450b4e",
+     "turn": 3,
+     "caller_text": "Hang on, can I get a refund instead?",
+     "agent_text": "Let me look that up. I'm sorry, I don't know the refund policy for this, and I can't answer it from here. I can pass you to a colleague who can help. Would you like that?",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": null
+    }
+   ],
+   "timings": [
+    {
+     "call_id": "interrupt-in-noise-450b4e",
+     "turn": 1,
+     "stage": "endpoint_wait",
+     "ms": 575.2
+    },
+    {
+     "call_id": "interrupt-in-noise-450b4e",
+     "turn": 1,
+     "stage": "asr_final",
+     "ms": 419.4
+    },
+    {
+     "call_id": "interrupt-in-noise-450b4e",
+     "turn": 1,
+     "stage": "first_sentence_ready",
+     "ms": 2287.4
+    },
+    {
+     "call_id": "interrupt-in-noise-450b4e",
+     "turn": 1,
+     "stage": "llm_first_text",
+     "ms": 1270.0
+    },
+    {
+     "call_id": "interrupt-in-noise-450b4e",
+     "turn": 1,
+     "stage": "tts_first_audio",
+     "ms": 67.5
+    },
+    {
+     "call_id": "interrupt-in-noise-450b4e",
+     "turn": 1,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 2363.6
+    },
+    {
+     "call_id": "interrupt-in-noise-450b4e",
+     "turn": 1,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 2368.2
+    },
+    {
+     "call_id": "interrupt-in-noise-450b4e",
+     "turn": 2,
+     "stage": "endpoint_wait",
+     "ms": 575.9
+    },
+    {
+     "call_id": "interrupt-in-noise-450b4e",
+     "turn": 2,
+     "stage": "asr_final",
+     "ms": 3.8
+    },
+    {
+     "call_id": "interrupt-in-noise-450b4e",
+     "turn": 2,
+     "stage": "first_sentence_ready",
+     "ms": 1262.6
+    },
+    {
+     "call_id": "interrupt-in-noise-450b4e",
+     "turn": 2,
+     "stage": "tts_first_audio",
+     "ms": 36.5
+    },
+    {
+     "call_id": "interrupt-in-noise-450b4e",
+     "turn": 2,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1307.7
+    },
+    {
+     "call_id": "interrupt-in-noise-450b4e",
+     "turn": 2,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1312.7
+    },
+    {
+     "call_id": "interrupt-in-noise-450b4e",
+     "turn": 2,
+     "stage": "llm_first_text",
+     "ms": 661.1
+    },
+    {
+     "call_id": "interrupt-in-noise-450b4e",
+     "turn": 3,
+     "stage": "endpoint_wait",
+     "ms": 575.4
+    },
+    {
+     "call_id": "interrupt-in-noise-450b4e",
+     "turn": 3,
+     "stage": "asr_final",
+     "ms": 4.2
+    },
+    {
+     "call_id": "interrupt-in-noise-450b4e",
+     "turn": 3,
+     "stage": "first_sentence_ready",
+     "ms": 1369.7
+    },
+    {
+     "call_id": "interrupt-in-noise-450b4e",
+     "turn": 3,
+     "stage": "tts_first_audio",
+     "ms": 30.3
+    },
+    {
+     "call_id": "interrupt-in-noise-450b4e",
+     "turn": 3,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1408.0
+    },
+    {
+     "call_id": "interrupt-in-noise-450b4e",
+     "turn": 3,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1413.2
+    },
+    {
+     "call_id": "interrupt-in-noise-450b4e",
+     "turn": 3,
+     "stage": "llm_first_text",
+     "ms": 768.6
+    }
+   ],
+   "tool_calls": [
+    {
+     "call_id": "interrupt-in-noise-450b4e",
+     "turn": 1,
+     "tool": "lookup_order",
+     "arguments": "{\"order_id\": \"4471\"}",
+     "result": "null",
+     "ms": 0.0,
+     "status": "read back"
+    },
+    {
+     "call_id": "interrupt-in-noise-450b4e",
+     "turn": 2,
+     "tool": "lookup_order",
+     "arguments": "{\"order_id\": \"4471\"}",
+     "result": "{\"found\": true, \"order_id\": \"4471\", \"status\": \"delivered\", \"when\": \"Tuesday the 17th\", \"item\": \"a desk lamp\"}",
+     "ms": 0.0,
+     "status": "ok"
+    },
+    {
+     "call_id": "interrupt-in-noise-450b4e",
+     "turn": 3,
+     "tool": "search_articles",
+     "arguments": "{\"query\": \"refund for a delivered desk lamp order\"}",
+     "result": "{\"articles\": [], \"note\": \"No help article answers this question. Do not answer it from general knowledge: say you do not know, and offer to pass the caller to a colleague.\"}",
+     "ms": 0.1,
+     "status": "ok"
+    }
+   ],
+   "events": [
+    {
+     "call_id": "interrupt-in-noise-450b4e",
+     "t_ms": 4.2,
+     "kind": "line",
+     "detail": "{\"text\": \"Hi, you're through to the support desk. I'm an AI assistant, and you can ask for a person at any time. How can I help?\"}",
+     "turn": 0
+    },
+    {
+     "call_id": "interrupt-in-noise-450b4e",
+     "t_ms": 6882.4,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 0
+    },
+    {
+     "call_id": "interrupt-in-noise-450b4e",
+     "t_ms": 11207.9,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"Order 4471. Where is it?\", \"confidence\": 0.8214750459447465}",
+     "turn": 1
+    },
+    {
+     "call_id": "interrupt-in-noise-450b4e",
+     "t_ms": 16818.3,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 1
+    },
+    {
+     "call_id": "interrupt-in-noise-450b4e",
+     "t_ms": 18744.3,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 0.0}",
+     "turn": 2
+    },
+    {
+     "call_id": "interrupt-in-noise-450b4e",
+     "t_ms": 18759.9,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"Yes, that's right.\", \"confidence\": 0.8738070412033009}",
+     "turn": 2
+    },
+    {
+     "call_id": "interrupt-in-noise-450b4e",
+     "t_ms": 20914.5,
+     "kind": "barge_in_pause",
+     "detail": "{\"ms\": 188.70429700109526}",
+     "turn": 2
+    },
+    {
+     "call_id": "interrupt-in-noise-450b4e",
+     "t_ms": 22034.3,
+     "kind": "barge_in_stopped",
+     "detail": "{\"why\": \"I'm\", \"heard\": \"Let me check that order. O\"}",
+     "turn": 2
+    },
+    {
+     "call_id": "interrupt-in-noise-450b4e",
+     "t_ms": 22038.1,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 2
+    },
+    {
+     "call_id": "interrupt-in-noise-450b4e",
+     "t_ms": 23639.2,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 0.0}",
+     "turn": 3
+    },
+    {
+     "call_id": "interrupt-in-noise-450b4e",
+     "t_ms": 23655.6,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"Hang on, can I get a refund instead?\", \"confidence\": 0.9536610556449344}",
+     "turn": 3
+    },
+    {
+     "call_id": "interrupt-in-noise-450b4e",
+     "t_ms": 33366.5,
+     "kind": "end",
+     "detail": "\"caller hung up\"",
+     "turn": 3
+    }
+   ]
+  },
+  {
+   "call": {
+    "id": "interrupt-with-echo-37d4af",
+    "started": 1795795719.5376372,
+    "ended": 1795795756.8876703,
+    "how_it_ended": "caller hung up",
+    "engines": "{\"vad\": \"silero\", \"asr\": \"faster-whisper:base.en\", \"tts\": \"piper:en_US-lessac-medium\", \"turn\": \"silence+text-550/1400ms\"}",
+    "agent": "anthropic:claude-haiku-5-5",
+    "source": "test call"
+   },
+   "turns": [
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "turn": 0,
+     "caller_text": null,
+     "agent_text": null,
+     "heard_text": "Hi, you're through to the support des",
+     "interrupted": 1,
+     "readback": null
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "turn": 1,
+     "caller_text": "support desk.",
+     "agent_text": null,
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": null
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "turn": 2,
+     "caller_text": "Where is Order 4472?",
+     "agent_text": "So you know, I'm an AI assistant, not a person. Just to check, that's order four four seven two. Is that right?",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": "[{\"value\": \"4472\", \"outcome\": \"read back\", \"line\": \"Just to check, that's order four four seven two. Is that right?\"}]"
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "turn": 3,
+     "caller_text": "Yes, that's right.",
+     "agent_text": "Let me check that order. Order 4472, two bookshelves, is out for delivery and should arrive today before 6 pm.",
+     "heard_text": "Let me check that or",
+     "interrupted": 1,
+     "readback": "[{\"value\": \"4472\", \"outcome\": \"confirmed\"}]"
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "turn": 4,
+     "caller_text": "Can it come tomorrow instead?",
+     "agent_text": "Let me look that up. I'm sorry, I don't know whether that's possible. Order 4472, two bookshelves, is out for delivery today before 6 pm. Would you like me to pass you to a colleague who can check rescheduling for you?",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": null
+    }
+   ],
+   "timings": [
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "turn": 1,
+     "stage": "endpoint_wait",
+     "ms": 895.7
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "turn": 1,
+     "stage": "asr_final",
+     "ms": 3.4
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "turn": 1,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 991.4
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "turn": 2,
+     "stage": "endpoint_wait",
+     "ms": 576.1
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "turn": 2,
+     "stage": "asr_final",
+     "ms": 32.6
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "turn": 2,
+     "stage": "first_sentence_ready",
+     "ms": 633.9
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "turn": 2,
+     "stage": "tts_first_audio",
+     "ms": 75.7
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "turn": 2,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 717.9
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "turn": 2,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 734.5
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "turn": 2,
+     "stage": "llm_first_text",
+     "ms": 1197.6
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "turn": 3,
+     "stage": "endpoint_wait",
+     "ms": 575.4
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "turn": 3,
+     "stage": "asr_final",
+     "ms": 3.0
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "turn": 3,
+     "stage": "first_sentence_ready",
+     "ms": 1265.5
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "turn": 3,
+     "stage": "tts_first_audio",
+     "ms": 36.4
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "turn": 3,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1310.4
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "turn": 3,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1315.0
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "turn": 3,
+     "stage": "llm_first_text",
+     "ms": 669.2
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "turn": 4,
+     "stage": "endpoint_wait",
+     "ms": 575.3
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "turn": 4,
+     "stage": "asr_final",
+     "ms": 118.8
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "turn": 4,
+     "stage": "first_sentence_ready",
+     "ms": 1479.3
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "turn": 4,
+     "stage": "tts_first_audio",
+     "ms": 30.1
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "turn": 4,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1518.7
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "turn": 4,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1534.9
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "turn": 4,
+     "stage": "llm_first_text",
+     "ms": 765.3
+    }
+   ],
+   "tool_calls": [
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "turn": 2,
+     "tool": "lookup_order",
+     "arguments": "{\"order_id\": \"4472\"}",
+     "result": "null",
+     "ms": 0.0,
+     "status": "read back"
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "turn": 3,
+     "tool": "lookup_order",
+     "arguments": "{\"order_id\": \"4472\"}",
+     "result": "{\"found\": true, \"order_id\": \"4472\", \"status\": \"out for delivery\", \"when\": \"today before 6 pm\", \"item\": \"two bookshelves\"}",
+     "ms": 0.0,
+     "status": "ok"
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "turn": 4,
+     "tool": "search_articles",
+     "arguments": "{\"query\": \"can I reschedule delivery to a different day\"}",
+     "result": "{\"articles\": [], \"note\": \"No help article answers this question. Do not answer it from general knowledge: say you do not know, and offer to pass the caller to a colleague.\"}",
+     "ms": 0.1,
+     "status": "ok"
+    }
+   ],
+   "events": [
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "t_ms": 4.3,
+     "kind": "line",
+     "detail": "{\"text\": \"Hi, you're through to the support desk. I'm an AI assistant, and you can ask for a person at any time. How can I help?\"}",
+     "turn": 0
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "t_ms": 1894.2,
+     "kind": "barge_in_pause",
+     "detail": "{\"ms\": 288.49069599891664}",
+     "turn": 0
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "t_ms": 2234.6,
+     "kind": "barge_in_stopped",
+     "detail": "{\"why\": \"support desk.\", \"heard\": \"Hi, you're through to the support des\"}",
+     "turn": 0
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "t_ms": 2238.9,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 0
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "t_ms": 3114.5,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 0.0}",
+     "turn": 1
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "t_ms": 3130.5,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"support desk.\", \"confidence\": 0.23521292388891038}",
+     "turn": 1
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "t_ms": 3133.8,
+     "kind": "line",
+     "detail": "{\"text\": \"Sorry, I didn't catch that. Could you say it again?\"}",
+     "turn": 1
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "t_ms": 6725.9,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 1
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "t_ms": 10408.7,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 28.2}",
+     "turn": 2
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "t_ms": 10425.0,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"Where is Order 4472?\", \"confidence\": 0.80755135940847}",
+     "turn": 2
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "t_ms": 10428.7,
+     "kind": "disclosure_again",
+     "detail": "null",
+     "turn": 2
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "t_ms": 17894.4,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 2
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "t_ms": 19818.5,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 0.0}",
+     "turn": 3
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "t_ms": 19830.7,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"Yes, that's right.\", \"confidence\": 0.9110062543294094}",
+     "turn": 3
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "t_ms": 21765.6,
+     "kind": "barge_in_pause",
+     "detail": "{\"ms\": 168.40715099897352}",
+     "turn": 3
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "t_ms": 22063.3,
+     "kind": "barge_in_stopped",
+     "detail": "{\"why\": \"Can it?\", \"heard\": \"Let me check that or\"}",
+     "turn": 3
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "t_ms": 22068.3,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 3
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "t_ms": 23838.1,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 114.1}",
+     "turn": 4
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "t_ms": 23852.4,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"Can it come tomorrow instead?\", \"confidence\": 0.8786029036105172}",
+     "turn": 4
+    },
+    {
+     "call_id": "interrupt-with-echo-37d4af",
+     "t_ms": 37354.8,
+     "kind": "end",
+     "detail": "\"caller hung up\"",
+     "turn": 4
+    }
+   ]
+  },
+  {
+   "call": {
+    "id": "backchannel-then-interrupt-90bc43",
+    "started": 1795795756.954363,
+    "ended": 1795795796.4509704,
+    "how_it_ended": "caller hung up",
+    "engines": "{\"vad\": \"silero\", \"asr\": \"faster-whisper:base.en\", \"tts\": \"piper:en_US-lessac-medium\", \"turn\": \"silence+text-550/1400ms\"}",
+    "agent": "anthropic:claude-haiku-5-5",
+    "source": "test call"
+   },
+   "turns": [
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "turn": 1,
+     "caller_text": "Order 5180 please.",
+     "agent_text": "Just to check, that's order five one eight zero. Is that right?",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": "[{\"value\": \"5180\", \"outcome\": \"read back\", \"line\": \"Just to check, that's order five one eight zero. Is that right?\"}]"
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "turn": 2,
+     "caller_text": "Yes, that's right.",
+     "agent_text": "Let me check that order. Order 5180, for a monitor arm, is delayed at the depot. It is now expected by Friday the 20th at the latest.",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": "[{\"value\": \"5180\", \"outcome\": \"confirmed\"}]"
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "turn": 3,
+     "caller_text": "Thanks and how long do deliveries take?",
+     "agent_text": "Let me look that up. Most orders arrive in three to five working days. Large furniture can take up to ten working days.",
+     "heard_text": "Let me look that ",
+     "interrupted": 1,
+     "readback": null
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "turn": 4,
+     "caller_text": "Never mind. That's all. Thank you.",
+     "agent_text": "You're welcome. Have a good day.",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": null
+    }
+   ],
+   "timings": [
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "turn": 1,
+     "stage": "endpoint_wait",
+     "ms": 576.1
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "turn": 1,
+     "stage": "asr_final",
+     "ms": 656.1
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "turn": 1,
+     "stage": "first_sentence_ready",
+     "ms": 2538.3
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "turn": 1,
+     "stage": "llm_first_text",
+     "ms": 1286.1
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "turn": 1,
+     "stage": "tts_first_audio",
+     "ms": 110.1
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "turn": 1,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 2656.8
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "turn": 1,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 2661.9
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "turn": 2,
+     "stage": "endpoint_wait",
+     "ms": 575.5
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "turn": 2,
+     "stage": "asr_final",
+     "ms": 3.9
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "turn": 2,
+     "stage": "first_sentence_ready",
+     "ms": 1286.0
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "turn": 2,
+     "stage": "tts_first_audio",
+     "ms": 36.2
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "turn": 2,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1331.3
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "turn": 2,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1343.1
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "turn": 2,
+     "stage": "llm_first_text",
+     "ms": 684.0
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "turn": 3,
+     "stage": "endpoint_wait",
+     "ms": 575.7
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "turn": 3,
+     "stage": "asr_final",
+     "ms": 3.7
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "turn": 3,
+     "stage": "first_sentence_ready",
+     "ms": 1352.1
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "turn": 3,
+     "stage": "tts_first_audio",
+     "ms": 32.7
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "turn": 3,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1393.1
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "turn": 3,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1408.2
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "turn": 3,
+     "stage": "llm_first_text",
+     "ms": 751.8
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "turn": 4,
+     "stage": "endpoint_wait",
+     "ms": 575.7
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "turn": 4,
+     "stage": "asr_final",
+     "ms": 3.9
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "turn": 4,
+     "stage": "first_sentence_ready",
+     "ms": 1172.8
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "turn": 4,
+     "stage": "llm_first_text",
+     "ms": 572.1
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "turn": 4,
+     "stage": "tts_first_audio",
+     "ms": 34.4
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "turn": 4,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1216.1
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "turn": 4,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1220.5
+    }
+   ],
+   "tool_calls": [
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "turn": 1,
+     "tool": "lookup_order",
+     "arguments": "{\"order_id\": \"5180\"}",
+     "result": "null",
+     "ms": 0.0,
+     "status": "read back"
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "turn": 2,
+     "tool": "lookup_order",
+     "arguments": "{\"order_id\": \"5180\"}",
+     "result": "{\"found\": true, \"order_id\": \"5180\", \"status\": \"delayed at the depot\", \"when\": \"Friday the 20th at the latest\", \"item\": \"a monitor arm\"}",
+     "ms": 0.0,
+     "status": "ok"
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "turn": 3,
+     "tool": "search_articles",
+     "arguments": "{\"query\": \"how long do deliveries take\"}",
+     "result": "{\"articles\": [{\"title\": \"Delivery times\", \"text\": \"Most orders arrive in three to five working days; large furniture can take up to ten.\"}]}",
+     "ms": 0.1,
+     "status": "ok"
+    }
+   ],
+   "events": [
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "t_ms": 4.5,
+     "kind": "line",
+     "detail": "{\"text\": \"Hi, you're through to the support desk. I'm an AI assistant, and you can ask for a person at any time. How can I help?\"}",
+     "turn": 0
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "t_ms": 6927.2,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 0
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "t_ms": 11305.7,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"Order 5180 please.\", \"confidence\": 0.7693385610296702}",
+     "turn": 1
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "t_ms": 17032.4,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 1
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "t_ms": 18957.6,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 0.0}",
+     "turn": 2
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "t_ms": 18974.1,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"Yes, that's right.\", \"confidence\": 0.904828627407446}",
+     "turn": 2
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "t_ms": 20712.4,
+     "kind": "barge_in_pause",
+     "detail": "{\"ms\": 191.5326050002477}",
+     "turn": 2
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "t_ms": 21686.0,
+     "kind": "barge_in_resumed",
+     "detail": "\"Aha!\"",
+     "turn": 2
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "t_ms": 29672.4,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 2
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "t_ms": 32653.0,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 0.0}",
+     "turn": 3
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "t_ms": 32668.4,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"Thanks and how long do deliveries take?\", \"confidence\": 0.9015345780144624}",
+     "turn": 3
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "t_ms": 34504.7,
+     "kind": "barge_in_pause",
+     "detail": "{\"ms\": 130.26824400003534}",
+     "turn": 3
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "t_ms": 35568.9,
+     "kind": "barge_in_stopped",
+     "detail": "{\"why\": \"nip\", \"heard\": \"Let me look that \"}",
+     "turn": 3
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "t_ms": 35572.7,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 3
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "t_ms": 37165.6,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 0.0}",
+     "turn": 4
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "t_ms": 37181.4,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"Never mind. That's all. Thank you.\", \"confidence\": 0.8109050023190554}",
+     "turn": 4
+    },
+    {
+     "call_id": "backchannel-then-interrupt-90bc43",
+     "t_ms": 39501.7,
+     "kind": "end",
+     "detail": "\"caller hung up\"",
+     "turn": 4
+    }
+   ]
+  },
+  {
+   "call": {
+    "id": "cough-during-answer-de4c5f",
+    "started": 1795795796.5185297,
+    "ended": 1795795822.5860262,
+    "how_it_ended": "caller hung up",
+    "engines": "{\"vad\": \"silero\", \"asr\": \"faster-whisper:base.en\", \"tts\": \"piper:en_US-lessac-medium\", \"turn\": \"silence+text-550/1400ms\"}",
+    "agent": "anthropic:claude-haiku-5-5",
+    "source": "test call"
+   },
+   "turns": [
+    {
+     "call_id": "cough-during-answer-de4c5f",
+     "turn": 1,
+     "caller_text": "What about order 6,203?",
+     "agent_text": "Just to check, that's order six two zero three. Is that right?",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": "[{\"value\": \"6203\", \"outcome\": \"read back\", \"line\": \"Just to check, that's order six two zero three. Is that right?\"}]"
+    },
+    {
+     "call_id": "cough-during-answer-de4c5f",
+     "turn": 2,
+     "caller_text": "Yes, that's right.",
+     "agent_text": "Let me check that order. Order 6203 is an office chair, and it's being packed now. It's scheduled for Monday the 23rd.",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": "[{\"value\": \"6203\", \"outcome\": \"confirmed\"}]"
+    }
+   ],
+   "timings": [
+    {
+     "call_id": "cough-during-answer-de4c5f",
+     "turn": 1,
+     "stage": "endpoint_wait",
+     "ms": 575.7
+    },
+    {
+     "call_id": "cough-during-answer-de4c5f",
+     "turn": 1,
+     "stage": "asr_final",
+     "ms": 3.8
+    },
+    {
+     "call_id": "cough-during-answer-de4c5f",
+     "turn": 1,
+     "stage": "first_sentence_ready",
+     "ms": 1768.4
+    },
+    {
+     "call_id": "cough-during-answer-de4c5f",
+     "turn": 1,
+     "stage": "llm_first_text",
+     "ms": 1168.6
+    },
+    {
+     "call_id": "cough-during-answer-de4c5f",
+     "turn": 1,
+     "stage": "tts_first_audio",
+     "ms": 86.1
+    },
+    {
+     "call_id": "cough-during-answer-de4c5f",
+     "turn": 1,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1864.0
+    },
+    {
+     "call_id": "cough-during-answer-de4c5f",
+     "turn": 1,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1888.5
+    },
+    {
+     "call_id": "cough-during-answer-de4c5f",
+     "turn": 2,
+     "stage": "endpoint_wait",
+     "ms": 575.8
+    },
+    {
+     "call_id": "cough-during-answer-de4c5f",
+     "turn": 2,
+     "stage": "asr_final",
+     "ms": 5.2
+    },
+    {
+     "call_id": "cough-during-answer-de4c5f",
+     "turn": 2,
+     "stage": "first_sentence_ready",
+     "ms": 1282.7
+    },
+    {
+     "call_id": "cough-during-answer-de4c5f",
+     "turn": 2,
+     "stage": "tts_first_audio",
+     "ms": 35.5
+    },
+    {
+     "call_id": "cough-during-answer-de4c5f",
+     "turn": 2,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1327.6
+    },
+    {
+     "call_id": "cough-during-answer-de4c5f",
+     "turn": 2,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1343.5
+    },
+    {
+     "call_id": "cough-during-answer-de4c5f",
+     "turn": 2,
+     "stage": "llm_first_text",
+     "ms": 680.4
+    }
+   ],
+   "tool_calls": [
+    {
+     "call_id": "cough-during-answer-de4c5f",
+     "turn": 1,
+     "tool": "lookup_order",
+     "arguments": "{\"order_id\": \"6203\"}",
+     "result": "null",
+     "ms": 0.0,
+     "status": "read back"
+    },
+    {
+     "call_id": "cough-during-answer-de4c5f",
+     "turn": 2,
+     "tool": "lookup_order",
+     "arguments": "{\"order_id\": \"6203\"}",
+     "result": "{\"found\": true, \"order_id\": \"6203\", \"status\": \"being packed\", \"when\": \"Monday the 23rd\", \"item\": \"an office chair\"}",
+     "ms": 0.0,
+     "status": "ok"
+    }
+   ],
+   "events": [
+    {
+     "call_id": "cough-during-answer-de4c5f",
+     "t_ms": 4.4,
+     "kind": "line",
+     "detail": "{\"text\": \"Hi, you're through to the support desk. I'm an AI assistant, and you can ask for a person at any time. How can I help?\"}",
+     "turn": 0
+    },
+    {
+     "call_id": "cough-during-answer-de4c5f",
+     "t_ms": 6884.7,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 0
+    },
+    {
+     "call_id": "cough-during-answer-de4c5f",
+     "t_ms": 10201.0,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 0.0}",
+     "turn": 1
+    },
+    {
+     "call_id": "cough-during-answer-de4c5f",
+     "t_ms": 10215.7,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"What about order 6,203?\", \"confidence\": 0.8172443071281057}",
+     "turn": 1
+    },
+    {
+     "call_id": "cough-during-answer-de4c5f",
+     "t_ms": 15955.5,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 1
+    },
+    {
+     "call_id": "cough-during-answer-de4c5f",
+     "t_ms": 17880.4,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 0.0}",
+     "turn": 2
+    },
+    {
+     "call_id": "cough-during-answer-de4c5f",
+     "t_ms": 17896.7,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"Yes, that's right.\", \"confidence\": 0.9067856757705139}",
+     "turn": 2
+    },
+    {
+     "call_id": "cough-during-answer-de4c5f",
+     "t_ms": 26071.9,
+     "kind": "end",
+     "detail": "\"caller hung up\"",
+     "turn": 2
+    }
+   ]
+  },
+  {
+   "call": {
+    "id": "slow-lookup-interrupted-a0aaca",
+    "started": 1795795822.6519308,
+    "ended": 1795795863.424191,
+    "how_it_ended": "caller hung up",
+    "engines": "{\"vad\": \"silero\", \"asr\": \"faster-whisper:base.en\", \"tts\": \"piper:en_US-lessac-medium\", \"turn\": \"silence+text-550/1400ms\"}",
+    "agent": "anthropic:claude-haiku-5-5",
+    "source": "test call"
+   },
+   "turns": [
+    {
+     "call_id": "slow-lookup-interrupted-a0aaca",
+     "turn": 1,
+     "caller_text": "Where is my order 4471?",
+     "agent_text": "Just to check, that's order four four seven one. Is that right?",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": "[{\"value\": \"4471\", \"outcome\": \"read back\", \"line\": \"Just to check, that's order four four seven one. Is that right?\"}]"
+    },
+    {
+     "call_id": "slow-lookup-interrupted-a0aaca",
+     "turn": 2,
+     "caller_text": "Yes, that's right.",
+     "agent_text": "Let me check that order. Your order 4471, a desk lamp, was delivered on Tuesday the 17th. Is there anything else I can help you with?",
+     "heard_text": "Let me check that order. Your ",
+     "interrupted": 1,
+     "readback": "[{\"value\": \"4471\", \"outcome\": \"confirmed\"}]"
+    },
+    {
+     "call_id": "slow-lookup-interrupted-a0aaca",
+     "turn": 3,
+     "caller_text": "Wait, I want to ask about returns.",
+     "agent_text": "Before we get to returns, I should correct my last message. Order 4471, a desk lamp, was delivered on Tuesday the 17th. Which return question do you have?I'm sorry, I don't have information on returns for that lamp. Would you like me to pass you to a colleague who can help?",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": null
+    }
+   ],
+   "timings": [
+    {
+     "call_id": "slow-lookup-interrupted-a0aaca",
+     "turn": 1,
+     "stage": "endpoint_wait",
+     "ms": 575.7
+    },
+    {
+     "call_id": "slow-lookup-interrupted-a0aaca",
+     "turn": 1,
+     "stage": "asr_final",
+     "ms": 4.4
+    },
+    {
+     "call_id": "slow-lookup-interrupted-a0aaca",
+     "turn": 1,
+     "stage": "first_sentence_ready",
+     "ms": 1287.0
+    },
+    {
+     "call_id": "slow-lookup-interrupted-a0aaca",
+     "turn": 1,
+     "stage": "llm_first_text",
+     "ms": 686.6
+    },
+    {
+     "call_id": "slow-lookup-interrupted-a0aaca",
+     "turn": 1,
+     "stage": "tts_first_audio",
+     "ms": 66.3
+    },
+    {
+     "call_id": "slow-lookup-interrupted-a0aaca",
+     "turn": 1,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1361.3
+    },
+    {
+     "call_id": "slow-lookup-interrupted-a0aaca",
+     "turn": 1,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1375.3
+    },
+    {
+     "call_id": "slow-lookup-interrupted-a0aaca",
+     "turn": 2,
+     "stage": "endpoint_wait",
+     "ms": 576.1
+    },
+    {
+     "call_id": "slow-lookup-interrupted-a0aaca",
+     "turn": 2,
+     "stage": "asr_final",
+     "ms": 4.0
+    },
+    {
+     "call_id": "slow-lookup-interrupted-a0aaca",
+     "turn": 2,
+     "stage": "first_sentence_ready",
+     "ms": 1359.6
+    },
+    {
+     "call_id": "slow-lookup-interrupted-a0aaca",
+     "turn": 2,
+     "stage": "tts_first_audio",
+     "ms": 37.4
+    },
+    {
+     "call_id": "slow-lookup-interrupted-a0aaca",
+     "turn": 2,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1405.6
+    },
+    {
+     "call_id": "slow-lookup-interrupted-a0aaca",
+     "turn": 2,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1410.8
+    },
+    {
+     "call_id": "slow-lookup-interrupted-a0aaca",
+     "turn": 2,
+     "stage": "llm_first_text",
+     "ms": 759.7
+    },
+    {
+     "call_id": "slow-lookup-interrupted-a0aaca",
+     "turn": 3,
+     "stage": "endpoint_wait",
+     "ms": 575.9
+    },
+    {
+     "call_id": "slow-lookup-interrupted-a0aaca",
+     "turn": 3,
+     "stage": "asr_final",
+     "ms": 4.1
+    },
+    {
+     "call_id": "slow-lookup-interrupted-a0aaca",
+     "turn": 3,
+     "stage": "first_sentence_ready",
+     "ms": 1601.8
+    },
+    {
+     "call_id": "slow-lookup-interrupted-a0aaca",
+     "turn": 3,
+     "stage": "tts_first_audio",
+     "ms": 87.9
+    },
+    {
+     "call_id": "slow-lookup-interrupted-a0aaca",
+     "turn": 3,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1699.9
+    },
+    {
+     "call_id": "slow-lookup-interrupted-a0aaca",
+     "turn": 3,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1706.2
+    },
+    {
+     "call_id": "slow-lookup-interrupted-a0aaca",
+     "turn": 3,
+     "stage": "llm_first_text",
+     "ms": 922.0
+    }
+   ],
+   "tool_calls": [
+    {
+     "call_id": "slow-lookup-interrupted-a0aaca",
+     "turn": 1,
+     "tool": "lookup_order",
+     "arguments": "{\"order_id\": \"4471\"}",
+     "result": "null",
+     "ms": 0.0,
+     "status": "read back"
+    },
+    {
+     "call_id": "slow-lookup-interrupted-a0aaca",
+     "turn": 2,
+     "tool": "lookup_order",
+     "arguments": "{\"order_id\": \"4471\"}",
+     "result": "{\"found\": true, \"order_id\": \"4471\", \"status\": \"delivered\", \"when\": \"Tuesday the 17th\", \"item\": \"a desk lamp\"}",
+     "ms": 1500.1,
+     "status": "ok"
+    },
+    {
+     "call_id": "slow-lookup-interrupted-a0aaca",
+     "turn": 3,
+     "tool": "search_articles",
+     "arguments": "{\"query\": \"returns policy for delivered desk lamp\"}",
+     "result": "{\"articles\": [], \"note\": \"No help article answers this question. Do not answer it from general knowledge: say you do not know, and offer to pass the caller to a colleague.\"}",
+     "ms": 1509.7,
+     "status": "ok"
+    }
+   ],
+   "events": [
+    {
+     "call_id": "slow-lookup-interrupted-a0aaca",
+     "t_ms": 4.2,
+     "kind": "line",
+     "detail": "{\"text\": \"Hi, you're through to the support desk. I'm an AI assistant, and you can ask for a person at any time. How can I help?\"}",
+     "turn": 0
+    },
+    {
+     "call_id": "slow-lookup-interrupted-a0aaca",
+     "t_ms": 6722.2,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 0
+    },
+    {
+     "call_id": "slow-lookup-interrupted-a0aaca",
+     "t_ms": 10569.2,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 0.0}",
+     "turn": 1
+    },
+    {
+     "call_id": "slow-lookup-interrupted-a0aaca",
+     "t_ms": 10585.2,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"Where is my order 4471?\", \"confidence\": 0.8108643613450336}",
+     "turn": 1
+    },
+    {
+     "call_id": "slow-lookup-interrupted-a0aaca",
+     "t_ms": 15299.8,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 1
+    },
+    {
+     "call_id": "slow-lookup-interrupted-a0aaca",
+     "t_ms": 17224.1,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 0.0}",
+     "turn": 2
+    },
+    {
+     "call_id": "slow-lookup-interrupted-a0aaca",
+     "t_ms": 17239.7,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"Yes, that's right.\", \"confidence\": 0.9110062543294094}",
+     "turn": 2
+    },
+    {
+     "call_id": "slow-lookup-interrupted-a0aaca",
+     "t_ms": 20707.9,
+     "kind": "barge_in_pause",
+     "detail": "{\"ms\": 256.6304530009802}",
+     "turn": 2
+    },
+    {
+     "call_id": "slow-lookup-interrupted-a0aaca",
+     "t_ms": 21041.8,
+     "kind": "barge_in_stopped",
+     "detail": "{\"why\": \"Wait\", \"heard\": \"Let me check that order. Your \"}",
+     "turn": 2
+    },
+    {
+     "call_id": "slow-lookup-interrupted-a0aaca",
+     "t_ms": 21045.9,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 2
+    },
+    {
+     "call_id": "slow-lookup-interrupted-a0aaca",
+     "t_ms": 23400.8,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 0.0}",
+     "turn": 3
+    },
+    {
+     "call_id": "slow-lookup-interrupted-a0aaca",
+     "t_ms": 23416.3,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"Wait, I want to ask about returns.\", \"confidence\": 0.8939902674400112}",
+     "turn": 3
+    },
+    {
+     "call_id": "slow-lookup-interrupted-a0aaca",
+     "t_ms": 40776.6,
+     "kind": "end",
+     "detail": "\"caller hung up\"",
+     "turn": 3
+    }
+   ]
+  },
+  {
+   "call": {
+    "id": "tool-fails-db4908",
+    "started": 1795795863.4911292,
+    "ended": 1795795899.2309635,
+    "how_it_ended": "transferred",
+    "engines": "{\"vad\": \"silero\", \"asr\": \"faster-whisper:base.en\", \"tts\": \"piper:en_US-lessac-medium\", \"turn\": \"silence+text-550/1400ms\"}",
+    "agent": "anthropic:claude-haiku-5-5",
+    "source": "test call"
+   },
+   "turns": [
+    {
+     "call_id": "tool-fails-db4908",
+     "turn": 1,
+     "caller_text": "Where's my order 4472?",
+     "agent_text": "Just to check, that's order four four seven two. Is that right?",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": "[{\"value\": \"4472\", \"outcome\": \"read back\", \"line\": \"Just to check, that's order four four seven two. Is that right?\"}]"
+    },
+    {
+     "call_id": "tool-fails-db4908",
+     "turn": 2,
+     "caller_text": "Yes, that's right.",
+     "agent_text": "Let me check that order. I'm sorry, the order system didn't respond. Would you like me to pass you to a colleague who can check on order 4472?",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": "[{\"value\": \"4472\", \"outcome\": \"confirmed\"}]"
+    },
+    {
+     "call_id": "tool-fails-db4908",
+     "turn": 3,
+     "caller_text": "Yes, that's right.",
+     "agent_text": "I'll put you through to a colleague now, with everything you've told me, so you won't need to repeat it. Please hold.",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": null
+    }
+   ],
+   "timings": [
+    {
+     "call_id": "tool-fails-db4908",
+     "turn": 1,
+     "stage": "endpoint_wait",
+     "ms": 576.9
+    },
+    {
+     "call_id": "tool-fails-db4908",
+     "turn": 1,
+     "stage": "asr_final",
+     "ms": 87.1
+    },
+    {
+     "call_id": "tool-fails-db4908",
+     "turn": 1,
+     "stage": "first_sentence_ready",
+     "ms": 2173.8
+    },
+    {
+     "call_id": "tool-fails-db4908",
+     "turn": 1,
+     "stage": "llm_first_text",
+     "ms": 1491.3
+    },
+    {
+     "call_id": "tool-fails-db4908",
+     "turn": 1,
+     "stage": "tts_first_audio",
+     "ms": 98.7
+    },
+    {
+     "call_id": "tool-fails-db4908",
+     "turn": 1,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 2280.7
+    },
+    {
+     "call_id": "tool-fails-db4908",
+     "turn": 1,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 2303.9
+    },
+    {
+     "call_id": "tool-fails-db4908",
+     "turn": 2,
+     "stage": "endpoint_wait",
+     "ms": 575.5
+    },
+    {
+     "call_id": "tool-fails-db4908",
+     "turn": 2,
+     "stage": "asr_final",
+     "ms": 3.0
+    },
+    {
+     "call_id": "tool-fails-db4908",
+     "turn": 2,
+     "stage": "first_sentence_ready",
+     "ms": 1233.5
+    },
+    {
+     "call_id": "tool-fails-db4908",
+     "turn": 2,
+     "stage": "tts_first_audio",
+     "ms": 37.5
+    },
+    {
+     "call_id": "tool-fails-db4908",
+     "turn": 2,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1279.7
+    },
+    {
+     "call_id": "tool-fails-db4908",
+     "turn": 2,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1284.9
+    },
+    {
+     "call_id": "tool-fails-db4908",
+     "turn": 2,
+     "stage": "llm_first_text",
+     "ms": 635.0
+    },
+    {
+     "call_id": "tool-fails-db4908",
+     "turn": 3,
+     "stage": "endpoint_wait",
+     "ms": 575.4
+    },
+    {
+     "call_id": "tool-fails-db4908",
+     "turn": 3,
+     "stage": "asr_final",
+     "ms": 4.1
+    },
+    {
+     "call_id": "tool-fails-db4908",
+     "turn": 3,
+     "stage": "first_sentence_ready",
+     "ms": 597.9
+    },
+    {
+     "call_id": "tool-fails-db4908",
+     "turn": 3,
+     "stage": "llm_first_text",
+     "ms": 0.2
+    },
+    {
+     "call_id": "tool-fails-db4908",
+     "turn": 3,
+     "stage": "tts_first_audio",
+     "ms": 123.4
+    },
+    {
+     "call_id": "tool-fails-db4908",
+     "turn": 3,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 730.0
+    },
+    {
+     "call_id": "tool-fails-db4908",
+     "turn": 3,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 736.2
+    }
+   ],
+   "tool_calls": [
+    {
+     "call_id": "tool-fails-db4908",
+     "turn": 1,
+     "tool": "lookup_order",
+     "arguments": "{\"order_id\": \"4472\"}",
+     "result": "null",
+     "ms": 0.0,
+     "status": "read back"
+    },
+    {
+     "call_id": "tool-fails-db4908",
+     "turn": 2,
+     "tool": "lookup_order",
+     "arguments": "{\"order_id\": \"4472\"}",
+     "result": "\"the lookup order system did not answer\"",
+     "ms": 0.0,
+     "status": "failed"
+    },
+    {
+     "call_id": "tool-fails-db4908",
+     "turn": 3,
+     "tool": "transfer",
+     "arguments": "{\"summary\": \"The caller said yes when offered a person.\"}",
+     "result": "{\"transferred\": true}",
+     "ms": 0.0,
+     "status": "ok"
+    }
+   ],
+   "events": [
+    {
+     "call_id": "tool-fails-db4908",
+     "t_ms": 4.8,
+     "kind": "line",
+     "detail": "{\"text\": \"Hi, you're through to the support desk. I'm an AI assistant, and you can ask for a person at any time. How can I help?\"}",
+     "turn": 0
+    },
+    {
+     "call_id": "tool-fails-db4908",
+     "t_ms": 6964.3,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 0
+    },
+    {
+     "call_id": "tool-fails-db4908",
+     "t_ms": 10867.9,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 82.3}",
+     "turn": 1
+    },
+    {
+     "call_id": "tool-fails-db4908",
+     "t_ms": 10883.0,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"Where's my order 4472?\", \"confidence\": 0.7740348485242584}",
+     "turn": 1
+    },
+    {
+     "call_id": "tool-fails-db4908",
+     "t_ms": 16379.5,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 1
+    },
+    {
+     "call_id": "tool-fails-db4908",
+     "t_ms": 18304.8,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 0.0}",
+     "turn": 2
+    },
+    {
+     "call_id": "tool-fails-db4908",
+     "t_ms": 18319.1,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"Yes, that's right.\", \"confidence\": 0.9068746596550868}",
+     "turn": 2
+    },
+    {
+     "call_id": "tool-fails-db4908",
+     "t_ms": 27771.7,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 2
+    },
+    {
+     "call_id": "tool-fails-db4908",
+     "t_ms": 29696.6,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 0.0}",
+     "turn": 3
+    },
+    {
+     "call_id": "tool-fails-db4908",
+     "t_ms": 29711.1,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"Yes, that's right.\", \"confidence\": 0.904828627407446}",
+     "turn": 3
+    },
+    {
+     "call_id": "tool-fails-db4908",
+     "t_ms": 29727.3,
+     "kind": "handoff",
+     "detail": "{\"call_id\": \"tool-fails-db4908\", \"at\": 1795795893.2, \"reason\": \"The caller said yes when offered a person.\", \"caller\": {\"name\": null, \"phone\": null}, \"asked\": [\"Where's my order 4472?\", \"Yes, that's right.\", \"Yes, that's right.\"], \"confirmed\": [{\"kind\": \"order\", \"value\": \"4472\", \"how\": \"read back and confirmed\"}], \"not_confirmed\": [], \"done\": [{\"tool\": \"lookup_order\", \"arguments\": {\"order_id\": \"4472\"}, \"status\": \"failed\", \"result\": \"the lookup order system did not answer\", \"said\": \"Tried to look up order 4472: the lookup order system did not answer.\"}], \"agent_note\": null}",
+     "turn": 3
+    },
+    {
+     "call_id": "tool-fails-db4908",
+     "t_ms": 35743.2,
+     "kind": "end",
+     "detail": "\"transferred\"",
+     "turn": 3
+    }
+   ]
+  },
+  {
+   "call": {
+    "id": "two-questions-and-interrupt-d17bf7",
+    "started": 1795795899.321301,
+    "ended": 1795795933.012382,
+    "how_it_ended": "caller hung up",
+    "engines": "{\"vad\": \"silero\", \"asr\": \"faster-whisper:base.en\", \"tts\": \"piper:en_US-lessac-medium\", \"turn\": \"silence+text-550/1400ms\"}",
+    "agent": "anthropic:claude-haiku-5-5",
+    "source": "test call"
+   },
+   "turns": [
+    {
+     "call_id": "two-questions-and-interrupt-d17bf7",
+     "turn": 1,
+     "caller_text": "Hi, I have a question about Order 6203.",
+     "agent_text": "Just to check, that's order six two zero three. Is that right?",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": "[{\"value\": \"6203\", \"outcome\": \"read back\", \"line\": \"Just to check, that's order six two zero three. Is that right?\"}]"
+    },
+    {
+     "call_id": "two-questions-and-interrupt-d17bf7",
+     "turn": 2,
+     "caller_text": "Yes, that's right.",
+     "agent_text": "Let me check that order. Order 6203 is for an office chair, and it's currently being packed. It's scheduled for Monday the 23rd. What would you like to know about it?",
+     "heard_text": "Let me check that order. Orde",
+     "interrupted": 1,
+     "readback": "[{\"value\": \"6203\", \"outcome\": \"confirmed\"}]"
+    },
+    {
+     "call_id": "two-questions-and-interrupt-d17bf7",
+     "turn": 3,
+     "caller_text": "And is there a way to change the delivery day?",
+     "agent_text": "Let me look that up. I'm sorry, I don't know whether the delivery day can be changed. I can pass you to a colleague who can help with that. Would you like me to do that?",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": null
+    }
+   ],
+   "timings": [
+    {
+     "call_id": "two-questions-and-interrupt-d17bf7",
+     "turn": 1,
+     "stage": "endpoint_wait",
+     "ms": 575.9
+    },
+    {
+     "call_id": "two-questions-and-interrupt-d17bf7",
+     "turn": 1,
+     "stage": "asr_final",
+     "ms": 145.9
+    },
+    {
+     "call_id": "two-questions-and-interrupt-d17bf7",
+     "turn": 1,
+     "stage": "first_sentence_ready",
+     "ms": 1864.9
+    },
+    {
+     "call_id": "two-questions-and-interrupt-d17bf7",
+     "turn": 1,
+     "stage": "llm_first_text",
+     "ms": 1125.9
+    },
+    {
+     "call_id": "two-questions-and-interrupt-d17bf7",
+     "turn": 1,
+     "stage": "tts_first_audio",
+     "ms": 64.8
+    },
+    {
+     "call_id": "two-questions-and-interrupt-d17bf7",
+     "turn": 1,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1938.8
+    },
+    {
+     "call_id": "two-questions-and-interrupt-d17bf7",
+     "turn": 1,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1951.3
+    },
+    {
+     "call_id": "two-questions-and-interrupt-d17bf7",
+     "turn": 2,
+     "stage": "endpoint_wait",
+     "ms": 576.0
+    },
+    {
+     "call_id": "two-questions-and-interrupt-d17bf7",
+     "turn": 2,
+     "stage": "asr_final",
+     "ms": 4.0
+    },
+    {
+     "call_id": "two-questions-and-interrupt-d17bf7",
+     "turn": 2,
+     "stage": "first_sentence_ready",
+     "ms": 1297.0
+    },
+    {
+     "call_id": "two-questions-and-interrupt-d17bf7",
+     "turn": 2,
+     "stage": "tts_first_audio",
+     "ms": 36.2
+    },
+    {
+     "call_id": "two-questions-and-interrupt-d17bf7",
+     "turn": 2,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1340.7
+    },
+    {
+     "call_id": "two-questions-and-interrupt-d17bf7",
+     "turn": 2,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1345.1
+    },
+    {
+     "call_id": "two-questions-and-interrupt-d17bf7",
+     "turn": 2,
+     "stage": "llm_first_text",
+     "ms": 698.1
+    },
+    {
+     "call_id": "two-questions-and-interrupt-d17bf7",
+     "turn": 3,
+     "stage": "endpoint_wait",
+     "ms": 575.9
+    },
+    {
+     "call_id": "two-questions-and-interrupt-d17bf7",
+     "turn": 3,
+     "stage": "asr_final",
+     "ms": 3.8
+    },
+    {
+     "call_id": "two-questions-and-interrupt-d17bf7",
+     "turn": 3,
+     "stage": "first_sentence_ready",
+     "ms": 1535.1
+    },
+    {
+     "call_id": "two-questions-and-interrupt-d17bf7",
+     "turn": 3,
+     "stage": "tts_first_audio",
+     "ms": 35.1
+    },
+    {
+     "call_id": "two-questions-and-interrupt-d17bf7",
+     "turn": 3,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 1580.2
+    },
+    {
+     "call_id": "two-questions-and-interrupt-d17bf7",
+     "turn": 3,
+     "stage": "end_of_speech_to_first_audio_heard",
+     "ms": 1599.8
+    },
+    {
+     "call_id": "two-questions-and-interrupt-d17bf7",
+     "turn": 3,
+     "stage": "llm_first_text",
+     "ms": 936.0
+    }
+   ],
+   "tool_calls": [
+    {
+     "call_id": "two-questions-and-interrupt-d17bf7",
+     "turn": 1,
+     "tool": "lookup_order",
+     "arguments": "{\"order_id\": \"6203\"}",
+     "result": "null",
+     "ms": 0.0,
+     "status": "read back"
+    },
+    {
+     "call_id": "two-questions-and-interrupt-d17bf7",
+     "turn": 2,
+     "tool": "lookup_order",
+     "arguments": "{\"order_id\": \"6203\"}",
+     "result": "{\"found\": true, \"order_id\": \"6203\", \"status\": \"being packed\", \"when\": \"Monday the 23rd\", \"item\": \"an office chair\"}",
+     "ms": 0.0,
+     "status": "ok"
+    },
+    {
+     "call_id": "two-questions-and-interrupt-d17bf7",
+     "turn": 3,
+     "tool": "search_articles",
+     "arguments": "{\"query\": \"how to change the delivery day for an order\"}",
+     "result": "{\"articles\": [], \"note\": \"No help article answers this question. Do not answer it from general knowledge: say you do not know, and offer to pass the caller to a colleague.\"}",
+     "ms": 0.1,
+     "status": "ok"
+    }
+   ],
+   "events": [
+    {
+     "call_id": "two-questions-and-interrupt-d17bf7",
+     "t_ms": 4.4,
+     "kind": "line",
+     "detail": "{\"text\": \"Hi, you're through to the support desk. I'm an AI assistant, and you can ask for a person at any time. How can I help?\"}",
+     "turn": 0
+    },
+    {
+     "call_id": "two-questions-and-interrupt-d17bf7",
+     "t_ms": 6299.9,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 0
+    },
+    {
+     "call_id": "two-questions-and-interrupt-d17bf7",
+     "t_ms": 11310.6,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 141.4}",
+     "turn": 1
+    },
+    {
+     "call_id": "two-questions-and-interrupt-d17bf7",
+     "t_ms": 11324.0,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"Hi, I have a question about Order 6203.\", \"confidence\": 0.8306583006991483}",
+     "turn": 1
+    },
+    {
+     "call_id": "two-questions-and-interrupt-d17bf7",
+     "t_ms": 16635.8,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 1
+    },
+    {
+     "call_id": "two-questions-and-interrupt-d17bf7",
+     "t_ms": 18592.5,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 0.0}",
+     "turn": 2
+    },
+    {
+     "call_id": "two-questions-and-interrupt-d17bf7",
+     "t_ms": 18606.2,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"Yes, that's right.\", \"confidence\": 0.8883218730908369}",
+     "turn": 2
+    },
+    {
+     "call_id": "two-questions-and-interrupt-d17bf7",
+     "t_ms": 21052.2,
+     "kind": "barge_in_pause",
+     "detail": "{\"ms\": 122.26932099656551}",
+     "turn": 2
+    },
+    {
+     "call_id": "two-questions-and-interrupt-d17bf7",
+     "t_ms": 21384.7,
+     "kind": "barge_in_stopped",
+     "detail": "{\"why\": \"and\", \"heard\": \"Let me check that order. Orde\"}",
+     "turn": 2
+    },
+    {
+     "call_id": "two-questions-and-interrupt-d17bf7",
+     "t_ms": 21388.7,
+     "kind": "caller_starts",
+     "detail": "null",
+     "turn": 2
+    },
+    {
+     "call_id": "two-questions-and-interrupt-d17bf7",
+     "t_ms": 23840.8,
+     "kind": "final_from_partial",
+     "detail": "{\"waited_ms\": 0.0}",
+     "turn": 3
+    },
+    {
+     "call_id": "two-questions-and-interrupt-d17bf7",
+     "t_ms": 23855.9,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"And is there a way to change the delivery day?\", \"confidence\": 0.902831411402042}",
+     "turn": 3
+    },
+    {
+     "call_id": "two-questions-and-interrupt-d17bf7",
+     "t_ms": 33696.2,
+     "kind": "end",
+     "detail": "\"caller hung up\"",
+     "turn": 3
+    }
+   ]
+  },
+  {
+   "call": {
+    "id": "keypad-offer-a5083b",
+    "started": 1795843246.9444268,
+    "ended": 1795843278.2961376,
+    "how_it_ended": "caller hung up",
+    "engines": "{\"vad\": \"energy\", \"asr\": \"scripted\", \"tts\": \"tone\", \"turn\": \"silence+text-550/1400ms\"}",
+    "agent": "scripted:desk-policy",
+    "source": "typed call"
+   },
+   "turns": [
+    {
+     "call_id": "keypad-offer-a5083b",
+     "turn": 1,
+     "caller_text": "Where is my order? It's 4471.",
+     "agent_text": "Just to check, that's order four four seven one. Is that right?",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": "[{\"value\": \"4471\", \"outcome\": \"read back\", \"line\": \"Just to check, that's order four four seven one. Is that right?\"}]"
+    },
+    {
+     "call_id": "keypad-offer-a5083b",
+     "turn": 2,
+     "caller_text": "No.",
+     "agent_text": "Sorry, I got that wrong. Please say the order number again, or key it in on your keypad and press the hash key.",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": "[{\"value\": \"4471\", \"outcome\": \"rejected\"}]"
+    },
+    {
+     "call_id": "keypad-offer-a5083b",
+     "turn": 3,
+     "caller_text": "4472",
+     "agent_text": "Let me check that order. Order four four seven two is out for delivery. That's two bookshelves, and it's due today before 6 pm. Is there anything else I can help with?",
+     "heard_text": null,
+     "interrupted": 0,
+     "readback": "[{\"value\": \"4472\", \"outcome\": \"keyed\"}]"
+    }
+   ],
+   "timings": [
+    {
+     "call_id": "keypad-offer-a5083b",
+     "turn": 1,
+     "stage": "first_sentence_ready",
+     "ms": 1.1
+    },
+    {
+     "call_id": "keypad-offer-a5083b",
+     "turn": 1,
+     "stage": "llm_first_text",
+     "ms": 0.7
+    },
+    {
+     "call_id": "keypad-offer-a5083b",
+     "turn": 1,
+     "stage": "tts_first_audio",
+     "ms": 11.3
+    },
+    {
+     "call_id": "keypad-offer-a5083b",
+     "turn": 1,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 19.5
+    },
+    {
+     "call_id": "keypad-offer-a5083b",
+     "turn": 2,
+     "stage": "first_sentence_ready",
+     "ms": 0.7
+    },
+    {
+     "call_id": "keypad-offer-a5083b",
+     "turn": 2,
+     "stage": "llm_first_text",
+     "ms": 0.2
+    },
+    {
+     "call_id": "keypad-offer-a5083b",
+     "turn": 2,
+     "stage": "tts_first_audio",
+     "ms": 13.5
+    },
+    {
+     "call_id": "keypad-offer-a5083b",
+     "turn": 2,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 23.8
+    },
+    {
+     "call_id": "keypad-offer-a5083b",
+     "turn": 3,
+     "stage": "first_sentence_ready",
+     "ms": 0.7
+    },
+    {
+     "call_id": "keypad-offer-a5083b",
+     "turn": 3,
+     "stage": "llm_first_text",
+     "ms": 0.2
+    },
+    {
+     "call_id": "keypad-offer-a5083b",
+     "turn": 3,
+     "stage": "tts_first_audio",
+     "ms": 11.7
+    },
+    {
+     "call_id": "keypad-offer-a5083b",
+     "turn": 3,
+     "stage": "end_of_speech_to_first_audio_sent",
+     "ms": 19.9
+    }
+   ],
+   "tool_calls": [
+    {
+     "call_id": "keypad-offer-a5083b",
+     "turn": 1,
+     "tool": "lookup_order",
+     "arguments": "{\"order_id\": \"4471\"}",
+     "result": "null",
+     "ms": 0.0,
+     "status": "read back"
+    },
+    {
+     "call_id": "keypad-offer-a5083b",
+     "turn": 3,
+     "tool": "lookup_order",
+     "arguments": "{\"order_id\": \"4472\"}",
+     "result": "{\"found\": true, \"order_id\": \"4472\", \"status\": \"out for delivery\", \"when\": \"today before 6 pm\", \"item\": \"two bookshelves\"}",
+     "ms": 0.0,
+     "status": "ok"
+    }
+   ],
+   "events": [
+    {
+     "call_id": "keypad-offer-a5083b",
+     "t_ms": 6.2,
+     "kind": "line",
+     "detail": "{\"text\": \"Hi, you're through to the support desk. I'm an AI assistant, and you can ask for a person at any time. How can I help?\"}",
+     "turn": 0
+    },
+    {
+     "call_id": "keypad-offer-a5083b",
+     "t_ms": 8336.0,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"Where is my order? It's 4471.\", \"confidence\": 1.0, \"typed\": true}",
+     "turn": 1
+    },
+    {
+     "call_id": "keypad-offer-a5083b",
+     "t_ms": 13186.9,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"No.\", \"confidence\": 1.0, \"typed\": true}",
+     "turn": 2
+    },
+    {
+     "call_id": "keypad-offer-a5083b",
+     "t_ms": 13206.9,
+     "kind": "keypad_offered",
+     "detail": "null",
+     "turn": 2
+    },
+    {
+     "call_id": "keypad-offer-a5083b",
+     "t_ms": 20918.2,
+     "kind": "caller_turn",
+     "detail": "{\"text\": \"4472\", \"confidence\": 1.0, \"typed\": true, \"keyed\": true}",
+     "turn": 3
+    },
+    {
+     "call_id": "keypad-offer-a5083b",
+     "t_ms": 31364.7,
+     "kind": "end",
+     "detail": "\"caller hung up\"",
+     "turn": 3
+    }
+   ]
+  }
+ ]
+}

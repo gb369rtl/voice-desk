@@ -1,0 +1,80 @@
+/* The replay pages (voice-desk replay build): the console's own theme, onair.css, with a band saying what they are,
+   and the few pieces a static page adds. No new colours: the band is the ink, notes are strips, numbers sit in wells. */
+
+.replay-band { margin: 0; padding: 5px 16px; background: var(--ink); color: var(--alu); font-size: 13px; line-height: 20px; }
+.replay-band b { font-weight: 600; }
+.replay-band .mono { font-size: 12px; }
+
+.views a.repo { margin-left: auto; font-weight: 400; }
+.views a.repo::after { content: " \2197"; }
+
+.replay-notice p { flex-basis: 100%; }
+.replay-notice a, .replay-note a, .replay-prose a, .replay-foot a, .replay-home a, .calls-table a, .configs a { color: var(--ink); }
+.replay-notice .mono { font-size: 14px; }
+
+/* the note above a replayed call: what to look at */
+.replay-note { margin: 0 0 12px; padding: 8px 10px 10px; background: var(--strip); border-left: 6px solid var(--ink-2); border-radius: 2px; max-width: 760px; }
+.replay-note p { margin: 0; font-size: 14px; line-height: 21px; }
+.replay-note p + p { margin-top: 6px; }
+.replay-note .label { display: block; font-size: 12px; line-height: 16px; }
+.replay-noscript { margin: 12px 16px; padding: 8px 10px; background: var(--strip); border-left: 6px solid var(--ink); }
+
+/* the call log: the run's summary takes the place of "pick a call", and stays on a phone */
+.calls-view.has-summary .call-detail { display: block !important; }
+.replay-prose { max-width: 78ch; font-size: 15px; line-height: 23px; }
+.replay-prose ul { padding-left: 20px; margin: 6px 0 0; }
+.replay-prose li { margin: 0 0 8px; }
+.call-detail .detail-head { margin-bottom: 4px; }
+.calls-table th[scope="row"] { white-space: nowrap; font-size: 13px; }
+.calls-table th[scope="row"] .tag, .configs .tag { display: inline-block; font: 11px/16px var(--sans); padding: 0 4px; border: 1px solid var(--ink-2); border-radius: 2px; color: var(--ink-2); }
+.calls-table td.about { text-align: left; font-family: var(--sans); font-size: 13px; line-height: 18px; min-width: 220px; }
+table.stages.calls-table td, table.stages.calls-table tbody th { vertical-align: top; }
+.calls-table .nw { white-space: nowrap; display: inline-block; }
+.calls-table thead th { min-width: 96px; }
+.replay .desk .log { max-height: none; }
+
+/* the landing page: the desk layout, prose in the strips, the replays as the broadcast log */
+.desk-head .actions a.button, a.button { display: inline-flex; align-items: center; min-height: 34px; font: 600 14px var(--sans); color: var(--ink); background: var(--strip); border: 1px solid var(--ink-2); border-radius: 2px; padding: 6px 14px; text-decoration: none; }
+a.button:hover { background: #EDEFEC; }
+.desk-head .call-id .mono { font-size: 18px; font-weight: 600; }
+.replay-home .setup h1 { margin: 0 0 6px; font-size: 22px; line-height: 28px; font-weight: 700; }
+.replay-home .setup p, .replay-home .strip p { margin: 0; font-size: 15px; line-height: 23px; max-width: 70ch; }
+.replay-home .strip p + p, .replay-home .strip .well + p { margin-top: 8px; }
+.replay-home .well pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 21px; }
+.replay-home .log { max-height: none; }
+.log-title { margin: 0 0 8px; font-size: 16px; }
+.replay-list { list-style: none; margin: 0 0 16px; padding: 0; }
+.replay-list .row { grid-template-columns: 60px 170px 1fr; }
+.replay-home .log-head { grid-template-columns: 60px 170px 1fr; }
+.replay-list .what { font-size: 15px; line-height: 23px; }
+.replay-list .what a { font-family: var(--mono); font-size: 14px; }
+.replay-list .who { line-height: 22px; padding-right: 8px; }
+.replay-list .tag { margin-left: 4px; }
+
+/* the eight configurations */
+.replay-page { padding: 16px; }
+.replay-page h1 { margin: 0 0 8px; font-size: 22px; line-height: 28px; }
+table.stages.configs td, table.stages.configs tbody th { vertical-align: top; }
+table.stages.configs tbody th { font-family: var(--sans); font-size: 14px; white-space: nowrap; }
+table.stages.configs td.left { text-align: left; font-family: var(--sans); font-size: 14px; min-width: 190px; }
+.configs .sub { color: var(--ink-2); font-size: 12px; font-weight: 400; }
+.configs tr.lead th, .configs tr.lead td { background: var(--strip); font-weight: 600; }
+.configs thead th { min-width: 84px; }
+
+.replay-foot { padding: 12px 16px 24px; border-top: 1px solid var(--ink-2); }
+.replay-foot p { margin: 0; max-width: 100ch; font-size: 13px; line-height: 20px; color: var(--ink-2); }
+
+@media (max-width: 900px) {
+  .replay-list .row, .replay-home .log-head { grid-template-columns: 44px 120px 1fr; }
+  .views { flex-wrap: wrap; }
+  .views a.repo { margin-left: 0; }
+}
+@media (max-width: 600px) {
+  .replay-list .row { grid-template-columns: 36px 1fr; }
+  .replay-list .row .what { grid-column: 1 / -1; padding-top: 2px; }
+  .replay-home .log-head { display: none; }
+  .views a { padding: 8px 12px; }
+}
+@media (max-width: 900px) {
+  .calls-view.has-summary .call-detail { order: -1; border-bottom: 1px solid var(--ink-2); }
+}

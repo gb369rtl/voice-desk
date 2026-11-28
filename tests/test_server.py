@@ -23,6 +23,15 @@ def test_the_console_is_served(tmp_path):
     assert c.get("/static/onair.css").status_code == 200 and c.get("/static/capture-worklet.js").status_code == 200
 
 
+def test_the_console_serves_its_own_type(tmp_path):
+    c, _ = client(tmp_path)
+    page = c.get("/").text
+    assert "fonts.googleapis.com" not in page and 'href="static/onair.css"' in page  # relative: the replay reuses the page
+    font = c.get("/static/fonts/chivo-latin.woff2")
+    assert font.status_code == 200 and font.content[:4] == b"wOF2"
+    assert c.get("/static/fonts/OFL.txt").status_code == 200
+
+
 def test_a_typed_call_over_the_websocket(tmp_path):
     c, store = client(tmp_path)
     with c.websocket_connect("/ws") as ws:

@@ -5,6 +5,7 @@
                        [--llm provider:model] [--effort low]     a real model in place of the rule-based agent
     voice-desk models list|fetch       the speech models' files, sizes, sources and whether they are here
     voice-desk hear "uh-huh" "no"      what Whisper writes for each line in the caller voices, and whether it is a backchannel
+    voice-desk replay build [--out _site]   the recorded calls in replay/data/ as static pages (see replay.py)
 
 `serve --engines auto` (the default) runs Silero VAD, faster-whisper and Piper when the
 speech extra is installed and the models are in models/, and the stand-ins otherwise:
@@ -161,6 +162,15 @@ def main(argv: list[str] | None = None) -> int:
     h.add_argument("lines", nargs="+")
     h.add_argument("--models", default=None, help="the folder of speech models (default models/, or VOICE_DESK_MODELS)")
     h.add_argument("--whisper", default=_env("WHISPER", WHISPER), help="the faster-whisper model")
+    r = sub.add_parser("replay", help="the recorded calls as static pages, for GitHub Pages (replay.py)")
+    r.add_argument("action", choices=("build", "snapshot", "record-typed"),
+                   help="build: write the site; snapshot: copy the replayed calls out of the call log into replay/data; "
+                        "record-typed: type a call into the desk on the stand-ins and store it in the call log")
+    r.add_argument("lines", nargs="*", help="record-typed: what the caller types, in order; keypad:4472 keys 4472 in and presses #")
+    r.add_argument("--out", type=Path, default=Path("_site"), help="build: the folder to write the site to (it is replaced)")
+    r.add_argument("--data", type=Path, default=Path("replay/data"), help="the recorded calls (snapshot writes, build reads)")
+    r.add_argument("--results", type=Path, default=Path("results/2026-11-27-server"), help="build: the measured runs")
+    r.add_argument("--db", default=_env("DB", "data/calls.db"), help="snapshot and record-typed: the call log")
     args = p.parse_args(argv)
 
     if args.command == "serve":
@@ -184,6 +194,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"wrote {path}")
     elif args.command == "hear":
         return hear(args)
+    elif args.command == "replay":
+        return replay(args)
     elif args.command == "models":
         from . import models
 
@@ -218,6 +230,21 @@ def hear(args: argparse.Namespace) -> int:
             t = asr.transcribe(voice.audio(line), final=True)
             kind = "backchannel" if BACKCHANNEL.match(t.text.strip()) else "words"
             print(f"{name:22s} {line!r:40s} -> {t.text.strip()!r:40s} {kind:12s} confidence {t.confidence:.2f}", flush=True)
+    return 0
+
+
+def replay(args: argparse.Namespace) -> int:
+    from . import replay as rp
+
+    if args.action == "build":
+        pages = rp.build(args.out, args.data, args.results)
+        print(f"wrote {len(pages)} pages to {args.out}/")
+    elif args.action == "snapshot":
+        print(f"wrote {rp.snapshot(args.db, args.data)}")
+    else:
+        if not args.lines:
+            raise SystemExit("replay record-typed: give the caller's lines, e.g. \"Where is my order? It's 4471.\" \"No.\" keypad:4472")
+        print(f"stored call {asyncio.run(rp.record_typed(args.lines, args.db))} in {args.db}")
     return 0
 
 

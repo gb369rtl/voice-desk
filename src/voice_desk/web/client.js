@@ -16,6 +16,11 @@
   const median = (xs) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[(s.length - 1) >> 1] : null; };
   const send = (obj) => ws && ws.readyState === 1 && ws.send(JSON.stringify(obj));
   const lamp = (on) => $("lamp").classList.toggle("on", on);
+  // A replay (`voice-desk replay build`) is this page with recorded calls written into it and no server behind it:
+  // the call log reads them instead of the API, links go to one page per call, and nothing can start a call.
+  const REPLAY = (() => { const el = $("replay-data"); return el ? JSON.parse(el.textContent) : null; })();
+  const callHref = (id) => REPLAY ? `${REPLAY.root}calls/${encodeURIComponent(id)}.html` : `#/calls/${encodeURIComponent(id)}`;
+  const listHref = () => REPLAY ? `${REPLAY.root}calls/index.html` : "#/calls";
 
   // ---- the log --------------------------------------------------------------
   function row(kind, html) {
@@ -342,9 +347,7 @@
   }
   async function loadConfig() {
     try {
-      const r = await fetch("/api/config");
-      if (!r.ok) throw new Error(`the server answered ${r.status}`);
-      config = await r.json();
+      config = (await getJSON("/api/config")).data;
     } catch (e) {
       $("setup-engines").textContent = "unknown: the server did not answer";
       $("setup-agent").textContent = "unknown";
@@ -517,10 +520,24 @@
   const engineList = (labels) => (labels || []).map((x) => `<span class="eng"><span class="label">${esc(x.stage)}</span> ${esc(x.label)}</span>`).join("");
 
   async function getJSON(url) {
+    if (REPLAY) return fromReplay(url);
     const r = await fetch(url);
     if (r.status === 404) { const e = new Error("not found"); e.status = 404; throw e; }
     if (!r.ok) throw new Error(`the server answered ${r.status}`);
     return { data: await r.json(), total: Number(r.headers.get("X-Total-Count") || 0) };
+  }
+  // The same answers as the API, from the calls written into a replay page.
+  function fromReplay(url) {
+    const u = new URL(url, location.href);
+    const missing = () => { const e = new Error("not found"); e.status = 404; throw e; };
+    if (u.pathname.endsWith("/api/config")) return { data: REPLAY.config, total: 0 };
+    if (u.pathname.endsWith("/api/calls")) {
+      const limit = Number(u.searchParams.get("limit") || 100), offset = Number(u.searchParams.get("offset") || 0);
+      return { data: REPLAY.calls.slice(offset, offset + limit), total: REPLAY.calls.length };
+    }
+    const m = u.pathname.match(/\/api\/calls\/([^/]+)\/transcript$/);
+    if (m && REPLAY.transcripts[decodeURIComponent(m[1])]) return { data: REPLAY.transcripts[decodeURIComponent(m[1])], total: 0 };
+    return missing();
   }
 
   async function loadCalls(more = false) {
@@ -549,7 +566,7 @@
     if (c.barge_ins) facts.push(`${plural(c.barge_ins, "barge-in", "barge-ins")}${c.stopped ? `, ${c.stopped} stopped` : ""}`);
     if (c.read_back) facts.push(plural(c.read_back, "read-back", "read-backs"));
     facts.push(c.how_it_ended || "in progress");
-    return `<li><a class="call-item" href="#/calls/${encodeURIComponent(c.id)}" data-id="${esc(c.id)}">` +
+    return `<li><a class="call-item" href="${callHref(c.id)}" data-id="${esc(c.id)}">` +
       `<span class="ci-top"><span class="mono ci-id">${esc(c.id)}</span><span class="tag">${c.standin ? "stand-in engines" : "speech models"}</span></span>` +
       `<span class="ci-when">${esc(when(c.started))}${c.first_audio_median_ms != null ? ` · <span class="mono">first audio ${num(c.first_audio_median_ms)} ms</span>` : ""}</span>` +
       `<span class="ci-facts">${esc(facts.join(" · "))}</span></a></li>`;
@@ -569,7 +586,7 @@
     try {
       d = (await getJSON(`/api/calls/${encodeURIComponent(id)}/transcript`)).data;
     } catch (e) {
-      box.innerHTML = `<p class="back"><a href="#/calls">All calls</a></p><p class="hint" role="alert">` +
+      box.innerHTML = `<p class="back"><a href="${listHref()}">All calls</a></p><p class="hint" role="alert">` +
         (e.status === 404 ? `There is no call ${esc(id)} in the log.` : `This call could not be loaded (${esc(e.message)}).`) + `</p>`;
       return;
     }
@@ -577,7 +594,7 @@
     const c = d.call, s = d.summary;
     const rb = s.read_backs;
     const cell = (label, value, sub = "") => `<div><span class="label">${label}</span><span class="value">${value}</span>${sub ? `<span class="sub mono">${sub}</span>` : ""}</div>`;
-    box.innerHTML = `<p class="back"><a href="#/calls">All calls</a></p>` +
+    box.innerHTML = `<p class="back"><a href="${listHref()}">All calls</a></p>` +
       `<h2 class="detail-title" id="detail-title"><span class="label">Call</span> <span class="mono">${esc(c.id)}</span></h2>` +
       `<div class="detail-head">` +
         cell("Started", esc(when(c.started))) +
@@ -596,6 +613,7 @@
       (s.handoff ? `<div class="handoff-slot"></div>` : "") +
       `<div class="log-head"><span>Time</span><span>Who</span><span>What was said</span></div><ol class="transcript"></ol>` +
       `<h3 class="stage-title">Stage timings, per turn (ms)</h3><div class="table-wrap"><table class="stages"></table></div>`;
+    if (REPLAY && REPLAY.note && id === REPLAY.open) box.querySelector(".detail-head").insertAdjacentHTML("beforebegin", REPLAY.note);
     if (s.handoff) box.querySelector(".handoff-slot").replaceWith(handoffBlock(s.handoff));
     const ol = box.querySelector(".transcript");
     for (const r of d.rows) ol.appendChild(r.who === "caller" ? callerRow(r) : agentRowFrom(r));
@@ -674,18 +692,51 @@
   // ---- views: the live desk (#/) and the call log (#/calls, #/calls/<id>) ------------
   let logLoaded = false;
   function route(ev) {
-    const m = location.hash.match(/^#\/calls(?:\/(.+))?$/);
-    const calls = !!m;
+    const m = REPLAY ? null : location.hash.match(/^#\/calls(?:\/(.+))?$/);
+    const calls = REPLAY ? REPLAY.view === "calls" : !!m;  // a replay page is one view, and one call, by itself
     $("view-live").hidden = calls;
     $("view-calls").hidden = !calls;
     $(calls ? "nav-calls" : "nav-live").setAttribute("aria-current", "page");
     $(calls ? "nav-live" : "nav-calls").removeAttribute("aria-current");
     if (!calls) return;
     if (!logLoaded) { logLoaded = true; loadCalls(); }
-    const id = m[1] ? decodeURIComponent(m[1]) : null;
+    const id = REPLAY ? REPLAY.open || null : m[1] ? decodeURIComponent(m[1]) : null;
     $("view-calls").classList.toggle("has-open", !!id);
     if (id) showCall(id, !!ev);
-    else { openId = null; markOpen(); $("call-detail").innerHTML = `<p class="hint">Pick a call to read its transcript: what was said, what the caller heard, each barge-in and read-back, and how long every stage took.</p>`; }
+    else {
+      openId = null;
+      markOpen();
+      if (!REPLAY) $("call-detail").innerHTML = `<p class="hint">Pick a call to read its transcript: what was said, what the caller heard, each barge-in and read-back, and how long every stage took.</p>`;
+    }
+  }
+
+  // ---- a replay's On air view: the desk as it stood when the recorded call ended -------------
+  function showOnAir(d) {
+    const s = d.summary;
+    $("call-id").textContent = d.call.id;
+    $("line-state").textContent = `ended: ${d.call.how_it_ended}`;
+    const log = $("log");
+    log.innerHTML = "";
+    for (const r of d.rows) log.appendChild(r.who === "caller" ? callerRow(r) : agentRowFrom(r));
+    const timed = d.rows.filter((r) => r.who === "agent" && r.timings && r.timings.end_of_speech_to_first_audio_heard != null);
+    if (timed.length) {
+      $("ttfa").textContent = `${num(timed[timed.length - 1].timings.end_of_speech_to_first_audio_heard)} ms`;
+      $("ttfa-p50").textContent = `median this call ${num(s.first_audio_ms.median)} ms`;
+    }
+    const pauses = d.rows.flatMap((r) => r.barge_ins || []).filter((b) => b.pause_ms != null).map((b) => b.pause_ms);
+    if (pauses.length) {
+      $("its").textContent = `${num(pauses[pauses.length - 1])} ms`;
+      $("its-p50").textContent = `median this call ${num(s.barge_ins.pause_median_ms)} ms`;
+    }
+    const caller = d.rows.filter((r) => r.who === "caller" && !r.no_words).pop();
+    if (caller) $("stt-text").querySelector(".settled").textContent = caller.text;
+    const agent = d.rows.filter((r) => r.who === "agent" && r.text).pop();
+    if (agent) {
+      const said = agent.interrupted && agent.heard != null ? agent.heard : agent.text;
+      $("agent-text").textContent = agent.text;
+      $("tts-text").textContent = (said.match(/[^.?!]+[.?!]*\s*$/) || [said])[0].trim();
+      $("play-text").textContent = agent.interrupted ? "stopped: the rest of the answer was dropped" : "played to the end";
+    }
   }
   function refreshCalls() {
     if (logLoaded) loadCalls();
@@ -710,7 +761,14 @@
   });
   $("calls-more").addEventListener("click", () => loadCalls(true));
   loadConfig();
-  if (!micUsable()) { micState("not available: the page is not a secure context"); notice(insecureNote(), [["Call by typing", () => startCall(false)]]); }
-  addEventListener("hashchange", route);
+  if (REPLAY) {
+    micState("off: a replay plays back a recorded call, and the microphone is not used");
+    $("call-id").textContent = "none: a replay";
+    $("line-state").textContent = "not live";
+    if (REPLAY.onair) showOnAir(REPLAY.transcripts[REPLAY.onair]);
+  } else {
+    if (!micUsable()) { micState("not available: the page is not a secure context"); notice(insecureNote(), [["Call by typing", () => startCall(false)]]); }
+    addEventListener("hashchange", route);
+  }
   route();
 })();

@@ -2,6 +2,8 @@
 
 A phone-style voice agent for a shop's customer desk, every stage my own code. The caller talks in the browser; the agent transcribes them as they speak (Whisper run again over the growing audio, since it is not a streaming model), decides when they have finished, reads any order number back before it looks it up, answers sentence by sentence in speech, and stops the moment the caller talks over it, remembering only the part they heard. The console ("On Air") runs a live call from the microphone and keeps a log of every call, turn by turn, with the time each stage took. It runs on local models (Silero VAD, faster-whisper, Piper) or, with nothing downloaded, on stand-ins that say they are stand-ins; the agent is a rule-based stand-in until a model key is set.
 
+See it: https://gb369rtl.github.io/voice-desk/ (recorded runs, replayed)
+
 ![The On Air console during a call: a read-back answered "No.", the agent offering the keypad, the order number keyed in, the answer cut off with its unheard part struck through, and the hand-off to a person with its record](docs/console.png)
 
 | The call log: a handed-off call, its record above the transcript | The console on a phone: typing, the keypad, the log |
@@ -194,10 +196,22 @@ A simulated caller speaks each call into a real call session, frame by frame in 
 ## Tests
 
 ```sh
-uv run pytest     # 145 tests, about six minutes: several are whole calls in real time
+uv run pytest     # 157 tests, about six minutes: several are whole calls in real time
 ```
 
 The four tests of the real engines skip unless the speech extra is installed and the models are fetched. The tests of the fixes for users' problems are named for them: `test_disclosure.py`, `test_articles.py`, `test_handoff.py`, `test_keypad.py`, `test_backchannel.py`, `test_readback_no.py`, and `test_real_model.py` for the measured run still to come. CI (`.github/workflows/ci.yml`) runs the tests and builds and starts the Docker image.
+
+## The replay pages
+
+[gb369rtl.github.io/voice-desk](https://gb369rtl.github.io/voice-desk/) shows recorded calls as static pages, with no server behind them: the twenty test calls with Claude Haiku 5.5 on the real speech engines of [Run 3](RESULTS.md#run-3-the-linux-server-alone-on-the-machine-with-real-models-2026-11-27), each on its own page in the console's own call-log view, the console as it stood when one of them ended (microphone off), and the measured table of the eight configurations. Every page says it is a recorded run, replayed, not live. The calls were not recorded as audio, so the pages have none.
+
+```sh
+uv run voice-desk replay build --out _site      # the site, from replay/data/ and results/2026-11-27-server/
+uv run voice-desk replay snapshot               # copy the replayed calls out of data/calls.db into replay/data/calls.json
+uv run voice-desk replay record-typed "Where is my order? It's 4471." "No." keypad:4472   # a typed call on the stand-ins
+```
+
+Each page is `console.html` with the stored call written into it as the JSON `/api/calls/{id}/transcript` would answer, and `client.js` draws it with the code that draws a live call log. No call of 2026-11-27 reached the keypad offer, so one typed call recorded on 2026-11-28 with the stand-ins (no model) shows it, labelled as such. `.github/workflows/pages.yml` builds and publishes the site on every push to `main`; `tests/test_replay.py` builds it from the committed data and checks every link, asset and label.
 
 ## Layout
 
@@ -208,13 +222,15 @@ src/voice_desk/
   agent.py       the tool loop, read-back, the keypad and hand-off rules, keep_heard
   desk.py        the four tools and their made-up data handoff.py    the hand-off record a person gets
   call.py        the call session                      store.py      calls, turns, timings, tool calls, events
-  server.py      the WebSocket, the API, the console   web/          console.html, onair.css, client.js, capture-worklet.js
+  server.py      the WebSocket, the API, the console   web/          console.html, onair.css, client.js, capture-worklet.js, fonts/
+  replay.py      the recorded calls as static pages    replay.css    the replay's few additions to the theme
   runtime.py     which engines and agent, and why      history.py    a stored call read back as a transcript
-  models.py      the speech models: list and fetch     cli.py        serve, measure, models, hear
+  models.py      the speech models: list and fetch     cli.py        serve, measure, models, hear, replay
   harness.py     the simulated caller and phone        calls.yaml    the 20 test calls
   policy.py      the rule-based stand-in agent         measure_info.py  the machine line of a measurement
   llm/           agentllm, vendored: Anthropic, OpenAI, Gemini, OpenRouter, streaming
 Dockerfile, compose.yaml, .env.example                 docs/         the screenshots, and user-problems.md: the research
+replay/data/   the calls the replay shows              results/      the measured runs RESULTS.md reports
 ```
 
 ## Departures from the design
