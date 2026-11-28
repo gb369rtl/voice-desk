@@ -177,6 +177,18 @@ def test_the_page_texts_still_match_the_data():
     assert sum(local_reruns) == 2 and len(local_reruns) == 4  # "Whisper heard the name in two of the four"
 
 
+def test_the_echo_call_says_it_was_fixed_afterwards_and_where_the_evidence_is(site):
+    """The echo call is the recording of 2026-11-27 and stays as recorded; its note says the echo was fixed the next
+    day, and links to the RESULTS.md block and the raw files that show it."""
+    page = (site / "calls" / "echo-on-the-line-0a8676.html").read_text(encoding="utf-8")
+    assert "Fixed afterwards" in page and "the echo stopped the greeting in 7 of the 8 echo calls" in page
+    assert f"RESULTS.md#{replay.ECHO_FIXED_ANCHOR}" in page and f"tree/main/{replay.ECHO_FIXED.as_posix()}" in page
+    headings = re.findall(r"^## (.+)$", (ROOT / "RESULTS.md").read_text(encoding="utf-8"), re.M)
+    slugs = {re.sub(r"[^\w\- ]", "", h.lower()).replace(" ", "-") for h in headings}  # GitHub's heading anchors
+    assert replay.ECHO_FIXED_ANCHOR in slugs
+    assert (ROOT / replay.ECHO_FIXED / "after" / "calls-local-silence-text-400ms.json").is_file()
+
+
 def test_the_recorded_data_holds_no_keys_and_only_invented_calls():
     text = (DATA / "calls.json").read_text(encoding="utf-8")
     assert not re.search(r"sk-ant-|sk-[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{20,}|_API_KEY\s*=|Bearer\s", text)
