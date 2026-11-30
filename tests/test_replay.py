@@ -229,3 +229,32 @@ def test_a_typed_call_is_recorded_with_the_keypad_offer(tmp_path):
     keyed = next(r for r in rows if r["who"] == "caller" and r["keyed"])
     assert keyed["text"] == "4472" and keyed["readback"][0]["outcome"] == "keyed"
     assert any(t["tool"] == "lookup_order" and t["status"] == "ok" and t["arguments"]["order_id"] == "4472" for r in agent for t in r["tools"])
+
+
+def test_the_front_door_puts_try_it_live_first_in_both_states(tmp_path):
+    """replay/live.json holds the hosted desk's address, {"url": ""} until it is deployed. Empty, the first button says the
+    live version is being deployed and points to "Run it yourself"; set, it is "Try it live", to that address."""
+    for url, label, href in (("", "Live version: being deployed", "#run"),
+                             ("https://voice-desk.example.org/", "Try it live", "https://voice-desk.example.org/")):
+        live = tmp_path / f"live-{bool(url)}.json"
+        live.write_text(json.dumps({"url": url}), encoding="utf-8")
+        out = tmp_path / f"site-{bool(url)}"
+        replay.build(out, DATA, RESULTS, live)
+        page = (out / "index.html").read_text(encoding="utf-8")
+        first = re.search(r'<a class="button live-link" href="([^"]+)">([^<]+)</a>', page)
+        assert (first.group(1), first.group(2)) == (href, label)
+        assert page.index("live-link") < page.index('href="#run">Run it yourself')  # first in the header
+        assert page.index('id="live"') < page.index('id="replays-title"') < page.index('id="run"')  # live, recorded, yourself
+        assert "See a recorded run" in page and "replayed: not live" in page  # the landing page is still the replay's
+    live.write_text(json.dumps({"url": "http://voice-desk.example.org/"}), encoding="utf-8")
+    with pytest.raises(ValueError):
+        replay.build(tmp_path / "site-http", DATA, RESULTS, live)
+    committed = json.loads((ROOT / "replay" / "live.json").read_text(encoding="utf-8"))
+    assert set(committed) == {"url"} and (committed["url"] == "" or committed["url"].startswith("https://"))
+
+
+def test_every_page_carries_a_content_security_policy(site):
+    for page in site.rglob("*.html"):
+        text = page.read_text(encoding="utf-8")
+        assert '<meta http-equiv="Content-Security-Policy" content="default-src \'self\'; script-src \'self\';' in text, page.name
+        assert not re.search(r'<script[^>]+src="(?:https?:)?//', text), page.name  # no third-party script

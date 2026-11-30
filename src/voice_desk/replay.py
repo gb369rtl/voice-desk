@@ -19,6 +19,10 @@ What is replayed:
 
 The calls were not recorded as audio, and the replay has none. Every page carries a band saying it is a recorded
 run, replayed, not live.
+
+The landing page puts "Try it live" first: the hosted desk's address comes from replay/live.json ({"url": ""} until it
+is deployed, and then the https address). While it is empty the button says the live version is being deployed and
+points to "Run it yourself". Every page carries a Content-Security-Policy: nothing but the site's own files.
 """
 
 from __future__ import annotations
@@ -40,6 +44,21 @@ REPO = "https://github.com/gb369rtl/voice-desk"
 WEB = Path(__file__).with_name("web")
 DATA = Path("replay/data")
 RESULTS = Path("results/2026-11-27-server")
+LIVE = Path("replay/live.json")
+# The replay pages load nothing but the site's own files, and fetch nothing at all.
+CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; "
+       "object-src 'none'; base-uri 'none'; form-action 'none'")
+CSP_META = f'<meta http-equiv="Content-Security-Policy" content="{CSP}">'
+
+
+def live_url(path: Path = LIVE) -> str:
+    """The hosted desk's address, or "" while it is not deployed. Anything but an https address is a mistake."""
+    if not path.exists():
+        return ""
+    url = str(json.loads(path.read_text(encoding="utf-8")).get("url") or "").strip()
+    if url and not url.startswith("https://"):
+        raise ValueError(f"{path}: the live address must be an https:// address, not {url!r}")
+    return url
 LEAD_FILE = "calls-local-silence-text-anthropic-claude-haiku-5-5-effort-low.json"
 
 # The run that leads, in the order it ran, and the booking call run again after the fix (16:27 UTC).
@@ -329,7 +348,8 @@ def footer(root: str) -> str:
 
 
 class Site:
-    def __init__(self, data: Path = DATA, results_dir: Path = RESULTS):
+    def __init__(self, data: Path = DATA, results_dir: Path = RESULTS, live: Path | None = None):
+        self.live = live_url(live if live is not None else data.parent / "live.json")
         self.store = load(data)
         self.runs = results(results_dir)
         self.lead = self.runs[LEAD_FILE]
@@ -399,6 +419,7 @@ class Site:
             page = page.replace(old, new)
 
         swap("<title>Voice Desk · call console</title>", f"<title>{e(title)} · Voice Desk replay</title>")
+        swap('<meta charset="utf-8">', f'<meta charset="utf-8">\n{CSP_META}')
         page = page.replace('href="static/', f'href="{root}static/').replace('src="static/', f'src="{root}static/')
         swap(f'<link rel="stylesheet" href="{root}static/onair.css">',
              f'<link rel="stylesheet" href="{root}static/onair.css">\n<link rel="stylesheet" href="{root}static/replay.css">')
@@ -406,6 +427,8 @@ class Site:
         start = page.index('<nav class="views"')
         end = page.index("</nav>", start) + len("</nav>")
         page = page[:start] + nav(root, "calls" if view == "calls" else "live", len(self.list)) + page[end:]
+        start = page.index('<fieldset class="byok" id="byok" hidden>')  # a visitor's key is for the live desk only
+        page = page[:start] + page[page.index("</fieldset>", start) + len("</fieldset>"):].lstrip(" ")
         start = page.index('<div class="notice" id="notice"')
         end = page.index("</div>\n</div>", start) + len("</div>\n</div>")
         page = page[:start] + not_live(root) + page[end:]
@@ -512,7 +535,7 @@ class Site:
     <span class="big mono">{ms(s["ttfa_ms"]["median"])} ms</span><span class="sub mono">median of {s["turns_timed"]} · p95 {ms(s["ttfa_ms"]["p95"])} ms</span></div>
   <div class="readout"><span class="label">Interruption to silence</span>
     <span class="big mono">{ms(s["interrupt_to_silence_ms"]["median"])} ms</span><span class="sub mono">median of {s["interrupt_to_silence_ms"]["n"]} · none missed</span></div>
-  <div class="actions"><a class="button" href="#run">Run it yourself</a></div>
+  <div class="actions">{self.live_button()}<a class="button" href="#run">Run it yourself</a></div>
 </header>
 {nav("", "home", len(self.list))}
 <main class="desk replay-home">
@@ -524,6 +547,7 @@ class Site:
       up, answers sentence by sentence in speech, and stops the moment the caller talks over it, remembering only the part
       they heard. Asking for a person hands the call off with a record, so nobody asks again.</p>
     </section>
+    {self.live_strip()}
     <div class="strip" data-stage="stt">
       <h2>The problem</h2>
       <p>People phoning a support line that an AI answers mostly complain that it mishears them, that it is hard to get
@@ -541,6 +565,15 @@ class Site:
       is synthetic and there is no network or phone line in these. <a href="{REPO}/blob/main/RESULTS.md#run-3-the-linux-server-alone-on-the-machine-with-real-models-2026-11-27">RESULTS.md</a>
       has every number, with its machine.</p>
     </div>
+  </section>
+  <section class="log" aria-labelledby="replays-title">
+    <h2 id="replays-title" class="log-title">See a recorded run</h2>
+    <div class="log-head"><span>No.</span><span>What</span><span>The call</span></div>
+    <ol class="replay-list">{featured}</ol>
+    <div class="log-head"><span></span><span>Pages</span><span></span></div>
+    <ol class="replay-list">{pages}</ol>
+    <p class="hint">Every page is a recorded run, replayed: the calls of {e(self.date)} come from the test caller, with the
+    engines and the model named on each. The calls were not recorded as audio, so the replay has none.</p>
     <div class="strip" data-stage="tts" id="run">
       <h2>Run it yourself</h2>
       <div class="well"><pre class="well-text mono">git clone {REPO}
@@ -552,18 +585,28 @@ docker compose up --build</pre></div>
       <span class="mono">ssh -L 8030:127.0.0.1:8030 you@host</span>. <a href="{REPO}#quick-start">Quick start</a>.</p>
     </div>
   </section>
-  <section class="log" aria-labelledby="replays-title">
-    <h2 id="replays-title" class="log-title">The replays</h2>
-    <div class="log-head"><span>No.</span><span>What</span><span>The call</span></div>
-    <ol class="replay-list">{featured}</ol>
-    <div class="log-head"><span></span><span>Pages</span><span></span></div>
-    <ol class="replay-list">{pages}</ol>
-    <p class="hint">Every page is a recorded run, replayed: the calls of {e(self.date)} come from the test caller, with the
-    engines and the model named on each. The calls were not recorded as audio, so the replay has none.</p>
-  </section>
 </main>"""
         band = Band("Recorded runs", self.date, "Claude Haiku 5.5 (and one typed call on the stand-in model, 28 November)")
         return self.shell("", "Voice Desk: recorded calls, replayed", band, body)
+
+    # ---- "Try it live": first on the landing page ----
+    def live_button(self) -> str:
+        if self.live:
+            return f'<a class="button live-link" href="{e(self.live)}">Try it live</a>'
+        return '<a class="button live-link" href="#run">Live version: being deployed</a>'
+
+    def live_strip(self) -> str:
+        what = ("Talk to the desk from your browser: allow the microphone, or type. Ask where an order is (try 4471), "
+                "answer the read-back, talk over the answer, ask for a person. With no key the rule-based stand-in answers, on "
+                "the real speech engines (Silero VAD, faster-whisper base.en, Piper); with your own Anthropic key, Claude Haiku "
+                "5.5, Sonnet 5.5 or Opus 5.5, with the cost shown. One caller at a time, three minutes a call, and nothing "
+                "you say is kept.")
+        if self.live:
+            body = f'<p>{e(what)}</p><p><a class="button live-link" href="{e(self.live)}">Try it live</a></p>'
+        else:
+            body = (f'<p><b>Live version: being deployed.</b> Until it is, <a href="#run">run it yourself</a>: one command, '
+                    f'no key. Once it is up, this is where to try it. {e(what)}</p>')
+        return f'<div class="strip live-strip" data-stage="vad" id="live"><h2>Try it live</h2>{body}</div>'
 
     # ---- the eight configurations ----
     def configurations_page(self) -> str:
@@ -644,6 +687,7 @@ docker compose up --build</pre></div>
 <html lang="en">
 <head>
 <meta charset="utf-8">
+{CSP_META}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(title)} · Voice Desk replay</title>
 <meta name="description" content="Recorded calls of Voice Desk, a voice agent for a shop's support desk, replayed: transcripts, read-backs, interruptions and the time every stage took.">
@@ -683,5 +727,5 @@ docker compose up --build</pre></div>
         return list(pages)
 
 
-def build(out: Path, data: Path = DATA, results_dir: Path = RESULTS) -> list[Path]:
-    return Site(data, results_dir).write(out)
+def build(out: Path, data: Path = DATA, results_dir: Path = RESULTS, live: Path | None = None) -> list[Path]:
+    return Site(data, results_dir, live).write(out)
