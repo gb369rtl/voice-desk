@@ -15,6 +15,8 @@ Two rules are enforced in code rather than left to the model:
 - A person, at any point. A caller who asks for a person, or says yes when offered one,
   is handed off at once, without asking the model, with a record built in code (handoff.py)
   that a person can act on without asking the caller again.
+- A spending cap. With a Spend, every model request's cost is added up, and once the call
+  has spent its cap no further request is made (the turn stops with "cap").
 """
 
 from __future__ import annotations
@@ -29,7 +31,7 @@ from typing import Any
 
 from . import handoff
 from .desk import TOOLS, Desk, ToolFailed, digits_in, spell
-from .llm import LLM, AssistantMessage, Message, ToolResult, ToolResultsMessage, UserMessage
+from .llm import LLM, AssistantMessage, Message, ToolResult, ToolResultsMessage, Usage, UserMessage
 from .sentences import split_all
 
 SYSTEM = """You are the voice of a furniture shop's support line. Everything you write is spoken aloud.
@@ -106,9 +108,50 @@ class ReadBack:
 
 
 @dataclass
+class Spend:
+    """What the model requests of one call have cost, as tokens and dollars, against an optional cap.
+
+    The cost is the price table's (llm/prices.json) for the usage Anthropic reports. An answer cut off by the caller is
+    closed before Anthropic reports its full use: its input is known, its output is estimated from the text received,
+    and `estimated` says so; any thinking before that text is not counted."""
+
+    cap_usd: float | None = None
+    requests: int = 0
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
+    usd: float = 0.0
+    estimated: bool = False
+    unpriced: bool = False  # a request whose model is not in the price table: its cost is not in `usd`
+
+    def add(self, usage: Usage, estimated: bool = False) -> None:
+        self.requests += 1
+        self.input_tokens += usage.input_tokens
+        self.output_tokens += usage.output_tokens
+        self.cache_read_tokens += usage.cache_read_tokens
+        self.cache_write_tokens += usage.cache_write_tokens
+        if usage.cost_usd is None:
+            self.unpriced = self.unpriced or bool(usage.input_tokens or usage.output_tokens)
+        else:
+            self.usd += usage.cost_usd
+        self.estimated = self.estimated or estimated
+
+    @property
+    def exceeded(self) -> bool:
+        return self.cap_usd is not None and self.usd >= self.cap_usd
+
+    def as_dict(self) -> dict[str, Any]:
+        return {"requests": self.requests, "input_tokens": self.input_tokens, "output_tokens": self.output_tokens,
+                "cache_read_tokens": self.cache_read_tokens, "cache_write_tokens": self.cache_write_tokens,
+                "usd": round(self.usd, 6), "cap_usd": self.cap_usd, "exceeded": self.exceeded, "estimated": self.estimated,
+                "unpriced": self.unpriced}
+
+
+@dataclass
 class TurnResult:
     spoken: list[str]  # pieces of text in the order they were handed to speech
-    stop: str  # end | readback | transfer | cancelled | error
+    stop: str  # end | readback | transfer | cancelled | error | cap (the call's spending cap is spent)
     tools: list[dict[str, Any]] = field(default_factory=list)
     transfer_summary: str | None = None
     first_text_ms: float | None = None
@@ -119,9 +162,12 @@ class TurnResult:
 class Agent:
     # max_tokens counts a model's thinking as well as its answer: Claude Haiku 5.5 and Opus 5.5 think before they write, and
     # 400 could be spent before the first word. The answer's length is kept short by the prompt, not by this ceiling.
-    def __init__(self, llm: LLM, desk: Desk | None = None, *, max_steps: int = 4, max_tokens: int = 4096, effort: str | None = None):
+    def __init__(self, llm: LLM, desk: Desk | None = None, *, max_steps: int = 4, max_tokens: int = 4096, effort: str | None = None,
+                 spend: Spend | None = None):
         self.llm, self.desk = llm, desk or Desk()
         self.max_steps, self.max_tokens, self.effort = max_steps, max_tokens, effort
+        self.spend = spend  # the model requests' cost so far, and the cap; None for the rule-based stand-in
+        self.on_spend: Callable[[dict[str, Any]], None] | None = None  # told the running total after each request
         self.history: list[Message] = []
         self.said_numbers: set[str] = set()  # identifiers the caller has said or keyed in this call
         self.readback = ReadBack()
@@ -214,9 +260,16 @@ class Agent:
         for _ in range(self.max_steps):
             spoken_before = len(result.spoken)
             owner[0] = len(self.history)
+            if self.spend is not None and self.spend.exceeded:
+                result.stop = "cap"  # the call has spent its cap: no further request
+                return result
 
             resp = self.llm.stream(system=SYSTEM, messages=self.history, tools=TOOLS, on_text=text, cancelled=cancelled.is_set,
                                    max_tokens=self.max_tokens, effort=self.effort)
+            if self.spend is not None:
+                self.spend.add(resp.usage, bool(resp.extra.get("usage_estimated")))
+                if self.on_spend is not None:
+                    self.on_spend(self.spend.as_dict())
             if result.first_text_ms is None:
                 result.first_text_ms = resp.extra.get("first_text_ms")
             self.history.append(resp.message)

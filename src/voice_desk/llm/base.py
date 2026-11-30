@@ -133,14 +133,17 @@ def elapsed_ms(started: float) -> float:
     return (time.perf_counter() - started) * 1000.0
 
 
-def cancelled_response(provider: str, model: str, text: str, started: float, first_text_ms: float | None) -> Response:
-    """What a stream returns when it was stopped part-way: the text so far, nothing else."""
+def cancelled_response(provider: str, model: str, text: str, started: float, first_text_ms: float | None,
+                       usage: Usage | None = None) -> Response:
+    """What a stream returns when it was stopped part-way: the text so far, and, when the adapter can say, what it had
+    used so far (`usage_estimated`: the provider never reported the whole of it)."""
+    note = "cancelled before the end; usage estimated" if usage is not None else "cancelled before the end; usage not reported"
     return Response(
         message=AssistantMessage(text=text, provider=provider),
         stop="cancelled",
-        usage=Usage(),
+        usage=usage or Usage(),
         provider=provider,
         model=model,
         latency_ms=elapsed_ms(started),
-        extra={"first_text_ms": first_text_ms, "note": "cancelled before the end; usage not reported"},
+        extra={"first_text_ms": first_text_ms, "note": note, "usage_estimated": usage is not None},
     )
