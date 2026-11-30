@@ -78,3 +78,7 @@ table.stages.configs td.left { text-align: left; font-family: var(--sans); font-
 @media (max-width: 900px) {
   .calls-view.has-summary .call-detail { order: -1; border-bottom: 1px solid var(--ink-2); }
 }
+
+/* "Try it live", first on the landing page */
+.desk-head .actions .live-link { font-weight: 700; border-color: var(--ink); }
+.replay-home .live-strip .button { margin-top: 4px; }
