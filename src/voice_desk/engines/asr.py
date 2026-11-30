@@ -41,11 +41,14 @@ class FasterWhisperAsr:
     name = "faster-whisper"
 
     def __init__(self, model: str = "base.en", device: str = "auto", compute_type: str = "default", download_root: str | None = None,
-                 language: str = "en", beam_size: int = 1, local_files_only: bool = False):
+                 language: str = "en", beam_size: int = 1, local_files_only: bool = False, cpu_threads: int = 0,
+                 revision: str | None = None):
         from faster_whisper import WhisperModel
 
+        # revision: the pinned one (models.WHISPER_REVISIONS) when the model was fetched by it, as in the Docker image,
+        # whose cache then has that snapshot and no "main"; None asks for "main".
         self.model = WhisperModel(model, device=device, compute_type=compute_type, download_root=download_root,
-                                  local_files_only=local_files_only)
+                                  local_files_only=local_files_only, cpu_threads=cpu_threads, revision=revision)  # 0 threads: CTranslate2's default
         self.language, self.beam_size = language, beam_size
         self.name = f"faster-whisper:{model}"
 

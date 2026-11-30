@@ -114,3 +114,21 @@ def test_a_model_that_fails_is_said_on_the_line_and_in_the_log(tmp_path):
     call_id = c.get("/api/calls").json()[0]["id"]
     rows = c.get(f"/api/calls/{call_id}/transcript").json()["rows"]
     assert any("the provider said no" in e for r in rows if r["who"] == "agent" for e in r["errors"])
+
+
+def test_a_downloaded_model_that_is_not_the_measured_file_is_not_kept(tmp_path, monkeypatch):
+    """Each model file in the table carries the SHA-256 of the file this project measured; a download that differs (a
+    file changed upstream, a page in its place) is reported and removed, so `serve` never takes it for the model."""
+    import hashlib
+
+    (tmp_path / "src.onnx").write_bytes(b"silero")
+    good = hashlib.sha256(b"silero").hexdigest()
+    monkeypatch.setattr(models, "whisper_present", lambda *_: True)
+    monkeypatch.setattr(models, "MODEL_FILES", {"silero_vad.onnx": ((tmp_path / "src.onnx").as_uri(), "about 2 MB", "MIT", "0" * 64)})
+    problems = models.fetch(tmp_path / "m", log=lambda _: None)
+    assert len(problems) == 1 and "not the file this project measured" in problems[0]
+    assert list((tmp_path / "m").iterdir()) == []
+    monkeypatch.setattr(models, "MODEL_FILES", {"silero_vad.onnx": ((tmp_path / "src.onnx").as_uri(), "about 2 MB", "MIT", good)})
+    assert models.fetch(tmp_path / "m", log=lambda _: None) == [] and (tmp_path / "m" / "silero_vad.onnx").read_bytes() == b"silero"
+    monkeypatch.undo()
+    assert all(len(entry) == 4 and len(entry[3]) == 64 for entry in models.MODEL_FILES.values())  # every real file is pinned

@@ -190,7 +190,7 @@ class AnthropicLLM(LLM):
         with manager as stream:
             for piece in stream.text_stream:
                 if cancelled():
-                    return cancelled_response(PROVIDER, self.model, "".join(text), started, first)
+                    return cancelled_response(PROVIDER, self.model, "".join(text), started, first, _partial_usage(stream, text))
                 if first is None:
                     first = elapsed_ms(started)
                 text.append(piece)
@@ -199,3 +199,20 @@ class AnthropicLLM(LLM):
         response = parse_response(final, self.model, started)
         return Response(response.message, response.stop, response.usage, response.provider, response.model,
                         response.latency_ms, response.request_id, {**response.extra, "first_text_ms": first})
+
+
+def _partial_usage(stream: Any, text: list[str]) -> Usage | None:
+    """What a reply closed part-way has used, as far as is known: its input, cached and not, from message_start, and
+    its output estimated from the text received (about four characters a token). Thinking before that text is not
+    counted. None when the stream had not started."""
+    try:
+        u = stream.current_message_snapshot.usage
+    except Exception:  # no message_start yet
+        return None
+    received = (len("".join(text)) + 3) // 4
+    return Usage(
+        input_tokens=getattr(u, "input_tokens", 0) or 0,
+        output_tokens=max(getattr(u, "output_tokens", 0) or 0, received),
+        cache_read_tokens=getattr(u, "cache_read_input_tokens", 0) or 0,
+        cache_write_tokens=getattr(u, "cache_creation_input_tokens", 0) or 0,
+    )

@@ -16,7 +16,13 @@ Barge-in, in two steps (pause first, discard later):
 
 Messages to the client: JSON for control, and binary audio frames of
 [uint32 chunk id][uint32 sample rate][PCM16 mono]. The client acknowledges playback with
-{"type": "playing", "chunk": n} and {"type": "played", "chunk": n, "samples": k}.
+{"type": "playing", "chunk": n} and {"type": "played", "chunk": n, "samples": k}. Each
+"listening" message carries the turn's stage timings, and with a model, "spend" says what
+the call has cost so far.
+
+Limits (public mode sets them; a console on localhost has none): a call ends with TIME_UP
+after `max_call_s`, a caller turn of speech ends after `max_turn_s`, and a call whose model
+requests pass the agent's spending cap ends with OVER_CAP.
 """
 
 from __future__ import annotations
@@ -59,6 +65,8 @@ DISCLOSE_AGAIN = "So you know, I'm an AI assistant, not a person. "
 REPEAT = "Sorry, I didn't catch that. Could you say it again?"
 STILL_THERE = "Are you still there?"
 GOODBYE = "I'll end the call now. Goodbye."
+TIME_UP = "We've reached the time limit for calls on this desk, so I'll end the call here. Thanks for calling. Goodbye."
+OVER_CAP = "This call has reached the spending cap set for your key, so I'll end it here. Goodbye."
 
 
 @dataclass
@@ -79,6 +87,8 @@ class Settings:
     end_after_prompt_s: float = 8.0
     false_starts_to_raise: int = 3  # this many sounds with no words raise the detection threshold for the call
     raised_threshold: float = 0.75
+    max_call_s: float | None = None  # the call ends with TIME_UP after this long (public mode)
+    max_turn_s: float | None = None  # a caller turn of speech ends after this long (public mode)
 
 
 @dataclass
@@ -139,7 +149,8 @@ class Speech:
 
 class CallSession:
     def __init__(self, call_id: str, engines: Engines, agent: Agent, send: Callable[[Any], Awaitable[None]], store: Store | None = None,
-                 settings: Settings | None = None, source: str = "console"):
+                 settings: Settings | None = None, source: str = "console",
+                 on_end: Callable[[CallSession], Awaitable[None]] | None = None):
         self.id, self.engines, self.agent, self.send = call_id, engines, agent, send
         self.store = store or Store()
         self.s = settings or Settings()
@@ -185,7 +196,9 @@ class CallSession:
         self.pause_checked = False  # the end-of-turn model has been asked about this pause
         self.partial_job: tuple | None = None  # (future, audio end sample, utterance start) of the latest partial transcription
         self.ended_after: str | None = None
-        self.end_after_line = False
+        self.end_after_line: str | None = None  # the call ends, so, once the line being said has played
+        self.closing: str | None = None  # the call is ending (its time is up): its last line plays, nothing else happens
+        self.on_end = on_end  # called as the call ends, before the caller is told
         self.disclosure: tuple[Speech, int] | None = None  # the speech that carries the AI disclosure, and how much must play
         self.played_levels: deque[tuple[float, float]] = deque()  # (when, level) of each chunk the phone said it was playing
 
@@ -221,6 +234,11 @@ class CallSession:
             self.idle_task.cancel()
         self.store.end_call(self.id, how)
         self.event("end", how)
+        if self.on_end is not None:
+            try:
+                await self.on_end(self)
+            except Exception as exc:  # the caller is still told the call ended
+                self.event("on_end_failed", type(exc).__name__)
         try:
             await self.emit("end", how=how)
         except Exception:
@@ -246,6 +264,8 @@ class CallSession:
             self.last_activity = time.perf_counter()
         elif kind == "hangup":
             await self.close("caller hung up")
+        elif self.closing:
+            return  # the call is ending: only playback and hanging up count now
         elif kind == "typed":
             await self.typed_turn(str(msg.get("text", "")))
         elif kind == "keypad":  # digits keyed in on the console's keypad and sent with #, like a phone's keypad tones
@@ -255,7 +275,7 @@ class CallSession:
 
     async def typed_turn(self, text: str, keyed: bool = False) -> None:
         """A caller turn given as text (the console's stand-in mode, with no speech recogniser), or keyed in on the keypad."""
-        if not text.strip() or self.state == "ended":
+        if not text.strip() or self.state == "ended" or self.closing:
             return
         self.last_activity = time.perf_counter()
         self.prompted = False
@@ -277,7 +297,7 @@ class CallSession:
         self.agent_task = asyncio.create_task(self._agent_turn(said, time.perf_counter(), keyed=text if keyed else None))
 
     async def on_audio(self, pcm: bytes) -> None:
-        if self.state == "ended":
+        if self.state == "ended" or self.closing:
             return
         frame = pcm16_to_float(pcm)
         if len(frame) != FRAME:
@@ -315,6 +335,12 @@ class CallSession:
                 self._begin_turn(self.history_audio[-pre:], self.mic_pos - pre * FRAME)
             return
         self.utterance.append(frame)
+        if self.s.max_turn_s is not None and len(self.utterance) * FRAME_MS >= self.s.max_turn_s * 1000:
+            if self.speech_end_at is None:  # still talking: the turn ends here all the same
+                self.speech_end_at, self.speech_end_sample = time.perf_counter(), self.mic_pos
+            self.event("turn_too_long", self.s.max_turn_s)
+            self._finish_turn()
+            return
         if speech:
             self.silence_ms = 0.0
             self.speech_end_at = None
@@ -387,6 +413,8 @@ class CallSession:
         await self.emit("partial", text=t.text, settled=settled)
 
     async def _end_turn(self) -> None:
+        if self.closing:
+            return
         decided_at = time.perf_counter()
         audio = np.concatenate(self.utterance)
         self.last_utterance, self.last_utt_start = list(self.utterance), self.utt_start
@@ -425,6 +453,8 @@ class CallSession:
             return
         if self.fixup is not None:
             await self.fixup  # the previous turn's history is settled before the agent reads it
+        if self.closing:
+            return
         self.cancel = threading.Event()
         self.agent_task = asyncio.create_task(self._agent_turn(final.text, speech_end))
 
@@ -459,11 +489,14 @@ class CallSession:
         def on_tool(name: str, args: dict, phase: str) -> None:
             loop.call_soon_threadsafe(asyncio.ensure_future, self.emit("tool", name=name, arguments=args, phase=phase))
 
+        if getattr(self.agent, "spend", None) is not None:
+            self.agent.on_spend = lambda spent: loop.call_soon_threadsafe(asyncio.ensure_future, self.emit("spend", **spent))
         speaker = asyncio.create_task(self._speak_stream(speech, pieces, speech_end))
+        result = None
         try:
             result = await asyncio.to_thread(self.agent.respond, text, on_text, on_tool, self.cancel, preface, keyed)
         except Exception as exc:  # the model or a tool broke: say so, and offer a person
-            problem = f"{type(exc).__name__}: {str(exc)[:300]}"
+            problem = describe_failure(exc)
             self.event("agent_error", problem)
             await self.emit("agent_error", message=problem)
             from .agent import TurnResult
@@ -475,6 +508,14 @@ class CallSession:
             pieces.put_nowait(line)  # directly: on_text would queue it after the end-of-answer marker below, and it would never be said
             result = TurnResult([line], "error")
         finally:
+            spend = getattr(self.agent, "spend", None)
+            if (spend is not None and spend.exceeded and not self.closing and self.ended_after is None
+                    and (result is None or result.stop != "transfer")):
+                # The call has spent the cap set for the key: say so, and end it once this answer has played.
+                pieces.put_nowait((" " if speech.text and not speech.text.endswith(" ") else "") + OVER_CAP)
+                speech.interruptible = False
+                self.ended_after = "spending cap reached"
+                self.event("spending_cap", spend.as_dict())
             pieces.put_nowait(None)
         if first_text:
             self.timing("llm_first_text", (first_text[0] - started) * 1000)
@@ -490,6 +531,8 @@ class CallSession:
             self.event("handoff", result.handoff)
             await self.emit("handoff", record=result.handoff)
         await speaker
+        if self.closing:
+            return  # the time ran out while the model was answering: its answer was dropped
         self.metrics["turns"][-1].update(agent="".join(result.spoken), stop=result.stop, tools=result.tools)
         self.store.turn(self.id, self.turn, agent_text="".join(result.spoken))
         if result.stop == "transfer":
@@ -579,11 +622,13 @@ class CallSession:
         self.state = "idle"
         self.speech_ms = 0.0
         self.last_activity = time.perf_counter()
-        await self.emit("listening")
+        turn = self.metrics["turns"][-1] if self.metrics["turns"] else {}
+        await self.emit("listening", turn=self.turn, stages=dict(turn.get("stages") or {}) if self.turn > 0 else {},
+                        pauses=[i["pause_ms"] for i in self.metrics["interruptions"]])  # for the console's readouts
         if self.ended_after:
             await self.close(self.ended_after)
         elif self.end_after_line:
-            await self.close("no response")
+            await self.close(self.end_after_line)
 
     # ---- barge-in -------------------------------------------------------------
     def _echo_reference_db(self) -> float | None:
@@ -736,19 +781,54 @@ class CallSession:
         self._begin_turn(self.last_utterance + self.tail_audio, self.last_utt_start)  # contiguous: nothing the caller said is lost
         self.barge_ms = 0.0
 
-    # ---- silence on the line ---------------------------------------------------
+    # ---- silence on the line, and the call's time limit ------------------------------
     async def _watch_silence(self) -> None:
         while self.state != "ended":
             await asyncio.sleep(0.25)
-            if self.state != "idle":
+            if self.s.max_call_s is not None:
+                elapsed = time.perf_counter() - self.t0
+                if elapsed >= self.s.max_call_s and not self.closing:
+                    await self._time_up()
+                    continue
+                if self.closing and elapsed >= self.s.max_call_s + 20:  # the last line never finished playing
+                    await self.close(self.closing)
+                    return
+            if self.state != "idle" or self.closing:
                 continue
             quiet = time.perf_counter() - self.last_activity
             if not self.prompted and quiet >= self.s.silence_prompt_s:
                 self.prompted = True
                 await self.say(STILL_THERE)
             elif self.prompted and quiet >= self.s.end_after_prompt_s:
-                self.end_after_line = True
+                self.end_after_line = "no response"
                 await self.say(GOODBYE, interruptible=False)
+
+    async def _time_up(self) -> None:
+        """The call has had its time: drop whatever is under way, say so, and end the call once that has played."""
+        self.closing = "time limit"
+        self.event("time_limit", self.s.max_call_s)
+        self.cancel.set()  # the model's stream, if one is open, stops at its next piece
+        if self.speech is not None and self.speech.chunks and not self.speech.finished():
+            await self.emit("stop")
+        self.paused = False
+        self.ended_after = None
+        self.end_after_line = "time limit"
+        await self.say(TIME_UP, interruptible=False)
+
+
+def describe_failure(exc: BaseException) -> str:
+    """What went wrong, for the console: Anthropic's errors as a plain sentence (invalid key, no credit, rate limited,
+    overloaded), anything else as its type and message. A key is never in it."""
+    from .public import REDACT, explain
+
+    try:
+        import anthropic
+
+        if isinstance(exc, anthropic.APIError):
+            return explain(exc)
+    except ImportError:
+        pass
+    return REDACT(f"{type(exc).__name__}: {str(exc)[:300]}")
 
 
 def _common_words(texts: list[str]) -> str:

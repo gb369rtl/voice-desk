@@ -1,6 +1,8 @@
 """voice-desk: the call console, the test calls, and the speech models.
 
     voice-desk serve [--host 127.0.0.1] [--port 8030] [--engines auto|standin|local] [--llm provider:model] [--fetch-models]
+    voice-desk serve --public          public mode (or PUBLIC_MODE=1): for a shared server behind a TLS proxy (public.py)
+    voice-desk dial ws://127.0.0.1:8030/ws [--calls 5]   a scripted caller over the WebSocket, timed at its ear (dial.py)
     voice-desk measure [--engines standin|local] [--turn silence+text|silence|smart-turn] [--model-delay 0.4] [--out results/]
                        [--llm provider:model] [--effort low]     a real model in place of the rule-based agent
     voice-desk models list|fetch       the speech models' files, sizes, sources and whether they are here
@@ -120,9 +122,11 @@ async def _measure(args: argparse.Namespace, make_agent) -> dict:
     return {"summary": summarise(results), "calls": results}
 
 
-def main(argv: list[str] | None = None) -> int:
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8")
+def _on(value: str | None) -> bool:
+    return (value or "0").strip().lower() not in ("0", "false", "no", "")
+
+
+def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="voice-desk", description=__doc__.split("\n\n")[0])
     sub = p.add_subparsers(dest="command", required=True)
     s = sub.add_parser("serve", help="the call console and its WebSocket")
@@ -140,6 +144,18 @@ def main(argv: list[str] | None = None) -> int:
                    help="download any missing speech models before starting; if that fails, start with the stand-ins")
     s.add_argument("--model-delay", type=float, default=0.0, help="the stand-in agent's time to first text, in seconds")
     s.add_argument("--db", default=_env("DB", "data/calls.db"))
+    s.add_argument("--public", action="store_true", default=_on(os.environ.get("PUBLIC_MODE")),
+                   help="public mode (PUBLIC_MODE=1): no server key, visitors' own keys, one call at a time, nothing kept")
+    s.add_argument("--threads", type=int, default=int(_env("THREADS", 0)) or None,
+                   help="CPU threads for Whisper and Piper (default: the container's CPU limit when it is under 4, else theirs)")
+    d = sub.add_parser("dial", help="ring the desk over its WebSocket with a scripted caller, and time it at the caller's ear")
+    d.add_argument("url", help="ws://127.0.0.1:8030/ws, or wss://host/ws through a proxy")
+    d.add_argument("--calls", type=int, default=1, help="how many calls, one after another")
+    d.add_argument("--voice", default=None, help="the caller's Piper voice (default models/en_GB-alan-medium.onnx)")
+    d.add_argument("--model", default=None, help="a Claude model id: the key is read from VOICE_DESK_DIAL_KEY")
+    d.add_argument("--cap", type=float, default=0.10, help="the spending cap per call, with a key")
+    d.add_argument("--origin", default=None, help="the Origin header to send, as the desk's own page would")
+    d.add_argument("--out", type=Path, default=None, help="write the calls and their summary here, as JSON")
     m = sub.add_parser("measure", help="run the scripted test calls in real time and write the results")
     m.add_argument("--calls", default=str(Path(__file__).with_name("calls.yaml")))
     m.add_argument("--only", help="comma-separated call names")
@@ -171,10 +187,18 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--data", type=Path, default=Path("replay/data"), help="the recorded calls (snapshot writes, build reads)")
     r.add_argument("--results", type=Path, default=Path("results/2026-11-27-server"), help="build: the measured runs")
     r.add_argument("--db", default=_env("DB", "data/calls.db"), help="snapshot and record-typed: the call log")
-    args = p.parse_args(argv)
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    args = parser().parse_args(argv)
 
     if args.command == "serve":
         return serve(args)
+    elif args.command == "dial":
+        return dial(args)
     elif args.command == "measure":
         from .measure_info import describe
 
@@ -219,11 +243,11 @@ def hear(args: argparse.Namespace) -> int:
     from .call import BACKCHANNEL
     from .engines.asr import FasterWhisperAsr
     from .harness import PiperVoice
-    from .models import whisper_present
+    from .models import WHISPER_REVISIONS, whisper_present
 
     folder = models_dir(args.models)
     asr = FasterWhisperAsr(args.whisper, device="cpu", compute_type="int8", download_root=str(folder / "whisper"),
-                           local_files_only=whisper_present(folder, args.whisper))
+                           local_files_only=whisper_present(folder, args.whisper), revision=WHISPER_REVISIONS.get(args.whisper))
     for name in ("en_GB-alan-medium", "en_US-lessac-medium"):
         voice = PiperVoice(folder / f"{name}.onnx")
         for line in args.lines:
@@ -248,14 +272,26 @@ def replay(args: argparse.Namespace) -> int:
     return 0
 
 
-def serve(args: argparse.Namespace) -> int:
-    import uvicorn
-
+def build(args: argparse.Namespace):
+    """The server `serve` runs, and what it says about itself. In public mode the provider keys are first taken out of
+    the environment, the speech models must load (no tone voice for visitors), and the call log is not opened."""
     from . import models
     from .runtime import resolve
     from .server import app
     from .store import Store
 
+    desk = None
+    if args.public:
+        from .public import PublicDesk, strip_provider_keys
+
+        removed = strip_provider_keys()
+        if removed:
+            print(f"public mode: removed {', '.join(sorted(removed))} from the environment; no key of the server's is used", flush=True)
+        args.llm = None
+        if args.engines == "auto":
+            args.engines = "local"
+        desk = PublicDesk(trusted_proxies=os.environ.get("VOICE_DESK_TRUSTED_PROXIES") or PublicDesk.trusted_proxies,
+                          origins=tuple(o.strip() for o in (os.environ.get("VOICE_DESK_ORIGINS") or "").split(",") if o.strip()))
     folder = models_dir(args.models)
     fetch_problems: list[str] = []
     if args.fetch_models and args.engines != "standin":
@@ -263,20 +299,67 @@ def serve(args: argparse.Namespace) -> int:
         fetch_problems = models.fetch(folder, args.whisper, log=lambda line: print("  " + line, flush=True))
         for p in fetch_problems:
             print(f"  problem: {p}", flush=True)
-    setup = resolve(args.engines, folder, args.whisper, args.turn, args.llm, args.model_delay, args.effort)
+    setup = resolve(args.engines, folder, args.whisper, args.turn, args.llm, args.model_delay, args.effort, threads=args.threads)
     if fetch_problems and setup.describe()["engines"]["standin"]:
         first = fetch_problems[0].split("\n")[0]
         more = f" (and {len(fetch_problems) - 1} more)" if len(fetch_problems) > 1 else ""
         setup.notes.append(f"Downloading the speech models at start failed: {first}{more}.")
     config = setup.describe()
+    store = Store() if desk is not None else Store(args.db)  # public: nothing is written; each call has its own, in memory
+    api = app(setup.make_engines, setup.make_agent, store, config=config, public=desk)
+    if desk is not None:
+        config = {**config, "agent": {"label": "rule-based stand-in, or Claude on the visitor's own key", "standin": True,
+                                      "reason": "Public mode."}, "public": desk.describe()}
+    return api, config
+
+
+def serve(args: argparse.Namespace) -> int:
+    import uvicorn
+
+    if args.public:  # every line printed from here on is masked for keys, tracebacks included
+        from .public import RedactingStream
+
+        sys.stdout, sys.stderr = RedactingStream(sys.stdout), RedactingStream(sys.stderr)
+    api, config = build(args)
     shown = "127.0.0.1" if args.host in ("0.0.0.0", "::") else args.host
     print(f"call console on http://{shown}:{args.port}/  (listening on {args.host}:{args.port})", flush=True)
     print(f"  speech: {config['engines']['reason']}", flush=True)
-    print(f"  agent:  {config['agent']['reason']}" + (f" Effort: {setup.effort}." if setup.effort else ""), flush=True)
+    print(f"  agent:  {config['agent']['reason']}" + (f" Effort: {config['agent'].get('effort')}." if config["agent"].get("effort") else ""), flush=True)
     for note in config["notes"]:
         print(f"  note:   {note}", flush=True)
-    api = app(setup.make_engines, setup.make_agent, Store(args.db), config=config)
-    uvicorn.run(api, host=args.host, port=args.port, log_level="warning")
+    if args.public:
+        limits = config["public"]["limits"]
+        print(f"  public: one call at a time, {limits['max_call_s']:.0f} s each, {limits['calls_per_hour']} an hour per address; "
+              "nothing kept", flush=True)
+    # In public mode the proxy's headers are read by the app itself (server.app), and a WebSocket message is small.
+    public = {"access_log": False, "proxy_headers": False, "server_header": False, "ws_max_size": 65_536} if args.public else {}
+    uvicorn.run(api, host=args.host, port=args.port, log_level="warning", **public)
+    return 0
+
+
+def dial(args: argparse.Namespace) -> int:
+    from . import dial as dl
+    from .harness import PiperVoice
+
+    voice = PiperVoice(args.voice or models_dir(None) / "en_GB-alan-medium.onnx")
+    key = os.environ.get("VOICE_DESK_DIAL_KEY") if args.model else None
+    if args.model and not key:
+        raise SystemExit("dial --model: set VOICE_DESK_DIAL_KEY to the key the caller brings")
+    calls = []
+    for n in range(args.calls):
+        result = asyncio.run(dl.call(args.url, voice, key=key, model=args.model, cap_usd=args.cap, origin=args.origin))
+        calls.append(result)
+        if result.get("refused"):
+            print(f"call {n + 1}: refused: {result['refused']['message']}", flush=True)
+            break
+        print(f"call {n + 1}: first audio {result['first_audio_ms']} ms, ended {result['ended']}, {result['length_s']} s"
+              + (f", spent ${result['spend']['usd']:.5f}" if result.get("spend") else ""), flush=True)
+    summary = dl.summarise(calls)
+    print(json.dumps(summary, indent=2))
+    if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(json.dumps({"summary": summary, "calls": calls}, indent=2), encoding="utf-8")
+        print(f"wrote {args.out}")
     return 0
 
 

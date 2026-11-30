@@ -206,3 +206,31 @@ table.stages td.over { text-decoration: underline; font-weight: 600; }
   .handoff dl > div { grid-template-columns: 1fr; gap: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .row .unheard { transition: none; } }
+
+/* Public mode (the desk on a shared server): the band saying it is live, the time left on a call, and who answers:
+   the stand-in, or Claude on the visitor's own key. Same inks; the red stays the lamp's. */
+.live-band { margin: 0; padding: 5px 16px; background: var(--strip); color: var(--ink); font-size: 13px; line-height: 20px; border-bottom: 1px solid var(--ink-2); }
+.live-band b { font-weight: 700; }
+.live-band a { color: var(--ink); }
+.line .sub { color: var(--ink-2); font-size: 13px; }
+.line .sub:empty { display: none; }
+.byok { margin: 8px 0 0; padding: 8px 0 0; border: 0; border-top: 1px solid var(--ink-2); min-width: 0; }
+.byok legend { padding: 0; margin-bottom: 2px; font-size: 14px; font-weight: 600; float: left; width: 100%; }
+.byok .choice { display: flex; gap: 8px; align-items: baseline; font-size: 14px; line-height: 20px; padding: 3px 0; clear: both; cursor: pointer; }
+.byok .choice b { font-weight: 600; }
+.byok-key { margin: 6px 0 0 24px; display: grid; gap: 6px; }
+.byok-key > label { font-size: 13px; color: var(--ink-2); margin-bottom: -4px; }
+.byok input, .byok select { font: 15px var(--sans); padding: 5px 8px; border: 1px solid var(--ink-2); border-radius: 2px; background: #F4F5F3; color: var(--ink); min-width: 0; }
+.byok input[type="radio"] { padding: 0; margin: 0; accent-color: var(--ink); }
+.byok #key { width: 100%; font-family: var(--mono); }
+.byok #cap { width: 5.5em; }
+.byok-row { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 13px; }
+.byok-row label { color: var(--ink-2); }
+.byok-note, .byok-estimate { margin: 0; font-size: 13px; line-height: 18px; color: var(--ink-2); }
+.byok-note a { color: var(--ink); }
+.byok-estimate { color: var(--ink); }
+.byok:disabled .choice, .byok:disabled .byok-key { opacity: .7; cursor: default; }
+@media (max-width: 600px) {
+  .byok input, .byok select, .typed input { font-size: 16px; }  /* phones zoom into a field set smaller than 16 px */
+  .byok-key { margin-left: 0; }
+}

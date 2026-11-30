@@ -24,6 +24,7 @@ nobody mistakes the stand-ins for the real thing. No key is ever shown or stored
 
 from __future__ import annotations
 
+import math
 import os
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -92,7 +93,25 @@ def standins(turn: str = "silence+text") -> Callable[[], Any]:
     return make
 
 
-def choose_engines(mode: str, models: Path, whisper: str = WHISPER, turn: str = "silence+text") -> tuple[Callable[[], Any], str, list[str]]:
+def cpu_threads(asked: int | None = None) -> int | None:
+    """How many threads Whisper and Piper should use: as asked, else the CPUs this process may run on, counting a
+    container's CPU limit (cgroup v2 cpu.max), when that is under four; else None, for the libraries' own defaults.
+    Under `docker run --cpus 2` on a large machine the libraries see every core and start a thread for each, which then
+    wait their turn for two CPUs' worth of time; on a two-CPU server they see two."""
+    if asked:
+        return asked
+    n = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else (os.cpu_count() or 4)
+    try:
+        quota, period = Path("/sys/fs/cgroup/cpu.max").read_text().split()[:2]
+        if quota != "max":
+            n = min(n, max(1, math.ceil(int(quota) / int(period))))
+    except (OSError, ValueError):
+        pass
+    return n if n < 4 else None
+
+
+def choose_engines(mode: str, models: Path, whisper: str = WHISPER, turn: str = "silence+text",
+                   threads: int | None = None) -> tuple[Callable[[], Any], str, list[str]]:
     """The engine factory, the reason it was chosen, and any notes. Raises SystemExit for `local` when it cannot run."""
     notes: list[str] = []
     if turn == "smart-turn" and mode != "local":
@@ -121,7 +140,7 @@ def choose_engines(mode: str, models: Path, whisper: str = WHISPER, turn: str = 
     from .harness import local_engines
 
     try:
-        make = local_engines(turn, whisper, models)
+        make = local_engines(turn, whisper, models, threads=cpu_threads(threads))
     except Exception as exc:  # a broken or partial model file, an onnxruntime that will not load
         if mode == "local":
             raise SystemExit(f"--engines local could not load the speech models: {type(exc).__name__}: {exc}") from exc
@@ -162,12 +181,14 @@ def choose_agent(spec: str | None, first_text_delay: float = 0.0, env: dict[str,
     except Exception as exc:
         return rule_based, None, f"{spec} could not be set up ({type(exc).__name__}: {exc}), so the rule-based stand-in answers."
     chosen_effort = effort_for(spec, effort)
-    return (lambda desk: Agent(make_llm(spec), desk, effort=chosen_effort)), spec, reason
+    from .agent import Spend
+
+    return (lambda desk: Agent(make_llm(spec), desk, effort=chosen_effort, spend=Spend())), spec, reason
 
 
 def resolve(engines: str = "auto", models: str | Path = "models", whisper: str = WHISPER, turn: str = "silence+text",
-            llm: str | None = None, first_text_delay: float = 0.0, effort: str | None = None) -> Setup:
-    make_engines, engines_reason, notes = choose_engines(engines, Path(models), whisper, turn)
+            llm: str | None = None, first_text_delay: float = 0.0, effort: str | None = None, threads: int | None = None) -> Setup:
+    make_engines, engines_reason, notes = choose_engines(engines, Path(models), whisper, turn, threads)
     make_agent, spec, agent_reason = choose_agent(llm, first_text_delay, effort=effort)
     names = make_engines().describe()
     return Setup(make_engines, make_agent, names, engines_reason, spec, agent_reason, notes, effort_for(spec, effort))
