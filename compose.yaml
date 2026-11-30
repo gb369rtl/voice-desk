@@ -1,5 +1,6 @@
 # docker compose up --build    then open http://127.0.0.1:8030
 # No key is needed: without one the rule-based stand-in agent answers, and the console says so.
+# The speech models are in the image (fetched at build time), so the console starts with them in a few seconds.
 services:
   voice-desk:
     build: .
@@ -15,12 +16,10 @@ services:
       VOICE_DESK_EFFORT: ${VOICE_DESK_EFFORT:-}
       VOICE_DESK_ENGINES: ${VOICE_DESK_ENGINES:-auto}
       VOICE_DESK_TURN: ${VOICE_DESK_TURN:-silence+text}
-      VOICE_DESK_FETCH_MODELS: ${VOICE_DESK_FETCH_MODELS:-1}
+      PUBLIC_MODE: ${PUBLIC_MODE:-0}  # 1: public mode, for a shared server behind a TLS proxy (README, "Hosting it")
     volumes:
-      - models:/app/models  # the speech models, fetched on first start, kept across rebuilds
-      - data:/app/data      # data/calls.db: the call log
+      - data:/app/data      # data/calls.db: the call log (public mode keeps nothing)
     restart: unless-stopped
 
 volumes:
-  models:
   data:
