@@ -2,7 +2,7 @@
 
 A phone-style voice agent for a shop's customer desk, every stage my own code. The caller talks in the browser; the agent transcribes them as they speak (Whisper run again over the growing audio, since it is not a streaming model), decides when they have finished, reads any order number back before it looks it up, answers sentence by sentence in speech, and stops the moment the caller talks over it, remembering only the part they heard. The console ("On Air") runs a live call from the microphone and keeps a log of every call, turn by turn, with the time each stage took. It runs on local models (Silero VAD, faster-whisper, Piper) or, with nothing downloaded, on stand-ins that say they are stand-ins; the agent is a rule-based stand-in until a model key is set.
 
-See it: https://gb369rtl.github.io/voice-desk/ (recorded runs, replayed)
+See it: https://gb369rtl.github.io/voice-desk/ (recorded runs, replayed). Try it live: the same page's first button, once the hosted desk is deployed; anyone can call it from the browser with no key (the rule-based stand-in on the real speech engines) or with their own Anthropic key ([Hosting it publicly](#hosting-it-publicly)).
 
 ![The On Air console during a call: a read-back answered "No.", the agent offering the keypad, the order number keyed in, the answer cut off with its unheard part struck through, and the hand-off to a person with its record](docs/console.png)
 
@@ -47,9 +47,9 @@ The full evidence, with every source, is in [docs/user-problems.md](docs/user-pr
 docker compose up --build          # then open http://127.0.0.1:8030 and press "Start a call"
 ```
 
-No key is needed. On its first start the container downloads the speech models (about 272 MB: Silero VAD, Smart Turn v3, two Piper voices and faster-whisper `base.en`) into the `models` volume, then serves the console with the real engines. Later starts find them there. If the download fails, for example with no network, it starts with the stand-in engines, and the console's "On this desk" panel says so and why. `docker compose down` stops it; the `models` and `data` volumes (the call log) are kept.
+No key is needed. The speech models serving needs (Silero VAD, the Piper voice `en_US-lessac-medium` and faster-whisper `base.en`, about 210 MB) are in the image: the build fetches them and checks each against its SHA-256, so the container starts with the real engines in about two seconds and needs no network once built. `docker compose down` stops it; the `data` volume (the call log) is kept.
 
-**Why the models are fetched at first start, not baked into the image.** Rebuilding the image after a code change then neither downloads 272 MB again nor rebuilds a 272 MB layer; the models survive rebuilds in their volume; the image does not carry third-party model files that come with their own licences; and a machine with no network still gets a working console, on the stand-ins, instead of a failed build. The cost is that the first start needs the network and waits for the download (the health check allows ten minutes). The image itself is about 1.2 GB; its largest parts are CTranslate2, PyAV, onnxruntime and Piper.
+**Why the models are in the image.** Until 2026-11-30 the container fetched them on its first start, into a volume, so that a rebuild did not download them again and a machine with no network still got a console, on the stand-ins. For the [public desk](#hosting-it-publicly) that is the wrong way round: the shared server starts the container on a visitor's first request and stops it when idle, so a start must take seconds and download nothing. The build fetches them in a stage of its own that only `models.py` feeds, so a change to the code does not download them again either. The cost: the image is bigger (1.57 GB on amd64; its largest parts are the models, CTranslate2, PyAV, onnxruntime and Piper), and the build needs the network. The image is not published, so the model files, which come with their own licences (`voice-desk models list`), are not redistributed.
 
 To use a model, pass its key from your shell: `ANTHROPIC_API_KEY=... docker compose up` (see [Configuration](#configuration)).
 
@@ -115,8 +115,13 @@ Every `serve` flag also reads an environment variable; the flag wins. Keys are r
 | `VOICE_DESK_ENGINES` | `--engines` | `auto` | `auto`: the speech models if they are here, the stand-ins if not. `local`: the models or stop with what is missing. `standin`: always the stand-ins |
 | `VOICE_DESK_TURN` | `--turn` | `silence+text` | End of turn: `silence+text`, `silence` or `smart-turn` |
 | `VOICE_DESK_WHISPER` | `--whisper` | `base.en` | The faster-whisper model |
-| `VOICE_DESK_MODELS` | `--models` | `models` (Docker: `/app/models`) | Where the speech models live |
-| `VOICE_DESK_FETCH_MODELS` | `--fetch-models` | off (Docker: on) | Download missing models before serving; on failure, serve with the stand-ins |
+| `VOICE_DESK_MODELS` | `--models` | `models` (Docker: `/app/models`, in the image) | Where the speech models live |
+| `VOICE_DESK_FETCH_MODELS` | `--fetch-models` | off | Download missing models before serving; on failure, serve with the stand-ins. The image has them |
+| `VOICE_DESK_THREADS` | `--threads` | the container's CPU limit when under 4, else the libraries' own | CPU threads for Whisper and Piper. Under `--cpus 2` on a large machine they would otherwise start a thread per core |
+| `PUBLIC_MODE` | `--public` | off | Public mode, for a shared server behind a TLS proxy: [Hosting it publicly](#hosting-it-publicly) |
+| `VOICE_DESK_ANTHROPIC_URL` | | `https://api.anthropic.com` | Public mode: where a visitor's key is sent. Only for a test double of the API |
+| `VOICE_DESK_TRUSTED_PROXIES` | | loopback and private networks | Public mode: the proxies whose `X-Forwarded-For` and `X-Forwarded-Proto` are believed |
+| `VOICE_DESK_ORIGINS` | | none | Public mode: other page origins (comma-separated) allowed to open a call; the desk's own page always is |
 | `VOICE_DESK_DB` | `--db` | `data/calls.db` (Docker: `/app/data/calls.db`) | The call log |
 | `VOICE_DESK_HOST` | `--host` | `127.0.0.1` (Docker: `0.0.0.0` inside the container) | The address the server listens on |
 | `VOICE_DESK_PORT` | `--port` | `8030` | The port it listens on |
@@ -140,7 +145,45 @@ The browser gives a page the microphone only in a secure context: over https, or
 ssh -L 8030:127.0.0.1:8030 user@host       # then open http://127.0.0.1:8030 on your own machine
 ```
 
-Opened any other way over plain http, the console says why the microphone is unavailable and offers a typed call instead.
+Opened any other way over plain http, the console says why the microphone is unavailable and offers a typed call instead. To let other people call it, use public mode behind a proxy that ends TLS (next section).
+
+## Hosting it publicly
+
+`PUBLIC_MODE=1` (or `serve --public`) makes the desk fit to put on a shared server, behind a reverse proxy that ends TLS, for anyone with the link. A visitor opens the page over https, allows the microphone (or calls by typing, with the keypad beside it) and talks to the desk: the read-back before a lookup, barge-in, the hand-off, and every turn's timings, as on localhost.
+
+| The live desk in public mode, mid-call: a read-back confirmed, the answer cut off by "Wait, how do returns work?", on the real speech engines in a container limited to 2 CPUs | On a phone, at the read-back |
+|---|---|
+| ![The console in public mode: the live band, "Who answers" with the stand-in chosen, the limits, the time left, and the call log with the read-back, a barge-in and the returns answer](docs/live-desk.png) | ![The console in public mode on a 390 px wide phone, during the read-back](docs/live-desk-phone.png) |
+
+What public mode changes (all of it in [`public.py`](src/voice_desk/public.py), its limits in one `Limits`):
+
+- **Who answers.** With no key, the rule-based stand-in on the real speech engines, and the page says so in its band, its "On this desk" panel and the agent strip. With the visitor's own Anthropic key, the Claude model they choose: Haiku 5.5 (the default, the fastest to its first words in [Run 3](RESULTS.md#run-3-the-linux-server-alone-on-the-machine-with-real-models-2026-11-27)), Sonnet 5.5 or Opus 5.5, at effort `low`. The server's own keys are never used: `ANTHROPIC_*` and the other providers' keys are removed from its environment at start.
+- **The visitor's key.** One field, "Your Anthropic API key", with "Used only for this session, sent only to Anthropic, never stored or logged." The page keeps it in memory and sends it in the WebSocket's first message (or the `X-Anthropic-Key` header of "Check the key"), never in a URL. The server checks it with `GET /v1/models`, which costs nothing, before the call; holds it in memory for that call only; sends it to the Anthropic API and nowhere else; and drops it when the call ends. It is never written, logged or returned, and any `sk-ant-` string that reaches a log line is masked. Anthropic's errors are said in a sentence: an invalid key, no credit, rate limited, overloaded.
+- **What it costs them.** Before the call, an estimate for the chosen model: the mean use of a model request in the twenty test calls of 2026-11-27 (about 1,260 input tokens, mostly cached, and 71 output tokens, from the budget gate's ledger) at the model's price, for a short call (4 requests) and a full three minutes (25). With Haiku 5.5 that is about $0.0003 and $0.002; one real call of five requests cost $0.00041 ([RESULTS](RESULTS.md#public-mode-on-two-cpus-an-approximation-2026-11-30)). During and after the call, the spend on their key in tokens and dollars; the call ends with a line saying why when it reaches the cap, $0.50 unless they set another (at most $2). An answer the caller cut off is closed before Anthropic reports all of its use: its input is counted, its output estimated from the text received, and the page says "about".
+- **Limits**, shown on the page: one call at a time, and a second caller is told the line is busy and for how long at most; a call ends after 3 minutes, with a line saying so; 10 calls an hour from one address; one caller turn of speech ends after 30 s; typed text is cut at 300 characters; audio sent faster than real time is dropped; a WebSocket opened by another site's page is refused.
+- **Nothing is kept.** A call's log lives in memory for the call. When it ends, the visitor's page gets the transcript (the "Your calls" view, in that page only, until it is closed) and the server drops it. The call log API is not served. Access lines hold the method, path, status and time, and no headers, query strings or addresses.
+- **Behind the proxy.** `X-Forwarded-For` and `X-Forwarded-Proto` are believed from loopback and private networks (`VOICE_DESK_TRUSTED_PROXIES`), so `wss` works through the proxy and the limit per address counts the visitor, not the proxy. Every response carries a Content-Security-Policy that allows nothing but the desk's own files. `/healthz` answers 200 once the models are loaded.
+- **Stopped at any moment.** The server starts the container on the first request and stops it when idle. A call cut off by a stop says so on the page: nothing from it was kept, start a new call.
+
+The deploy, on the ARM64 server or anywhere else (the image builds for `linux/arm64` and `linux/amd64`; CI builds and starts it on GitHub's arm64 runner):
+
+```sh
+docker build -t voice-desk .
+docker run -d --name voice-desk --restart unless-stopped -p 127.0.0.1:8030:8030 \
+  -e PUBLIC_MODE=1 --cpus 2 --memory 1.5g voice-desk
+```
+
+and in the Caddyfile, which ends TLS and passes WebSockets through as they are:
+
+```
+voice-desk.{$HOST} {
+	reverse_proxy 127.0.0.1:8030
+}
+```
+
+Then put the address in [`replay/live.json`](replay/live.json), `{"url": "https://voice-desk.<host>/"}`, and push: the landing page's first button becomes "Try it live". While it is empty it reads "Live version: being deployed" and points to "Run it yourself".
+
+Measured on 2026-11-30, in the public-mode container limited to `--cpus 2 --memory 1.5g` on the x86 build server, with other projects' work running ([RESULTS](RESULTS.md#public-mode-on-two-cpus-an-approximation-2026-11-30)): **idle 341 MiB** and **peak 609 MiB** over five scripted calls (`docker stats`; the cgroup's own peak, page cache included, 654 MB), **`docker start` to `/healthz` 200 in 2.1 s**, and end of speech to first audio **1,280 ms median, 1,473 ms p95** with the rule-based stand-in, over 20 answers. That approximates the 2-vCPU Graviton and does not measure it; on two CPUs the slow stage is Whisper's final transcript (690 ms median), and a model's own time to first text comes on top.
 
 ## How a call works
 
@@ -179,6 +222,8 @@ The "On Air" theme is a broadcast desk in brushed aluminium. It has two views, "
 - **Readouts.** The header shows the last and the median time to first audio, and interruption to silence.
 - **Keypad.** Beside "Say it by typing", a phone keypad: each key sounds its two phone tones (kept to 70 ms, under the 96 ms that opens a caller turn), * clears, # sends. It is marked when the agent offers it, and a keyed number shows in the log as "keyed in".
 - **The microphone.** If the browser refuses it, finds none, finds it in use, or the page is not a secure context, the console says which, in a sentence, and offers to call by typing. A dropped line or a model that fails mid-call is said too.
+- **Spend.** With a model, what the call has cost so far, in tokens and dollars, after every model request.
+- **In public mode** a band says the desk is live, "Who answers" chooses the stand-in or Claude on the visitor's key (with the estimate and the cap), the header counts down the time left on the call, and "Your calls" replaces the call log: the calls made from that page, held by the page alone.
 
 **Call log**, every stored call, console calls and test calls alike, newest first. Opening one shows the hand-off record, if the call was handed off, then its transcript: who said what and when, the part of each answer the caller heard with the rest struck through, the tools the agent ran, each value read back and whether the caller confirmed or corrected it, every barge-in (paused, then stopped or resumed, and how fast), a timing bar per answer, and a table of the stage timings per turn. Each call has its own address (`/#/calls/<id>`).
 
@@ -197,10 +242,10 @@ A simulated caller speaks each call into a real call session, frame by frame in 
 ## Tests
 
 ```sh
-uv run pytest     # 166 tests, about eight minutes: several are whole calls in real time
+uv run pytest     # 188 tests, about ten minutes: several are whole calls in real time
 ```
 
-The five tests of the real engines skip unless the speech extra is installed and the models are fetched. The tests of the fixes for users' problems are named for them: `test_disclosure.py`, `test_articles.py`, `test_handoff.py`, `test_keypad.py`, `test_backchannel.py`, `test_echo.py`, `test_readback_no.py`, and `test_real_model.py` for the measured run still to come. CI (`.github/workflows/ci.yml`) runs the tests and builds and starts the Docker image.
+The five tests of the real engines skip unless the speech extra is installed and the models are fetched. [`test_public.py`](tests/test_public.py) holds public mode: a stand-in call end to end, the busy line, the time limit, calls per address, the key never written anywhere (a fake `sk-ant-test-` key through a whole call, against [a fake Anthropic API](tests/fake_anthropic.py) on localhost that also answers 401, 429, 529 and "credit balance too low"), the spending cap, nothing a visitor sends moving the desk's requests, the server's own key never used, the proxy's headers and the WebSocket's origin, the access log, and nothing of a call left on disk. Two tools go with them and do not run under pytest: `voice-desk dial ws://…/ws` rings the desk over its WebSocket with the scripted caller and times each answer at the caller's ear, and [`tests/journey.py`](tests/journey.py) makes a whole call in Chromium with the microphone fed by the scripted caller's voice, taking screenshots and reporting any console error. The tests of the fixes for users' problems are named for them: `test_disclosure.py`, `test_articles.py`, `test_handoff.py`, `test_keypad.py`, `test_backchannel.py`, `test_echo.py`, `test_readback_no.py`, and `test_real_model.py` for the measured run still to come. CI (`.github/workflows/ci.yml`) runs the tests and builds and starts the Docker image.
 
 ## The replay pages
 
@@ -226,7 +271,8 @@ src/voice_desk/
   server.py      the WebSocket, the API, the console   web/          console.html, onair.css, client.js, capture-worklet.js, fonts/
   replay.py      the recorded calls as static pages    replay.css    the replay's few additions to the theme
   runtime.py     which engines and agent, and why      history.py    a stored call read back as a transcript
-  models.py      the speech models: list and fetch     cli.py        serve, measure, models, hear, replay
+  models.py      the speech models: list and fetch     cli.py        serve, measure, models, hear, replay, dial
+  public.py      public mode: limits, the line, the visitor's key    dial.py   a scripted caller over the WebSocket
   harness.py     the simulated caller and phone        calls.yaml    the 20 test calls
   policy.py      the rule-based stand-in agent         measure_info.py  the machine line of a measurement
   llm/           agentllm, vendored: Anthropic, OpenAI, Gemini, OpenRouter, streaming
@@ -251,3 +297,4 @@ replay/data/   the calls the replay shows              results/      the measure
 13. **The transport is a WebSocket, as designed.** WebRTC is the usual production choice for browser audio. On one machine a WebSocket is enough, and it keeps every byte visible.
 14. **A call log, not only a stage table.** The design's "What it keeps" tables are shown in the console as a transcript per call, with what the caller heard, each barge-in and read-back, and the stage timings, because the timings alone do not explain a slow or broken call.
 15. **A keyed number skips the read-back.** The design reads back every number before it is used, because speech gets identifiers wrong. A number keyed in on the keypad is not heard but pressed, and the caller sees it before pressing #, so it is looked up as it is. Spoken numbers are still read back.
+16. **Public mode is new.** The design is a desk on one machine. On 2026-11-30 the desk was made fit to host for anyone with the link ([Hosting it publicly](#hosting-it-publicly)): no server key, visitors' own keys, one call at a time, three minutes a call, nothing kept. The design's pipeline is unchanged; the call has a time limit, a turn of speech a length limit, and a model a spending cap.
