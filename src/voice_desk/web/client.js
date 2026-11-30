@@ -19,6 +19,11 @@
   // A replay (`voice-desk replay build`) is this page with recorded calls written into it and no server behind it:
   // the call log reads them instead of the API, links go to one page per call, and nothing can start a call.
   const REPLAY = (() => { const el = $("replay-data"); return el ? JSON.parse(el.textContent) : null; })();
+  // Public mode (the desk on a shared server, PUBLIC_MODE=1): no call log on the server, since nothing is kept. The calls
+  // made from this page are kept by the page alone, from the record the server sends as each call ends.
+  const PUBLIC = document.documentElement.dataset.mode === "public";
+  const MINE = { calls: [], transcripts: {} };
+  let refused = false, lastTimedTurn = -1, countdown = null, busyTimer = null;
   const callHref = (id) => REPLAY ? `${REPLAY.root}calls/${encodeURIComponent(id)}.html` : `#/calls/${encodeURIComponent(id)}`;
   const listHref = () => REPLAY ? `${REPLAY.root}calls/index.html` : "#/calls";
 
@@ -108,7 +113,17 @@
         $("call-id").textContent = m.id;
         $("line-state").textContent = "connected";
         $("agent-text").textContent = "greeting the caller";
+        if (m.agent) { $("engine-agent").textContent = m.agent.label; if (PUBLIC) showAgent(m.agent); }
+        if (m.limits && m.limits.max_call_s) startCountdown(m.limits.max_call_s);
         break;
+      case "refused": refuse(m); break;
+      case "spend": showSpend(m); break;
+      case "record": {  // the call as the call log shows it: kept in this page only
+        const row = { ...m.summary, source: "your call" };
+        MINE.calls.unshift(row);
+        MINE.transcripts[row.id] = m.transcript;
+        break;
+      }
       case "agent_error": {
         $("agent-text").textContent = "the model failed; the caller was offered a colleague";
         const r = agentRow();
@@ -201,13 +216,14 @@
       case "listening":
         $("line-state").textContent = "listening";
         lamp(false);
-        loadCallTimings();
+        showTimings(m.turn, m.stages || {}, m.pauses || []);
         break;
       case "end":
         $("line-state").textContent = `ended: ${m.how}`;
         lamp(false);
         hangup(false);
         refreshCalls();
+        if (PUBLIC) endedNotice(m.how);
         break;
     }
   }
@@ -341,6 +357,7 @@
   const micUsable = () => window.isSecureContext && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   const forward = () => `ssh -L ${location.port || 8030}:127.0.0.1:${location.port || 8030} you@this-server`;
   function insecureNote() {
+    if (PUBLIC) return `The browser will not give this page the microphone: it is not served over https. Open https://${location.host}/ instead. You can still make a call by typing.`;
     return `The browser will not give this page the microphone: it is served over plain http from ${location.hostname}, which is not a secure context. ` +
       `Open it at http://127.0.0.1:${location.port || 8030} on the machine running voice-desk, or, for a server elsewhere, forward the port with ` +
       `“${forward()}” and open that address. You can still make a call by typing.`;
@@ -360,6 +377,7 @@
     $("setup-agent").innerHTML = a.standin ? `<b>Rule-based stand-in</b>: fixed rules, no language model`
       : `<b>${esc(a.label)}</b>${a.effort ? ` at effort ${esc(a.effort)}` : ""}`;
     $("setup-why").textContent = [e.reason, a.reason, ...config.notes].filter(Boolean).join(" ");
+    if (PUBLIC && config.public) setupPublic(config.public);
     for (const x of e.stages) document.querySelectorAll(`.engine[data-kind="${x.kind}"]`).forEach((el) => { el.textContent = x.label; });
     $("engine-agent").textContent = a.label;
     const asr = e.stages.find((x) => x.kind === "asr");
@@ -394,6 +412,18 @@
   async function startCall(withMic = true) {
     $("start").disabled = true;
     notice("");
+    clearInterval(busyTimer);
+    refused = false;
+    if (PUBLIC) {
+      if (useKey() && !$("key").value.trim()) {
+        notice("Paste your Anthropic API key first, or choose the rule-based stand-in, which needs none.");
+        $("start").disabled = false;
+        $("key").focus();
+        return;
+      }
+      const state = await lineState();  // before asking for the microphone: no point if the line is busy
+      if (state && state.busy) { showBusy(state.wait_s); $("start").disabled = false; return; }
+    }
     let stream = null;
     if (withMic) {
       if (!micUsable()) {
@@ -435,13 +465,20 @@
     let opened = false;
     ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
     ws.binaryType = "arraybuffer";
-    ws.onopen = () => { opened = true; };
+    ws.onopen = () => {
+      opened = true;
+      if (PUBLIC) send(hello());  // who answers, first: the key goes in this message, never in a URL
+    };
     ws.onmessage = onMessage;
     ws.onclose = () => {
-      if (!opened) notice("The call could not connect: the voice-desk server did not answer. Is it still running?");
-      else if ($("line-state").textContent.indexOf("ended") !== 0) notice("The line dropped: the connection to the server closed.");
+      if (refused) { /* the reason is on screen already */ }
+      else if (!opened) notice(PUBLIC ? "The call could not connect: the desk did not answer. It sleeps when nobody calls and may be waking up: try again in a few seconds."
+        : "The call could not connect: the voice-desk server did not answer. Is it still running?");
+      else if ($("line-state").textContent.indexOf("ended") !== 0) notice(PUBLIC ? "The call was cut off: the connection to the desk closed, perhaps because the server restarted. Nothing from the call was kept. Start a new call."
+        : "The line dropped: the connection to the server closed.");
       hangup(false);
     };
+    if (PUBLIC) $("byok").disabled = true;
     if (node) node.port.onmessage = (e) => { if (ws && ws.readyState === 1) ws.send(e.data); };
     $("hangup").disabled = false;
     $("typed-text").disabled = false;
@@ -463,6 +500,9 @@
     $("typed-send").disabled = true;
     keypadOn(false);
     $("vad-text").textContent = "mic off";
+    clearInterval(countdown);
+    $("line-left").textContent = "";
+    if (PUBLIC) $("byok").disabled = false;
   }
   function meter() {
     if (!analyser) return;
@@ -484,31 +524,134 @@
   }
 
   // ---- readouts and the call log --------------------------------------------------
-  async function loadCallTimings() {
-    const id = $("call-id").textContent;
-    try {
-      const data = await (await fetch(`/api/calls/${id}`)).json();
-      const byTurn = {};
-      for (const t of data.timings) (byTurn[t.turn] ||= {})[t.stage] = t.ms;
-      const turns = Object.keys(byTurn).map(Number).filter((n) => n > 0).sort((a, b) => a - b);
-      const last = byTurn[turns[turns.length - 1]];
-      if (last) {
-        const e2e = last.end_of_speech_to_first_audio_heard ?? last.end_of_speech_to_first_audio_sent;
-        if (e2e != null && ttfa.length < turns.length) ttfa.push(e2e);
-        $("ttfa").textContent = e2e != null ? `${Math.round(e2e).toLocaleString("en-US")} ms` : "—";
-        $("ttfa-p50").textContent = ttfa.length ? `median this call ${Math.round(median(ttfa)).toLocaleString("en-US")} ms` : "";
-        const rows = [...document.querySelectorAll(".row.agent")];
-        const r = rows[rows.length - 1];
-        if (r && !r.querySelector(".bar")) timingBar(r.querySelector(".what"), last);
-      }
-      const pauses = data.events.filter((e) => e.kind === "barge_in_pause").map((e) => JSON.parse(e.detail).ms);
-      if (pauses.length) {
-        its.splice(0, its.length, ...pauses);
-        $("its").textContent = `${Math.round(pauses[pauses.length - 1])} ms`;
-        $("its-p50").textContent = `median this call ${Math.round(median(pauses))} ms`;
-      }
-    } catch (_) { /* the call may not be stored yet */ }
+  // Each turn's timings come with the "listening" that ends it: the timing bar under the answer, and the readouts.
+  function showTimings(turn, stages, pauses) {
+    const e2e = stages.end_of_speech_to_first_audio_heard ?? stages.end_of_speech_to_first_audio_sent;
+    if (turn > 0 && turn !== lastTimedTurn && e2e != null) {  // once a turn: "Are you still there?" ends the same turn again
+      lastTimedTurn = turn;
+      ttfa.push(e2e);
+      $("ttfa").textContent = `${Math.round(e2e).toLocaleString("en-US")} ms`;
+      $("ttfa-p50").textContent = `median this call ${Math.round(median(ttfa)).toLocaleString("en-US")} ms`;
+      const rows = [...document.querySelectorAll("#log .row.agent")];
+      const r = rows[rows.length - 1];
+      if (r && !r.querySelector(".bar")) timingBar(r.querySelector(".what"), stages);
+    }
+    if (pauses.length) {
+      its.splice(0, its.length, ...pauses);
+      $("its").textContent = `${Math.round(pauses[pauses.length - 1])} ms`;
+      $("its-p50").textContent = `median this call ${Math.round(median(pauses))} ms`;
+    }
   }
+
+  // ---- public mode: who answers, the visitor's key, the line, the spend, the time left ----------------------------
+  const money = (x) => x == null ? "unknown" : `$${x < 0.01 ? x.toFixed(4) : x.toFixed(2)}`;
+  const minutesText = (s) => s % 60 ? `${(s / 60) | 0} min ${Math.round(s % 60)} s` : `${s / 60} minutes`;
+  const useKey = () => PUBLIC && document.querySelector('input[name="agent"]:checked').value === "claude";
+  let pub = null;
+  function hello() {
+    const h = { type: "hello" };
+    if (useKey()) Object.assign(h, { key: $("key").value.trim(), model: $("model").value, cap_usd: Number($("cap").value) });
+    return h;
+  }
+  function modelLabel(id) { const m = pub && pub.models.find((x) => x.id === id); return m ? m.label : id; }
+  function showAgent(agent) {
+    $("live-agent").textContent = agent.standin ? "On this call the rule-based stand-in answers: fixed rules, no language model."
+      : `On this call ${agent.label} answers, on your own key, until it has spent ${money(agent.cap_usd)}.`;
+  }
+  function chosen() {
+    const claude = useKey();
+    $("byok-key").hidden = !claude;
+    const model = $("model").value;
+    $("setup-agent").innerHTML = claude ? `<b>${esc(modelLabel(model))}</b> on your key, at effort low`
+      : `<b>Rule-based stand-in</b>: fixed rules, no language model`;
+    $("engine-agent").textContent = claude ? modelLabel(model) : "rule-based stand-in";
+    $("live-agent").textContent = claude ? `With your key, ${modelLabel(model)} answers.`
+      : "With no key, the rule-based stand-in answers: fixed rules, no language model.";
+    const m = pub.models.find((x) => x.id === model);
+    const cap = Number($("cap").value) || pub.limits.cap_usd;
+    $("estimate").textContent = m && m.estimate_usd.short_call != null
+      ? `Estimated on your key: about ${money(m.estimate_usd.short_call)} for a short call, ${money(m.estimate_usd.full_call)} for a full ${minutesText(pub.limits.max_call_s)}, from what the test calls used. The call ends if it reaches ${money(cap)}.`
+      : "";
+    $("estimate").title = `Estimate: ${pub.estimate_basis}.`;
+  }
+  function setupPublic(p) {
+    pub = p;
+    $("byok").hidden = false;
+    $("setup-limits-row").hidden = false;
+    $("setup-limits").textContent = `One caller at a time. A call ends after ${minutesText(p.limits.max_call_s)}. ${p.limits.calls_per_hour} calls an hour from one address. Nothing you say or type is kept after the call.`;
+    $("model").innerHTML = p.models.map((m) => `<option value="${esc(m.id)}"${m.default ? " selected" : ""}>${esc(m.label)}</option>`).join("");
+    $("cap").value = p.limits.cap_usd.toFixed(2);
+    $("cap").max = p.limits.max_cap_usd;
+    $("typed-text").maxLength = p.limits.max_typed_chars;
+    document.querySelectorAll('input[name="agent"]').forEach((r) => r.addEventListener("change", chosen));
+    $("model").addEventListener("change", chosen);
+    $("cap").addEventListener("input", chosen);
+    $("check-key").addEventListener("click", checkKey);
+    chosen();
+  }
+  async function checkKey() {
+    const key = $("key").value.trim();
+    const state = $("key-state");
+    if (!key) { state.textContent = "Paste a key first."; return; }
+    state.textContent = "Checking with Anthropic…";
+    try {
+      const r = await fetch("/api/key", { method: "POST", headers: { "Content-Type": "application/json", "X-Anthropic-Key": key },
+        body: JSON.stringify({ model: $("model").value }) });
+      const d = await r.json();
+      state.textContent = d.ok ? `The key works, and it may use ${d.models.map(modelLabel).join(", ")}.` : d.problem;
+    } catch (_) {
+      state.textContent = "The key could not be checked: the desk did not answer.";
+    }
+  }
+  async function lineState() {
+    try { return await (await fetch("/api/line")).json(); } catch (_) { return null; }
+  }
+  function showBusy(wait, message) {
+    clearInterval(busyTimer);
+    const left = wait > 0 ? ` It is free in ${wait < 60 ? `${wait} s` : `${Math.ceil(wait / 60)} min`} at most.` : "";
+    notice(message || `The line is busy: someone else is talking to the desk, and it takes one call at a time.${left} Try again then.`,
+      [["Try again", () => startCall(true)]]);
+    busyTimer = setInterval(async () => {  // and say when it is free
+      const s = await lineState();
+      if (s && !s.busy) {
+        clearInterval(busyTimer);
+        notice("The line is free now.", [["Start a call", () => startCall(true)]]);
+      }
+    }, 10000);
+  }
+  function refuse(m) {
+    refused = true;
+    if (m.why === "busy") showBusy(m.wait_s, m.message);
+    else if (m.why === "key") notice(m.message, [["Use the stand-in instead", () => { document.querySelector('input[name="agent"][value="standin"]').checked = true; chosen(); notice(""); }]]);
+    else notice(m.message);
+  }
+  function showSpend(m) {
+    $("setup-spend-row").hidden = false;
+    const n = (x) => x.toLocaleString("en-US");
+    $("setup-spend").textContent = `${money(m.usd)}${m.cap_usd != null ? ` of the ${money(m.cap_usd)} cap` : ""} · ` +
+      `${n(m.input_tokens + m.cache_read_tokens + m.cache_write_tokens)} tokens in, ${n(m.output_tokens)} out, ${m.requests} ${m.requests === 1 ? "request" : "requests"}` +
+      (m.estimated ? " · about: an answer cut off before Anthropic reported all of its use" : "");
+  }
+  function startCountdown(seconds) {
+    const end = performance.now() + seconds * 1000;
+    clearInterval(countdown);
+    const tick = () => {
+      const s = Math.max(0, Math.round((end - performance.now()) / 1000));
+      $("line-left").textContent = `${(s / 60) | 0}:${String(s % 60).padStart(2, "0")} left`;
+    };
+    tick();
+    countdown = setInterval(tick, 1000);
+  }
+  function endedNotice(how) {
+    const said = {
+      "time limit": `The call reached the ${minutesText(pub ? pub.limits.max_call_s : 180)} limit for calls on this desk, and ended. You can start another.`,
+      "spending cap reached": "The call reached the spending cap you set for your key, and ended. Nothing more was spent.",
+      "transferred": "The call was handed to a person, as a real desk would hand it. There is nobody on the other end here: the record a person would get is in the log, and in Your calls.",
+      "no response": "The call ended after the line was quiet for a while.",
+    }[how];
+    if (said) notice(said, [["Your calls", () => { location.hash = "#/calls"; }]]);
+  }
+
   // ---- the call log: every stored call, and one call read back as a transcript --------
   const PAGE = 50;
   let callsShown = 0, callsTotal = 0, openId = null;
@@ -520,23 +663,25 @@
   const engineList = (labels) => (labels || []).map((x) => `<span class="eng"><span class="label">${esc(x.stage)}</span> ${esc(x.label)}</span>`).join("");
 
   async function getJSON(url) {
-    if (REPLAY) return fromReplay(url);
+    if (REPLAY) return fromData(REPLAY, url);
+    if (PUBLIC && url.startsWith("/api/calls")) return fromData(MINE, url);
     const r = await fetch(url);
     if (r.status === 404) { const e = new Error("not found"); e.status = 404; throw e; }
     if (!r.ok) throw new Error(`the server answered ${r.status}`);
     return { data: await r.json(), total: Number(r.headers.get("X-Total-Count") || 0) };
   }
-  // The same answers as the API, from the calls written into a replay page.
-  function fromReplay(url) {
+  // The same answers as the API, from calls held by the page: written into a replay page, or (public mode) the
+  // records of the calls made from this page.
+  function fromData(src, url) {
     const u = new URL(url, location.href);
     const missing = () => { const e = new Error("not found"); e.status = 404; throw e; };
-    if (u.pathname.endsWith("/api/config")) return { data: REPLAY.config, total: 0 };
+    if (u.pathname.endsWith("/api/config")) return { data: src.config, total: 0 };
     if (u.pathname.endsWith("/api/calls")) {
       const limit = Number(u.searchParams.get("limit") || 100), offset = Number(u.searchParams.get("offset") || 0);
-      return { data: REPLAY.calls.slice(offset, offset + limit), total: REPLAY.calls.length };
+      return { data: src.calls.slice(offset, offset + limit), total: src.calls.length };
     }
     const m = u.pathname.match(/\/api\/calls\/([^/]+)\/transcript$/);
-    if (m && REPLAY.transcripts[decodeURIComponent(m[1])]) return { data: REPLAY.transcripts[decodeURIComponent(m[1])], total: 0 };
+    if (m && src.transcripts[decodeURIComponent(m[1])]) return { data: src.transcripts[decodeURIComponent(m[1])], total: 0 };
     return missing();
   }
 
@@ -547,13 +692,14 @@
       const { data, total } = await getJSON(`/api/calls?limit=${PAGE}&offset=${more ? callsShown : 0}`);
       callsTotal = total;
       $("calls-total").textContent = total ? `(${total.toLocaleString("en-US")})` : "";
-      $("calls-count").textContent = total ? `${plural(total, "call", "calls")} stored` : "";
+      $("calls-count").textContent = total ? `${plural(total, "call", "calls")} ${PUBLIC ? "in this page only" : "stored"}` : "";
       const html = data.map(callItem).join("");
       if (more) $("call-list").insertAdjacentHTML("beforeend", html); else $("call-list").innerHTML = html;
       callsShown += data.length;
       $("calls-more").hidden = callsShown >= total;
       if (!total) {
-        state.innerHTML = "No calls yet. Start one from <a href=\"#/\">On air</a>, or run the twenty test calls with <code>voice-desk measure</code>.";
+        state.innerHTML = PUBLIC ? "No calls from this page yet. The desk keeps nothing: each call you make is listed here, from this page's memory only, until you close or reload it. Start one from <a href=\"#/\">On air</a>."
+          : "No calls yet. Start one from <a href=\"#/\">On air</a>, or run the twenty test calls with <code>voice-desk measure</code>.";
       } else state.hidden = true;
       markOpen();
     } catch (e) {
@@ -769,6 +915,15 @@
   } else {
     if (!micUsable()) { micState("not available: the page is not a secure context"); notice(insecureNote(), [["Call by typing", () => startCall(false)]]); }
     addEventListener("hashchange", route);
+    if (PUBLIC) {
+      $("log").firstElementChild.innerHTML = "No call on the line. Press <b>Start a call</b> and allow the microphone (or call by typing), " +
+        "then say “Where is my order? It's 4471.”, answer the read-back with “yes”, and talk over the answer to cut it off. " +
+        "Ask for a person at any time. The shop is invented: its orders are 4471, 4472, 5180 and 6203, its bookings are under " +
+        "Priya Shah on March 12 and Tom Okafor on March 14, and its help articles cover returns, damage and delivery.";
+      $("nav-calls").firstChild.textContent = "Your calls ";
+      $("calls-title").textContent = "Your calls";
+      lineState().then((s) => { if (s && s.busy) showBusy(s.wait_s); });
+    }
   }
   route();
 })();

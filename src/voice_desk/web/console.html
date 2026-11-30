@@ -11,7 +11,7 @@
 <body>
 <header class="desk-head">
   <div class="call-id"><span class="label">Call</span> <span id="call-id" class="mono">not connected</span></div>
-  <div class="line"><span class="label">Line</span> <span id="line-state">idle</span></div>
+  <div class="line"><span class="label">Line</span> <span id="line-state">idle</span><span class="sub mono" id="line-left"></span></div>
   <div class="lamp-cell"><div class="lamp" id="lamp" role="status" aria-live="polite" aria-label="on air">On air</div></div>
   <div class="readout"><span class="label">End of speech to first audio</span>
     <span class="big mono" id="ttfa">—</span><span class="sub mono" id="ttfa-p50"></span></div>
@@ -41,7 +41,25 @@
         <div><dt>Speech</dt><dd id="setup-engines">checking…</dd></div>
         <div><dt>Agent</dt><dd id="setup-agent">checking…</dd></div>
         <div><dt>Microphone</dt><dd id="setup-mic">not asked for yet</dd></div>
+        <div id="setup-spend-row" hidden><dt>Spend</dt><dd id="setup-spend" class="mono"></dd></div>
+        <div id="setup-limits-row" hidden><dt>Limits</dt><dd id="setup-limits"></dd></div>
       </dl>
+      <fieldset class="byok" id="byok" hidden>
+        <legend>Who answers</legend>
+        <label class="choice"><input type="radio" name="agent" value="standin" checked> <span><b>The rule-based stand-in</b>: fixed rules, no language model, no key needed</span></label>
+        <label class="choice"><input type="radio" name="agent" value="claude"> <span><b>Claude</b>, on your own Anthropic API key</span></label>
+        <div class="byok-key" id="byok-key" hidden>
+          <label for="key">Your Anthropic API key</label>
+          <input id="key" type="password" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="sk-ant-…">
+          <p class="byok-note">Used only for this session, sent only to Anthropic, never stored or logged. <a href="https://console.anthropic.com/">Get a key in the Anthropic Console</a>.</p>
+          <div class="byok-row">
+            <label for="model">Model</label> <select id="model"></select>
+            <label for="cap">End the call at</label> <span class="cap">$<input id="cap" type="number" min="0.01" max="2" step="0.05" value="0.50" inputmode="decimal"></span>
+          </div>
+          <p class="byok-estimate" id="estimate"></p>
+          <div class="byok-row"><button type="button" id="check-key">Check the key</button> <span id="key-state" class="byok-note" role="status"></span></div>
+        </div>
+      </fieldset>
       <p class="setup-why" id="setup-why"></p>
     </section>
     <div class="strip" data-stage="vad">
