@@ -1,0 +1,20 @@
+# docker start to /healthz 200, three times
+cold start 1: 2.132493940 s
+cold start 2: 2.114038519 s
+cold start 3: 2.104727572 s
+# idle, 10 s after the third start: docker stats, then cgroup memory.current (bytes)
+340.9MiB / 1.5GiB
+358371328
+# after the five calls: cgroup memory.peak since the third start (bytes), and cpu.max
+653918208
+200000 100000
+# the highest docker stats sample during the calls (every 0.5 s)
+608.7MiB / 1.5GiB 193.50%
+# the machine before and after
+2026-11-30T11:23:31Z
+ 16:53:31 up 3 days,  3:19,  2 users,  load average: 3.71, 3.48, 3.41
+other containers:
+itp-run-11ca0816e7 itp-demo:4f33a65cc3d6
+2026-11-30T11:27:57Z
+ 16:57:57 up 3 days,  3:23,  2 users,  load average: 2.89, 3.13, 3.29
+other containers:

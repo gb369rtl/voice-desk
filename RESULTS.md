@@ -1,6 +1,6 @@
 # Results
 
-Three sets of runs of the twenty scripted test calls: two on a Windows laptop (2026-11-20 and 2026-11-25) and one on a Linux server with real models (2026-11-27, Run 3 below). On 2026-11-28 the twenty calls were run again on the server, for correctness counts only, before and after a fix for the agent's own echo ([below](#the-echo-that-stopped-the-greeting-found-and-fixed-2026-11-28)). Nothing here is estimated: every number below was measured, with the date, the engines, the agent and the machine it was measured on.
+Three sets of runs of the twenty scripted test calls: two on a Windows laptop (2026-11-20 and 2026-11-25) and one on a Linux server with real models (2026-11-27, Run 3 below). On 2026-11-28 the twenty calls were run again on the server, for correctness counts only, before and after a fix for the agent's own echo ([below](#the-echo-that-stopped-the-greeting-found-and-fixed-2026-11-28)). On 2026-11-30 the public-mode container was timed and its memory measured under a two-CPU limit, an approximation of the shared server ([below](#public-mode-on-two-cpus-an-approximation-2026-11-30)). Nothing here is estimated: every number below was measured, with the date, the engines, the agent and the machine it was measured on.
 
 | | Run 1: stand-in engines | Run 2: real speech engines |
 |---|---|---|
@@ -73,6 +73,40 @@ Correctness counts only. The twenty test calls on the Linux server (AMD EPYC 9J1
 - **The call not completed is the booking call** in every column: Whisper misheard the booking question ("a booking and a pre-asshot", then "a booking and a Priya Shah" for "a booking under Priya Shah"), and the rule-based agent said it did not know rather than guess, as in Run 3.
 
 **What this does not show.** The test calls have one echo level (22 dB below the agent's voice) and one echo delay (150 ms). With the browser's acknowledgements every 100 ms, the 500 ms window allows for an echo up to about 400 ms late; a longer one (some Bluetooth headsets) is not covered, and no real device, room or browser echo cancellation was measured. The speech is synthetic. The replay's echo call is the recording of 2026-11-27 and stays as it was recorded; its note says it was fixed afterwards.
+
+## Public mode on two CPUs, an approximation, 2026-11-30
+
+The desk as the shared server will run it: the image (built from `ab2591f`) in public mode, in a container limited to `--cpus 2 --memory 1.5g`, called over its WebSocket by `voice-desk dial`, the scripted caller, which sends the caller's audio in real time and plays the answers in real time, as the browser does. The server will be a 2-vCPU ARM64 (Graviton) machine; this is the x86 Linux build server (AMD EPYC 9J14, 8 logical CPUs, 31 GB, Linux 7.0.0-1013-oracle) with the container held to two CPUs' worth of time, so it **approximates** the server and does not measure it. Engines: Silero VAD, faster-whisper `base.en` (CPU, int8, two threads), Piper `en_US-lessac-medium`, the silence + text end of turn; the agent is public mode's no-key agent, the rule-based stand-in, with no wait before its first text (so the model's share is nil here). The caller is the Piper voice `en_GB-alan-medium` on the same machine, over localhost: no network. **Other work was running:** other agents were building and testing their projects on the machine (load average 3.7 at the start, 2.9 at the end, of 8 CPUs), and one other project's container was running when the calls began. The raw files are in [results/2026-11-30-public/](results/2026-11-30-public/).
+
+Each call: the greeting, "Where is my order? It's 4471." (the read-back), "Yes, that's right." (the order's status), "How do returns work?" (the article), "Can I talk to a person, please?" (the hand-off, which ends the call). Five calls, one after another.
+
+| | |
+|---|---:|
+| End of speech to first audio heard, at the caller (20 answers) | **1,280 ms** median, **1,473 ms** p95, 1,568 ms max |
+| The server's stages, medians: end of turn / final transcript / speech / first audio heard | 576 / 690 / 93 / 1,344 ms |
+| Memory idle, 10 s after the start (`docker stats`; the cgroup's `memory.current`) | **341 MiB**; 358 MB |
+| Memory at peak, during the calls (`docker stats` every 0.5 s; the cgroup's `memory.peak`, page cache included) | **609 MiB**; 654 MB |
+| `docker start` to `/healthz` 200, three times | **2.13, 2.11, 2.10 s** |
+| Calls ended as scripted (handed off) | 5 of 5 |
+
+**What it shows.**
+- **The final transcript is the slow stage on two CPUs**: 690 ms at the median, against 80 to 270 ms in a browser call the same afternoon with the server on all eight CPUs. Every Whisper pass encodes a 30-second window, padded, so a pass over two seconds of speech costs nearly as much as one over thirty, about a second of two CPUs; partial passes keep it busy while the caller talks, and the pass that covers the end of speech finishes well after the 550 ms silence wait. A model adds its own time to first text on top (775 ms median for Claude Haiku 5.5 in Run 3), which would put first audio at about 2 s.
+- **Memory is far under the 1.3 GB target**: 609 MiB at peak, 341 MiB idle, with the models loaded.
+- **A start is quick enough for a server that starts the desk on the first request**: about 2.1 s to a healthy `/healthz` with the models in the image.
+- Two earlier runs the same afternoon, while more of the other projects' containers were running, gave 1,376 and 1,536 ms medians over 15 answers each; in those the scripted caller left out the "yes" (it looked for the read-back in the last sentence only, fixed since), so each call had three timed answers, not four. The second of them also tried spacing Whisper's partial passes to at most half its time; it did not help, and was taken out. How far apart the three medians are is a measure of the machine being shared.
+
+**What it does not show.** A Graviton's cores are not EPYC cores: CTranslate2's int8 kernels and onnxruntime differ between x86 and ARM, so the real server's times may be longer. CI's arm64 job builds the same image on GitHub's arm64 runner and starts it there in a container limited to 2 CPUs and 1.5 GB; started by hand with `measure` on, it times the same five calls against it. No phone line, no network between caller and desk, and no real model are in these numbers.
+
+**The visitor's key, once, with a real model.** One call through the same path on Claude Haiku 5.5, after the above: the public desk (on the same machine, as a process, all eight CPUs) sent the caller's key to the budget gate in Anthropic's place, which checked it with the model list and passed five model requests on with the real key. The call ran as scripted (the read-back, the lookup, the returns article from search_articles, the hand-off), and the desk counted 5 requests, 6,661 input tokens (5,113 of them cache reads and 1,532 cache writes) and 325 output tokens: **$0.00041**, against the page's estimate of about $0.0003 for a short call of four requests; the gate's ledger charged $0.0004. The model's first text took 911, 553 and 541 ms. One call is a smoke test, not a measurement.
+
+Commands, from the project folder (the container on 127.0.0.1:8030):
+
+```sh
+docker build -t voice-desk:dev .
+docker run -d --name vd-live -p 127.0.0.1:8030:8030 -e PUBLIC_MODE=1 --cpus 2 --memory 1.5g voice-desk:dev
+uv run --extra speech voice-desk dial ws://127.0.0.1:8030/ws --calls 5 --out results/2026-11-30-public/dial-x86-cpus2.json
+docker exec vd-live cat /sys/fs/cgroup/memory.peak
+```
 
 ## Run 1: stand-in engines, 2026-11-20
 

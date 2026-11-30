@@ -1,0 +1,368 @@
+{
+  "summary": {
+    "answers": 20,
+    "first_audio_ms": {
+      "median": 1279.8,
+      "p95": 1472.7,
+      "max": 1568.0,
+      "min": 863.7
+    },
+    "server_heard_ms": {
+      "median": 1343.55
+    },
+    "ended": [
+      "transferred",
+      "transferred",
+      "transferred",
+      "transferred",
+      "transferred"
+    ]
+  },
+  "calls": [
+    {
+      "first_audio_ms": [
+        991.9,
+        1087.2,
+        1279.5,
+        1439.8
+      ],
+      "server_stages": [
+        {
+          "endpoint_wait": 896.8,
+          "asr_final": 0.1,
+          "first_sentence_ready": 898.2,
+          "llm_first_text": 0.8,
+          "tts_first_audio": 123.7,
+          "end_of_speech_to_first_audio_sent": 1022.1,
+          "end_of_speech_to_first_audio_heard": 1029.5
+        },
+        {
+          "endpoint_wait": 1024.2,
+          "asr_final": 0.1,
+          "first_sentence_ready": 1025.3,
+          "llm_first_text": 0.3,
+          "tts_first_audio": 78.1,
+          "end_of_speech_to_first_audio_sent": 1103.5,
+          "end_of_speech_to_first_audio_heard": 1118.5
+        },
+        {
+          "endpoint_wait": 575.5,
+          "asr_final": 696.6,
+          "first_sentence_ready": 1273.4,
+          "llm_first_text": 0.3,
+          "tts_first_audio": 55.6,
+          "end_of_speech_to_first_audio_sent": 1329.1,
+          "end_of_speech_to_first_audio_heard": 1343.5
+        },
+        {
+          "endpoint_wait": 576.0,
+          "asr_final": 702.4,
+          "first_sentence_ready": 1279.9,
+          "llm_first_text": 0.2,
+          "tts_first_audio": 215.8,
+          "end_of_speech_to_first_audio_sent": 1495.9,
+          "end_of_speech_to_first_audio_heard": 1506.2
+        }
+      ],
+      "said_by_agent": [
+        "Hi, you're through to the support desk.",
+        "I'm an AI assistant, and you can ask for a person at any time.",
+        "How can I help?",
+        "Just to check, that's order four four seven one.",
+        "Is that right?",
+        "Let me check that order.",
+        "Order four four seven one is delivered.",
+        "That's a desk lamp, and it's due Tuesday the 17th.",
+        "Is there anything else I can help with?",
+        "Let me look that up.",
+        "You can return anything within 30 days for a full refund, as long as it is unused and in its box.",
+        "Would you like help with anything else?",
+        "I'll put you through to a colleague now, with everything you've told me, so you won't need to repeat it.",
+        "Please hold."
+      ],
+      "ended": "transferred",
+      "agent": {
+        "standin": true,
+        "label": "rule-based stand-in"
+      },
+      "spend": null,
+      "length_s": 48.6
+    },
+    {
+      "first_audio_ms": [
+        863.7,
+        959.6,
+        1279.8,
+        1439.3
+      ],
+      "server_stages": [
+        {
+          "endpoint_wait": 575.8,
+          "asr_final": 178.8,
+          "first_sentence_ready": 755.4,
+          "llm_first_text": 0.3,
+          "tts_first_audio": 112.4,
+          "end_of_speech_to_first_audio_sent": 868.0,
+          "end_of_speech_to_first_audio_heard": 894.9
+        },
+        {
+          "endpoint_wait": 927.3,
+          "asr_final": 0.1,
+          "first_sentence_ready": 928.2,
+          "llm_first_text": 0.2,
+          "tts_first_audio": 60.5,
+          "end_of_speech_to_first_audio_sent": 988.9,
+          "end_of_speech_to_first_audio_heard": 994.2
+        },
+        {
+          "endpoint_wait": 575.2,
+          "asr_final": 709.3,
+          "first_sentence_ready": 1285.5,
+          "llm_first_text": 0.2,
+          "tts_first_audio": 53.4,
+          "end_of_speech_to_first_audio_sent": 1339.1,
+          "end_of_speech_to_first_audio_heard": 1347.0
+        },
+        {
+          "endpoint_wait": 576.0,
+          "asr_final": 687.3,
+          "first_sentence_ready": 1264.3,
+          "llm_first_text": 0.2,
+          "tts_first_audio": 215.6,
+          "end_of_speech_to_first_audio_sent": 1480.0,
+          "end_of_speech_to_first_audio_heard": 1503.2
+        }
+      ],
+      "said_by_agent": [
+        "Hi, you're through to the support desk.",
+        "I'm an AI assistant, and you can ask for a person at any time.",
+        "How can I help?",
+        "Just to check, that's order four four seven one.",
+        "Is that right?",
+        "Let me check that order.",
+        "Order four four seven one is delivered.",
+        "That's a desk lamp, and it's due Tuesday the 17th.",
+        "Is there anything else I can help with?",
+        "Let me look that up.",
+        "You can return anything within 30 days for a full refund, as long as it is unused and in its box.",
+        "Would you like help with anything else?",
+        "I'll put you through to a colleague now, with everything you've told me, so you won't need to repeat it.",
+        "Please hold."
+      ],
+      "ended": "transferred",
+      "agent": {
+        "standin": true,
+        "label": "rule-based stand-in"
+      },
+      "spend": null,
+      "length_s": 48.5
+    },
+    {
+      "first_audio_ms": [
+        1439.9,
+        1023.1,
+        1088.0,
+        1441.6
+      ],
+      "server_stages": [
+        {
+          "endpoint_wait": 624.0,
+          "asr_final": 684.4,
+          "first_sentence_ready": 1309.4,
+          "llm_first_text": 0.3,
+          "tts_first_audio": 125.1,
+          "end_of_speech_to_first_audio_sent": 1434.6,
+          "end_of_speech_to_first_audio_heard": 1454.7
+        },
+        {
+          "endpoint_wait": 992.8,
+          "asr_final": 0.0,
+          "first_sentence_ready": 993.7,
+          "llm_first_text": 0.2,
+          "tts_first_audio": 56.8,
+          "end_of_speech_to_first_audio_sent": 1050.5,
+          "end_of_speech_to_first_audio_heard": 1055.0
+        },
+        {
+          "endpoint_wait": 576.6,
+          "asr_final": 498.1,
+          "first_sentence_ready": 1075.6,
+          "llm_first_text": 0.2,
+          "tts_first_audio": 55.8,
+          "end_of_speech_to_first_audio_sent": 1131.5,
+          "end_of_speech_to_first_audio_heard": 1150.8
+        },
+        {
+          "endpoint_wait": 574.8,
+          "asr_final": 691.9,
+          "first_sentence_ready": 1267.7,
+          "llm_first_text": 0.3,
+          "tts_first_audio": 207.5,
+          "end_of_speech_to_first_audio_sent": 1475.3,
+          "end_of_speech_to_first_audio_heard": 1504.4
+        }
+      ],
+      "said_by_agent": [
+        "Hi, you're through to the support desk.",
+        "I'm an AI assistant, and you can ask for a person at any time.",
+        "How can I help?",
+        "Just to check, that's order four four seven one.",
+        "Is that right?",
+        "Let me check that order.",
+        "Order four four seven one is delivered.",
+        "That's a desk lamp, and it's due Tuesday the 17th.",
+        "Is there anything else I can help with?",
+        "Let me look that up.",
+        "You can return anything within 30 days for a full refund, as long as it is unused and in its box.",
+        "Would you like help with anything else?",
+        "I'll put you through to a colleague now, with everything you've told me, so you won't need to repeat it.",
+        "Please hold."
+      ],
+      "ended": "transferred",
+      "agent": {
+        "standin": true,
+        "label": "rule-based stand-in"
+      },
+      "spend": null,
+      "length_s": 49.3
+    },
+    {
+      "first_audio_ms": [
+        1471.3,
+        1023.3,
+        1279.8,
+        1568.0
+      ],
+      "server_stages": [
+        {
+          "endpoint_wait": 639.7,
+          "asr_final": 736.9,
+          "first_sentence_ready": 1377.5,
+          "llm_first_text": 0.3,
+          "tts_first_audio": 115.7,
+          "end_of_speech_to_first_audio_sent": 1493.4,
+          "end_of_speech_to_first_audio_heard": 1502.8
+        },
+        {
+          "endpoint_wait": 991.6,
+          "asr_final": 0.0,
+          "first_sentence_ready": 992.4,
+          "llm_first_text": 0.2,
+          "tts_first_audio": 60.8,
+          "end_of_speech_to_first_audio_sent": 1053.3,
+          "end_of_speech_to_first_audio_heard": 1057.4
+        },
+        {
+          "endpoint_wait": 575.4,
+          "asr_final": 708.6,
+          "first_sentence_ready": 1285.1,
+          "llm_first_text": 0.3,
+          "tts_first_audio": 54.0,
+          "end_of_speech_to_first_audio_sent": 1339.3,
+          "end_of_speech_to_first_audio_heard": 1343.6
+        },
+        {
+          "endpoint_wait": 575.0,
+          "asr_final": 826.6,
+          "first_sentence_ready": 1402.6,
+          "llm_first_text": 0.2,
+          "tts_first_audio": 210.5,
+          "end_of_speech_to_first_audio_sent": 1613.2,
+          "end_of_speech_to_first_audio_heard": 1630.6
+        }
+      ],
+      "said_by_agent": [
+        "Hi, you're through to the support desk.",
+        "I'm an AI assistant, and you can ask for a person at any time.",
+        "How can I help?",
+        "Just to check, that's order four four seven one.",
+        "Is that right?",
+        "Let me check that order.",
+        "Order four four seven one is delivered.",
+        "That's a desk lamp, and it's due Tuesday the 17th.",
+        "Is there anything else I can help with?",
+        "Let me look that up.",
+        "You can return anything within 30 days for a full refund, as long as it is unused and in its box.",
+        "Would you like help with anything else?",
+        "I'll put you through to a colleague now, with everything you've told me, so you won't need to repeat it.",
+        "Please hold."
+      ],
+      "ended": "transferred",
+      "agent": {
+        "standin": true,
+        "label": "rule-based stand-in"
+      },
+      "spend": null,
+      "length_s": 49.6
+    },
+    {
+      "first_audio_ms": [
+        865.0,
+        1312.1,
+        1344.7,
+        1472.7
+      ],
+      "server_stages": [
+        {
+          "endpoint_wait": 768.1,
+          "asr_final": 0.0,
+          "first_sentence_ready": 768.8,
+          "llm_first_text": 0.2,
+          "tts_first_audio": 107.7,
+          "end_of_speech_to_first_audio_sent": 876.7,
+          "end_of_speech_to_first_audio_heard": 896.8
+        },
+        {
+          "endpoint_wait": 574.9,
+          "asr_final": 703.3,
+          "first_sentence_ready": 1279.1,
+          "llm_first_text": 0.2,
+          "tts_first_audio": 58.9,
+          "end_of_speech_to_first_audio_sent": 1338.2,
+          "end_of_speech_to_first_audio_heard": 1343.3
+        },
+        {
+          "endpoint_wait": 575.4,
+          "asr_final": 750.8,
+          "first_sentence_ready": 1327.2,
+          "llm_first_text": 0.2,
+          "tts_first_audio": 63.4,
+          "end_of_speech_to_first_audio_sent": 1390.7,
+          "end_of_speech_to_first_audio_heard": 1408.3
+        },
+        {
+          "endpoint_wait": 575.4,
+          "asr_final": 715.4,
+          "first_sentence_ready": 1291.8,
+          "llm_first_text": 0.2,
+          "tts_first_audio": 217.4,
+          "end_of_speech_to_first_audio_sent": 1509.3,
+          "end_of_speech_to_first_audio_heard": 1535.5
+        }
+      ],
+      "said_by_agent": [
+        "Hi, you're through to the support desk.",
+        "I'm an AI assistant, and you can ask for a person at any time.",
+        "How can I help?",
+        "Just to check, that's order four four seven one.",
+        "Is that right?",
+        "Let me check that order.",
+        "Order four four seven one is delivered.",
+        "That's a desk lamp, and it's due Tuesday the 17th.",
+        "Is there anything else I can help with?",
+        "Let me look that up.",
+        "You can return anything within 30 days for a full refund, as long as it is unused and in its box.",
+        "Would you like help with anything else?",
+        "I'll put you through to a colleague now, with everything you've told me, so you won't need to repeat it.",
+        "Please hold."
+      ],
+      "ended": "transferred",
+      "agent": {
+        "standin": true,
+        "label": "rule-based stand-in"
+      },
+      "spend": null,
+      "length_s": 49.2
+    }
+  ]
+}
