@@ -3,6 +3,12 @@ name: ci
 on:
   push:
   pull_request:
+  workflow_dispatch:
+    inputs:
+      measure:
+        description: "arm64: also time five scripted calls against the container limited to 2 CPUs and 1.5 GB"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -23,7 +29,7 @@ jobs:
 
   docker:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4
@@ -33,15 +39,65 @@ jobs:
           push: false
           load: true
           tags: voice-desk:dev
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-      - name: The container starts with no key and no models, and is healthy
+          cache-from: type=gha,scope=amd64
+          cache-to: type=gha,scope=amd64,mode=max
+      - name: The container starts with no key and the speech models from the image, and is healthy
         run: |
-          docker run -d --name desk -p 127.0.0.1:8030:8030 -e VOICE_DESK_FETCH_MODELS=0 voice-desk:dev
-          for i in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:8030/healthz; then echo; break; fi
-            sleep 2
-          done
-          curl -fsS http://127.0.0.1:8030/healthz | grep -q '"standin_engines":true'
+          docker run -d --name desk -p 127.0.0.1:8030:8030 voice-desk:dev
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8030/healthz && echo && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8030/healthz | grep -q '"standin_engines":false'
           curl -fsS http://127.0.0.1:8030/ | grep -q 'On air'
           docker rm -f desk
+      - name: In public mode it serves no call log and answers as live
+        run: |
+          docker run -d --name desk -p 127.0.0.1:8030:8030 -e PUBLIC_MODE=1 -e ANTHROPIC_API_KEY=sk-ant-not-used voice-desk:dev
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8030/healthz && echo && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8030/healthz | grep -q '"public":true'
+          curl -fsS http://127.0.0.1:8030/ | grep -q 'class="live-band"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8030/api/calls)" = 404
+          docker logs desk 2>&1 | grep -q 'removed ANTHROPIC_API_KEY'
+          docker rm -f desk
+
+  # The image for the shared server, an ARM64 (Graviton) machine: built on GitHub's arm64 runner, never pushed. It is
+  # started too, so a dependency without a working arm64 build would show here, not on the server.
+  docker-arm64:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/arm64
+          push: false
+          load: true
+          tags: voice-desk:arm64
+          cache-from: type=gha,scope=arm64
+          cache-to: type=gha,scope=arm64,mode=max
+      - name: On arm64, in public mode, limited to 2 CPUs and 1.5 GB, the speech engines load
+        run: |
+          docker image inspect voice-desk:arm64 --format 'image: {{.Os}}/{{.Architecture}}, {{.Size}} bytes'
+          docker create --name desk -p 127.0.0.1:8030:8030 -e PUBLIC_MODE=1 --cpus 2 --memory 1.5g voice-desk:arm64
+          start=$(date +%s.%N); docker start desk
+          for i in $(seq 1 300); do curl -fsS -m 1 http://127.0.0.1:8030/healthz >/dev/null && break; sleep 0.1; done
+          echo "docker start to /healthz 200: $(echo "$(date +%s.%N) - $start" | bc) s"
+          curl -fsS http://127.0.0.1:8030/healthz | tee /dev/stderr | grep -q '"standin_engines":false'
+          sleep 5; docker stats --no-stream --format 'idle memory: {{.MemUsage}}' desk
+      - if: github.event_name == 'workflow_dispatch' && inputs.measure
+        uses: astral-sh/setup-uv@v10.4.0
+      - name: Five scripted calls, timed at the caller's ear (on demand)
+        if: github.event_name == 'workflow_dispatch' && inputs.measure
+        run: |
+          uv sync --frozen --extra speech
+          uv run voice-desk models fetch
+          uv run voice-desk dial ws://127.0.0.1:8030/ws --calls 5 --out dial-arm64.json
+          echo "peak memory (cgroup): $(docker exec desk cat /sys/fs/cgroup/memory.peak) bytes"
+          lscpu | grep -E 'Model name|^CPU\(s\)'
+      - if: github.event_name == 'workflow_dispatch' && inputs.measure
+        uses: actions/upload-artifact@v7
+        with:
+          name: dial-arm64
+          path: dial-arm64.json
+      - if: always()
+        run: docker rm -f desk || true
