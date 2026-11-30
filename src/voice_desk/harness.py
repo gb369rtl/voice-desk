@@ -447,20 +447,22 @@ def scripted_engines(tts_first_audio_ms: float = 0.0, turn=None):
     return make
 
 
-def local_engines(turn: str = "silence+text", whisper: str = "base.en", models: str | Path = "models"):
+def local_engines(turn: str = "silence+text", whisper: str = "base.en", models: str | Path = "models", threads: int | None = None):
     """Silero VAD, faster-whisper on the CPU (int8), Piper and the chosen end-of-turn policy. The heavy models are
-    loaded once and shared by every call; the voice detector and the turn policy are new for each call."""
+    loaded once and shared by every call; the voice detector and the turn policy are new for each call. `threads`
+    caps Whisper's and Piper's CPU threads (None: the libraries' defaults)."""
     from .engines.asr import FasterWhisperAsr
     from .engines.tts import PiperTts
     from .engines.turn import SilencePolicy, SilenceTextPolicy, SmartTurnPolicy
     from .engines.vad import SileroVad
 
-    from .models import whisper_present
+    from .models import WHISPER_REVISIONS, whisper_present
 
     models = Path(models)
     asr = FasterWhisperAsr(whisper, device="cpu", compute_type="int8", download_root=str(models / "whisper"),
-                           local_files_only=whisper_present(models, whisper))  # no network call when the model is here
-    tts = PiperTts(models / "en_US-lessac-medium.onnx")
+                           local_files_only=whisper_present(models, whisper), cpu_threads=threads or 0,  # no network call when the model is here
+                           revision=WHISPER_REVISIONS.get(whisper))
+    tts = PiperTts(models / "en_US-lessac-medium.onnx", threads=threads)
     smart = SmartTurnPolicy(models / "smart-turn-v3.onnx") if turn == "smart-turn" else None
 
     def make(_scripted) -> Engines:

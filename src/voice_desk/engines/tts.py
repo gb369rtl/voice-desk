@@ -31,10 +31,16 @@ class Tts(Protocol):
 
 
 class PiperTts:
-    def __init__(self, voice_path: str | Path, chunk_ms: int = 200):
+    def __init__(self, voice_path: str | Path, chunk_ms: int = 200, threads: int | None = None):
         from piper import PiperVoice
 
         self.voice = PiperVoice.load(str(voice_path))
+        if threads:  # Piper opens its model with onnxruntime's defaults, a thread per core it sees: open it again, capped
+            import onnxruntime
+
+            options = onnxruntime.SessionOptions()
+            options.intra_op_num_threads, options.inter_op_num_threads = threads, 1
+            self.voice.session = onnxruntime.InferenceSession(str(voice_path), sess_options=options, providers=["CPUExecutionProvider"])
         self.chunk_ms = chunk_ms
         self.name = f"piper:{Path(voice_path).stem}"
         for _ in self.synthesize("Hello."):  # the first synthesis loads the phonemiser: about 4 s, so do it before any call
