@@ -1,6 +1,6 @@
 # Results
 
-Three sets of runs of the twenty scripted test calls: two on a Windows laptop (2026-11-20 and 2026-11-25) and one on a Linux server with real models (2026-11-27, Run 3 below). On 2026-11-28 the twenty calls were run again on the server, for correctness counts only, before and after a fix for the agent's own echo ([below](#the-echo-that-stopped-the-greeting-found-and-fixed-2026-11-28)). On 2026-11-30 the public-mode container was timed and its memory measured under a two-CPU limit, an approximation of the shared server ([below](#public-mode-on-two-cpus-an-approximation-2026-11-30)). Nothing here is estimated: every number below was measured, with the date, the engines, the agent and the machine it was measured on.
+Three sets of runs of the twenty scripted test calls: two on a Windows laptop (2026-11-20 and 2026-11-25) and one on a Linux server with real models (2026-11-27, Run 3 below). On 2026-11-28 the twenty calls were run again on the server, for correctness counts only, before and after a fix for the agent's own echo ([below](#the-echo-that-stopped-the-greeting-found-and-fixed-2026-11-28)). On 2026-11-30 the public-mode container was timed and its memory measured under a two-CPU limit, on the x86 server and on an ARM64 runner, an approximation of the shared server ([below](#public-mode-on-two-cpus-an-approximation-2026-11-30)). Nothing here is estimated: every number below was measured, with the date, the engines, the agent and the machine it was measured on.
 
 | | Run 1: stand-in engines | Run 2: real speech engines |
 |---|---|---|
@@ -89,13 +89,24 @@ Each call: the greeting, "Where is my order? It's 4471." (the read-back), "Yes, 
 | `docker start` to `/healthz` 200, three times | **2.13, 2.11, 2.10 s** |
 | Calls ended as scripted (handed off) | 5 of 5 |
 
+**The same five calls on ARM64.** CI's arm64 job, started by hand with `measure` on (run 46412428878), built the image for `linux/arm64` on GitHub's arm64 runner (Ubuntu 24.04, 4 CPUs, Arm Neoverse-N2), started it in public mode limited to `--cpus 2 --memory 1.5g`, and ran the same five calls from the runner itself. A Graviton2 server's cores are Neoverse-N1, an older design than these, so this too approximates the server and does not measure it. Nothing else of this project ran on the runner. The raw files are `dial-arm64-cpus2.json` and `container-arm64.txt` in the same folder.
+
+| | x86 build server, 2-CPU limit | ARM64 runner (Neoverse-N2), 2-CPU limit |
+|---|---:|---:|
+| End of speech to first audio heard (20 answers), median / p95 / max | 1,280 / 1,473 / 1,568 ms | **1,889 / 2,081 / 2,592 ms** |
+| Server stages, medians: end of turn / final transcript / speech | 576 / 690 / 93 ms | 576 / **1,069** / 164 ms |
+| Memory idle / at peak (cgroup peak, page cache included) | 341 MiB / 654 MB | 316 MiB / 782 MB |
+| `docker start` to `/healthz` 200 | 2.1 s | 2.2 s |
+| Image size | 1.57 GB | 0.91 GB |
+
 **What it shows.**
+- **On ARM the final transcript takes over a second**, 1,069 ms at the median against 690 ms on the x86 server, and first audio comes 1.9 s after the caller stops with the rule-based stand-in, over the 1.5 s budget before any model. With Claude Haiku 5.5's time to first text (775 ms median in Run 3) a call on such a server would wait about 2.7 s. The lever is Whisper on two CPUs (see the next point), not the pipeline: end of turn, speech and playback add the same as on x86.
 - **The final transcript is the slow stage on two CPUs**: 690 ms at the median, against 80 to 270 ms in a browser call the same afternoon with the server on all eight CPUs. Every Whisper pass encodes a 30-second window, padded, so a pass over two seconds of speech costs nearly as much as one over thirty, about a second of two CPUs; partial passes keep it busy while the caller talks, and the pass that covers the end of speech finishes well after the 550 ms silence wait. A model adds its own time to first text on top (775 ms median for Claude Haiku 5.5 in Run 3), which would put first audio at about 2 s.
 - **Memory is far under the 1.3 GB target**: 609 MiB at peak, 341 MiB idle, with the models loaded.
 - **A start is quick enough for a server that starts the desk on the first request**: about 2.1 s to a healthy `/healthz` with the models in the image.
 - Two earlier runs the same afternoon, while more of the other projects' containers were running, gave 1,376 and 1,536 ms medians over 15 answers each; in those the scripted caller left out the "yes" (it looked for the read-back in the last sentence only, fixed since), so each call had three timed answers, not four. The second of them also tried spacing Whisper's partial passes to at most half its time; it did not help, and was taken out. How far apart the three medians are is a measure of the machine being shared.
 
-**What it does not show.** A Graviton's cores are not EPYC cores: CTranslate2's int8 kernels and onnxruntime differ between x86 and ARM, so the real server's times may be longer. CI's arm64 job builds the same image on GitHub's arm64 runner and starts it there in a container limited to 2 CPUs and 1.5 GB; started by hand with `measure` on, it times the same five calls against it. No phone line, no network between caller and desk, and no real model are in these numbers.
+**What it does not show.** Neither machine is the server: a t4g.small's Graviton2 cores are older than the runner's, so its times may be longer still, and its memory is shared with the other hosted apps. No phone line, no network between caller and desk, and no real model are in these numbers.
 
 **The visitor's key, once, with a real model.** One call through the same path on Claude Haiku 5.5, after the above: the public desk (on the same machine, as a process, all eight CPUs) sent the caller's key to the budget gate in Anthropic's place, which checked it with the model list and passed five model requests on with the real key. The call ran as scripted (the read-back, the lookup, the returns article from search_articles, the hand-off), and the desk counted 5 requests, 6,661 input tokens (5,113 of them cache reads and 1,532 cache writes) and 325 output tokens: **$0.00041**, against the page's estimate of about $0.0003 for a short call of four requests; the gate's ledger charged $0.0004. The model's first text took 911, 553 and 541 ms. One call is a smoke test, not a measurement.
 
