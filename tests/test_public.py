@@ -116,7 +116,10 @@ def test_a_stand_in_call_end_to_end():
     record = phone.pump("handoff")["record"]
     assert record["reason"] == "The caller asked for a person." and record["confirmed"][0]["value"] == "4471"
     kept = phone.pump("record")  # the visitor's page gets the transcript: the server keeps nothing
-    assert [r["text"] for r in kept["transcript"]["rows"] if r["who"] == "caller"][0] == "Where is my order? It's 4471."
+    # The transcript is the call log's, and since 2026-12-01 its numbers and names are masked (privacy.py); the live
+    # hand-off record above, which the person taking the call acts on, is not.
+    assert [r["text"] for r in kept["transcript"]["rows"] if r["who"] == "caller"][0] == "Where is my order? It's [number ending 71]."
+    assert kept["transcript"]["summary"]["masked"] and kept["transcript"]["summary"]["claims_checked"]
     assert phone.pump("end")["how"] == "transferred"
     ws.__exit__(None, None, None)
     assert c.get("/api/calls").status_code == 404 and "not kept" in c.get("/api/calls").json()["detail"]
@@ -226,6 +229,27 @@ def test_the_visitors_key_is_never_written_anywhere(fake, tmp_path, monkeypatch,
     for path in tmp_path.rglob("*"):
         if path.is_file():
             assert key.encode() not in path.read_bytes(), path
+
+
+def test_a_visitor_sees_claims_blocked_and_names_masked_in_their_call_log(fake, monkeypatch):
+    """Both on the stand-in (its one slip on purpose) and with the visitor's key (the fake model claims a booking no
+    tool made): the claim is not spoken, the page is told, and the transcript it gets counts it, with names masked."""
+    monkeypatch.setenv("VOICE_DESK_ANTHROPIC_URL", fake.url)
+    for hello, ask, claim in (({}, "Can you move my booking to Friday?", "Done, I've moved your booking to the new time."),
+                              ({"key": f"sk-ant-test-{uuid.uuid4().hex}", "model": "claude-haiku-5-5"},
+                               "Please book me in for Friday at 2, my name is Ann Lee.",
+                               "All done, you're booked in for Friday at 2 pm.")):
+        c, _ = desk_app()
+        ws, phone = ring(c, hello)
+        phone.pump("listening")
+        phone.say(ask)
+        blocked = phone.pump("claim_blocked")
+        assert blocked["said"] == claim and claim not in phone.sentences()
+        phone.pump("listening")
+        hang_up(ws, phone)
+        kept = next(m for m in phone.seen if m["type"] == "record")["transcript"]
+        assert kept["summary"]["claims_blocked"] == 1 and kept["summary"]["masked"]
+        assert "Ann Lee" not in json.dumps(kept)
 
 
 def test_a_key_is_checked_before_the_call_and_its_problems_said_plainly(fake, monkeypatch):

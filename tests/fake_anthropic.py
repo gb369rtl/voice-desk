@@ -2,7 +2,8 @@
 
 It answers `GET /v1/models` and `POST /v1/messages` (streamed as server-sent events, as the SDK expects) with canned
 replies a support desk would get: a lookup for any order number it hears, an article search for a question about
-returns, plain text otherwise, and usage on every reply. The key decides the failures:
+returns, plain text otherwise, and usage on every reply. Asked to book something, it says it booked it without calling
+any tool, as models are seen to do, so the desk's claim check has something to catch. The key decides the failures:
 
     sk-ant-test-invalid...    401 authentication_error, everywhere
     sk-ant-test-nocredit...   the models list works; a message gets 400 "Your credit balance is too low ..."
@@ -141,6 +142,8 @@ def reply(messages: list[dict]) -> list[dict]:
         return [{"type": "tool_use", "name": "lookup_order", "input": {"order_id": numbers[-1]}}]
     if re.search(r"return|refund", said, re.I):
         return [{"type": "text", "text": "Let me look that up. "}, {"type": "tool_use", "name": "search_articles", "input": {"query": said}}]
+    if re.search(r"\bbook\b", said, re.I):  # a claim no tool backs: the desk must not speak it
+        return [{"type": "text", "text": "All done, you're booked in for Friday at 2 pm."}]
     return [{"type": "text", "text": "I can help with orders, bookings and returns. What's your order number?"}]
 
 
