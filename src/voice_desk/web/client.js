@@ -505,6 +505,16 @@
     if (analyser) meter();
   }
   function hangup(tell = true) {
+    if (tell && PUBLIC && ws && ws.readyState === WebSocket.OPEN) {
+      // The public desk keeps nothing: it sends this page the call's record as the call ends, then "end". Closing the
+      // line at once would lose it, and "Your calls" would stay empty. So say goodbye, and close on "end", or after 4 s.
+      send({ type: "hangup" });
+      const line = ws;
+      $("hangup").disabled = true;
+      $("line-state").textContent = "hanging up";
+      setTimeout(() => { if (ws === line) hangup(false); }, 4000);
+      return;
+    }
     if (tell) send({ type: "hangup" });
     if (ws) { ws.onclose = null; try { ws.close(); } catch (_) {} ws = null; }
     if (mic) { mic.mediaStream.getTracks().forEach((t) => t.stop()); mic = null; micState("off"); }
