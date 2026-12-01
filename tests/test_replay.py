@@ -7,6 +7,7 @@ and asset must be relative and must resolve inside the built folder, and every p
 from __future__ import annotations
 
 import asyncio
+import html
 import json
 import re
 from html.parser import HTMLParser
@@ -251,6 +252,20 @@ def test_the_front_door_puts_try_it_live_first_in_both_states(tmp_path):
         replay.build(tmp_path / "site-http", DATA, RESULTS, live)
     committed = json.loads((ROOT / "replay" / "live.json").read_text(encoding="utf-8"))
     assert set(committed) == {"url"} and (committed["url"] == "" or committed["url"].startswith("https://"))
+
+
+def test_the_front_door_says_how_to_use_it_with_your_own_ai_tool(site):
+    """After "Run it yourself": the MCP tools a visitor already has, with the command and a config that parses, and a
+    link to the README's section. The hosted desk offers none of it, and the page says so."""
+    page = (site / "index.html").read_text(encoding="utf-8")
+    assert page.index('id="run"') < page.index('id="own-tool"')
+    section = page[page.index('id="own-tool"'):]
+    section = section[:section.index("</div>\n  </section>")]
+    assert "Use it with your own AI tool" in section and "the live desk offers neither" in section
+    assert "--mcp-config mcp.json" in section and "uv sync --extra mcp" in section
+    config = re.search(r'<pre class="well-text mono">(\{.*?\})</pre>', section, re.S)
+    assert config and "mcpServers" in json.loads(html.unescape(config.group(1)))
+    assert "#use-it-with-your-own-ai-tool" in section
 
 
 def test_every_page_carries_a_content_security_policy(site):
