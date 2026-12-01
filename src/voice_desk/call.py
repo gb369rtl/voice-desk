@@ -89,6 +89,9 @@ class Settings:
     raised_threshold: float = 0.75
     max_call_s: float | None = None  # the call ends with TIME_UP after this long (public mode)
     max_turn_s: float | None = None  # a caller turn of speech ends after this long (public mode)
+    mask: bool = False  # names and numbers masked in what is stored (privacy.py); serve turns it on, public mode always
+    retention_days: float | None = None  # 0: nothing of the call is kept once it ends; more: the server deletes older calls
+    consent_line: str | None = None  # said after the AI disclosure in the greeting, and again if the caller cut it short
 
 
 @dataclass
@@ -152,8 +155,12 @@ class CallSession:
                  settings: Settings | None = None, source: str = "console",
                  on_end: Callable[[CallSession], Awaitable[None]] | None = None):
         self.id, self.engines, self.agent, self.send = call_id, engines, agent, send
-        self.store = store or Store()
         self.s = settings or Settings()
+        self.store = store or Store()
+        if self.s.mask:  # everything this call writes down is masked; the call itself hears it all
+            from .privacy import MaskedStore, Masker
+
+            self.store = MaskedStore(self.store, Masker(known=agent.identifiers))
         self.threshold = self.s.vad_threshold
         self.t0 = time.perf_counter()
         self.mic_pos = 0  # samples received
@@ -219,9 +226,15 @@ class CallSession:
 
     # ---- lifecycle -----------------------------------------------------------
     async def start(self) -> None:
-        self.event("desk", {"claims_checked": True})  # what this call's log can say: a call from before the check cannot
-        self.metrics["turns"].append({"turn": 0, "stages": {}, "caller": "", "agent": GREETING})
-        self.disclosure = (await self.say(GREETING, interruptible=True), DISCLOSED_AT)
+        # What this call's log can say of itself: a call from before the claim check, or before masking, cannot.
+        self.event("desk", {"claims_checked": True, "masked": self.s.mask, "retention_days": self.s.retention_days,
+                            "consent_line": bool(self.s.consent_line)})
+        greeting, heard_at = GREETING, DISCLOSED_AT
+        if self.s.consent_line:  # after the disclosure: what is kept, and for how long; it counts as heard once it has played
+            greeting = GREETING.replace("How can I help?", f"{self.s.consent_line} How can I help?")
+            heard_at = greeting.index(self.s.consent_line) + len(self.s.consent_line)
+        self.metrics["turns"].append({"turn": 0, "stages": {}, "caller": "", "agent": greeting})
+        self.disclosure = (await self.say(greeting, interruptible=True), heard_at)
         self.idle_task = asyncio.create_task(self._watch_silence())
 
     async def close(self, how: str = "caller hung up") -> None:
@@ -238,11 +251,15 @@ class CallSession:
             self.idle_task.cancel()
         self.store.end_call(self.id, how)
         self.event("end", how)
+        if hasattr(self.store, "finish"):
+            self.store.finish(self.id)  # masked again, with every name and number the call learned
         if self.on_end is not None:
             try:
                 await self.on_end(self)
             except Exception as exc:  # the caller is still told the call ended
                 self.event("on_end_failed", type(exc).__name__)
+        if self.s.retention_days == 0:
+            self.store.delete(self.id)  # nothing of the call is kept once it ends
         try:
             await self.emit("end", how=how)
         except Exception:
@@ -481,8 +498,8 @@ class CallSession:
         first_text: list[float] = []
         preface = None
         if not self._disclosure_heard():  # the caller cut the greeting short: say it first, and count it once it has played
-            preface = DISCLOSE_AGAIN
-            self.disclosure = (speech, len(DISCLOSE_AGAIN.rstrip()))
+            preface = DISCLOSE_AGAIN + (f"{self.s.consent_line} " if self.s.consent_line else "")
+            self.disclosure = (speech, len(preface.rstrip()))
             self.event("disclosure_again")
 
         def on_text(piece: str) -> None:

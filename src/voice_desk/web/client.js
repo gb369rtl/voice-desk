@@ -370,6 +370,14 @@
       `Open it at http://127.0.0.1:${location.port || 8030} on the machine running voice-desk, or, for a server elsewhere, forward the port with ` +
       `“${forward()}” and open that address. You can still make a call by typing.`;
   }
+  function showPrivacy(p) {  // what the call log keeps, said before anyone calls
+    const kept = PUBLIC ? "nothing is kept once a call ends; your page gets the transcript"
+      : p.retention_days === 0 ? "nothing is kept once a call ends"
+      : p.retention_days ? `kept for ${p.retention_days} day${p.retention_days === 1 ? "" : "s"}` : "kept until deleted";
+    $("setup-privacy").textContent = `${p.masked ? "names, phone numbers, emails, card and ID numbers masked" : "stored as said, not masked"}; ${kept}` +
+      (p.consent_line ? `. The greeting says: “${p.consent_line}”` : "");
+    $("setup-privacy-row").hidden = false;
+  }
   async function loadConfig() {
     try {
       config = (await getJSON("/api/config")).data;
@@ -385,6 +393,7 @@
     $("setup-agent").innerHTML = a.standin ? `<b>Rule-based stand-in</b>: fixed rules, no language model`
       : `<b>${esc(a.label)}</b>${a.effort ? ` at effort ${esc(a.effort)}` : ""}`;
     $("setup-why").textContent = [e.reason, a.reason, ...config.notes].filter(Boolean).join(" ");
+    if (config.privacy) showPrivacy(config.privacy);
     if (PUBLIC && config.public) setupPublic(config.public);
     for (const x of e.stages) document.querySelectorAll(`.engine[data-kind="${x.kind}"]`).forEach((el) => { el.textContent = x.label; });
     $("engine-agent").textContent = a.label;
@@ -768,7 +777,8 @@
         (rb.keyed ? cell("Keyed in", esc(`${rb.keyed} on the keypad`)) : "") +
         (s.claims_checked ? cell("Claims blocked", esc(String(s.claims_blocked || 0)), "said done, no tool result backed it") : "") +
       `</div>` +
-      `<p class="detail-setup">${engineList(c.engine_labels)}<span class="eng"><span class="label">Agent</span> ${esc(c.agent)}</span></p>` +
+      `<p class="detail-setup">${engineList(c.engine_labels)}<span class="eng"><span class="label">Agent</span> ${esc(c.agent)}</span>` +
+      (s.masked ? `<span class="eng"><span class="label">Log</span> names and numbers masked; the call heard them</span>` : "") + `</p>` +
       (s.handoff ? `<div class="handoff-slot"></div>` : "") +
       `<div class="log-head"><span>Time</span><span>Who</span><span>What was said</span></div><ol class="transcript"></ol>` +
       `<h3 class="stage-title">Stage timings, per turn (ms)</h3><div class="table-wrap"><table class="stages"></table></div>`;
@@ -933,8 +943,10 @@
     if (PUBLIC) {
       $("log").firstElementChild.innerHTML = "No call on the line. Press <b>Start a call</b> and allow the microphone (or call by typing), " +
         "then say “Where is my order? It's 4471.”, answer the read-back with “yes”, and talk over the answer to cut it off. " +
-        "Ask for a person at any time. The shop is invented: its orders are 4471, 4472, 5180 and 6203, its bookings are under " +
-        "Priya Shah on March 12 and Tom Okafor on March 14, and its help articles cover returns, damage and delivery.";
+        "Ask for a person at any time. Or book: “A chair fitting on March 20 at 2 pm under Ann Lee”, then ask to move it, " +
+        "which no tool here can do, and watch the claim that it is done blocked. The shop is invented: its orders are 4471, " +
+        "4472, 5180 and 6203, its bookings are under Priya Shah on March 12 and Tom Okafor on March 14, its diary takes " +
+        "bookings from March 12 to March 21, and its help articles cover returns, damage and delivery.";
       $("nav-calls").firstChild.textContent = "Your calls ";
       $("calls-title").textContent = "Your calls";
       lineState().then((s) => { if (s && s.busy) showBusy(s.wait_s); });

@@ -227,6 +227,7 @@ def transcript(store: Store, call_id: str) -> dict[str, Any]:
     rows = [r for r in rows if not (r["who"] == "agent" and r["turn"] > 0 and not r["text"] and not r["tools"]
                                     and not r["barge_ins"] and not r["errors"] and not r["timings"])]
 
+    desk = next((d for e in events if e["kind"] == "desk" and isinstance(d := _load(e["detail"]), dict)), {})
     heard = [r["timings"]["end_of_speech_to_first_audio_heard"] for r in rows if "end_of_speech_to_first_audio_heard" in r.get("timings", {})]
     all_barge = [b for r in rows for b in r.get("barge_ins", [])]
     pause_ms = [b["pause_ms"] for b in all_barge if b["pause_ms"] is not None]
@@ -242,8 +243,8 @@ def transcript(store: Store, call_id: str) -> dict[str, Any]:
         "handoff": handoff_record(events, rows),
         "claims_blocked": sum(len(r.get("blocked") or []) for r in rows),
         # Calls made before 2026-12-01 had no claim check: their log says nothing about claims, rather than "0 blocked".
-        "claims_checked": any(e["kind"] == "desk" and isinstance(_load(e["detail"]), dict)
-                              and _load(e["detail"]).get("claims_checked") for e in events),
+        "claims_checked": bool(desk.get("claims_checked")),
+        "masked": bool(desk.get("masked")),  # names and numbers in this log are masked (privacy.py)
     }
     head = summary_row({**call, "turns": summary["caller_turns"], "paused": summary["barge_ins"]["paused"],
                         "stopped": summary["barge_ins"]["stopped"], "read_back": summary["read_backs"]["read back"],

@@ -8,6 +8,7 @@
     voice-desk models list|fetch       the speech models' files, sizes, sources and whether they are here
     voice-desk hear "uh-huh" "no"      what Whisper writes for each line in the caller voices, and whether it is a backchannel
     voice-desk replay build [--out _site]   the recorded calls in replay/data/ as static pages (see replay.py)
+    voice-desk purge --older-than-days 30  delete older calls from the call log
 
 `serve --engines auto` (the default) runs Silero VAD, faster-whisper and Piper when the
 speech extra is installed and the models are in models/, and the stand-ins otherwise:
@@ -124,7 +125,11 @@ async def _measure(args: argparse.Namespace, make_agent) -> dict:
 
 
 def _on(value: str | None) -> bool:
-    return (value or "0").strip().lower() not in ("0", "false", "no", "")
+    return (value or "0").strip().lower() not in ("0", "false", "no", "off", "")
+
+
+def _days(value: str | None) -> float | None:
+    return float(value) if value not in (None, "") else None
 
 
 def parser() -> argparse.ArgumentParser:
@@ -147,6 +152,13 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("--db", default=_env("DB", "data/calls.db"))
     s.add_argument("--public", action="store_true", default=_on(os.environ.get("PUBLIC_MODE")),
                    help="public mode (PUBLIC_MODE=1): no server key, visitors' own keys, one call at a time, nothing kept")
+    s.add_argument("--mask", action=argparse.BooleanOptionalAction, default=_on(_env("MASK", "1")),
+                   help="mask names, phone numbers, emails, card and ID numbers in the stored call log (default on; "
+                        "always on in public mode)")
+    s.add_argument("--retention-days", type=float, default=_days(_env("RETENTION_DAYS")),
+                   help="delete calls older than this many days; 0 keeps nothing once a call ends (default: keep)")
+    s.add_argument("--consent", nargs="?", const="on", default=_env("CONSENT"),
+                   help="say a line after the AI disclosure: 'on' for one that says what is kept, or the text to say")
     s.add_argument("--threads", type=int, default=int(_env("THREADS", 0)) or None,
                    help="CPU threads for Whisper and Piper (default: the container's CPU limit when it is under 4, else theirs)")
     d = sub.add_parser("dial", help="ring the desk over its WebSocket with a scripted caller, and time it at the caller's ear")
@@ -179,6 +191,9 @@ def parser() -> argparse.ArgumentParser:
     h.add_argument("lines", nargs="+")
     h.add_argument("--models", default=None, help="the folder of speech models (default models/, or VOICE_DESK_MODELS)")
     h.add_argument("--whisper", default=_env("WHISPER", WHISPER), help="the faster-whisper model")
+    pg = sub.add_parser("purge", help="delete calls older than a number of days from the call log")
+    pg.add_argument("--older-than-days", type=float, required=True)
+    pg.add_argument("--db", default=_env("DB", "data/calls.db"))
     r = sub.add_parser("replay", help="the recorded calls as static pages, for GitHub Pages (replay.py)")
     r.add_argument("action", choices=("build", "snapshot", "record-typed"),
                    help="build: write the site; snapshot: copy the replayed calls out of the call log into replay/data; "
@@ -221,6 +236,10 @@ def main(argv: list[str] | None = None) -> int:
         return hear(args)
     elif args.command == "replay":
         return replay(args)
+    elif args.command == "purge":
+        from .store import Store
+
+        print(f"deleted {Store(args.db).purge(args.older_than_days)} calls older than {args.older_than_days:g} days from {args.db}")
     elif args.command == "models":
         from . import models
 
@@ -306,12 +325,34 @@ def build(args: argparse.Namespace):
         more = f" (and {len(fetch_problems) - 1} more)" if len(fetch_problems) > 1 else ""
         setup.notes.append(f"Downloading the speech models at start failed: {first}{more}.")
     config = setup.describe()
+    settings, config["privacy"] = privacy_settings(args)
     store = Store() if desk is not None else Store(args.db)  # public: nothing is written; each call has its own, in memory
-    api = app(setup.make_engines, setup.make_agent, store, config=config, public=desk)
+    if desk is not None:
+        desk.consent_line = settings.consent_line
+    elif settings.retention_days:
+        store.purge(settings.retention_days)  # and again as each call comes in (server.app)
+    api = app(setup.make_engines, setup.make_agent, store, settings=None if desk is not None else settings, config=config,
+              public=desk)
     if desk is not None:
         config = {**config, "agent": {"label": "rule-based stand-in, or Claude on the visitor's own key", "standin": True,
                                       "reason": "Public mode."}, "public": desk.describe()}
     return api, config
+
+
+def privacy_settings(args: argparse.Namespace):
+    """The call settings for masking, retention and the consent line, and what /api/config says of them. Public mode
+    always masks and keeps nothing (each call has its own store, in memory)."""
+    from .call import Settings
+    from .privacy import consent_line
+
+    mask = True if args.public else args.mask
+    retention = None if args.public else args.retention_days
+    asked = (args.consent or "").strip()
+    line = None
+    if asked and asked.lower() not in ("off", "0", "no", "false"):
+        line = consent_line(mask, retention, public=args.public) if asked.lower() in ("on", "1", "yes", "true") else asked
+    return (Settings(mask=mask, retention_days=retention, consent_line=line),
+            {"masked": mask, "retention_days": retention, "consent_line": line})
 
 
 def serve(args: argparse.Namespace) -> int:

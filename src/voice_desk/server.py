@@ -196,6 +196,8 @@ def app(make_engines, make_agent, store: Store, settings: Settings | None = None
     async def ws(socket: WebSocket) -> None:
         await socket.accept()
         send = sender(socket)
+        if settings is not None and settings.retention_days:
+            store.purge(settings.retention_days)  # calls past their days go as new ones come in
         agent = make_agent(shared)
         session = CallSession(uuid.uuid4().hex[:10], make_engines(), agent, send, store, settings)
         await send({"type": "call", "id": session.id, "engines": session.engines.describe(), "agent": agent_card(agent)})
