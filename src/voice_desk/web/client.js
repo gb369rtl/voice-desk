@@ -184,6 +184,14 @@
         r.querySelector(".what").appendChild(n);
         break;
       }
+      case "claim_blocked": {  // the model wrote that something was done, and no tool result backed it
+        const r = agentRow();
+        const n = document.createElement("span");
+        n.className = "blocked";
+        n.textContent = blockedNote(m);
+        r.querySelector(".what").appendChild(n);
+        break;
+      }
       case "speaking": $("line-state").textContent = "agent speaking"; break;
       case "pause":
         pausePlayback();
@@ -707,10 +715,14 @@
       state.textContent = `The call log could not be loaded (${e.message}). Is the server still running?`;
     }
   }
+  function blockedNote(b) {
+    return `claim blocked: the agent wrote “${b.said}”, and no tool result in this turn backed it, so the caller heard “${b.replaced_with}”`;
+  }
   function callItem(c) {
     const facts = [c.source, plural(c.turns, "turn", "turns")];
     if (c.barge_ins) facts.push(`${plural(c.barge_ins, "barge-in", "barge-ins")}${c.stopped ? `, ${c.stopped} stopped` : ""}`);
     if (c.read_back) facts.push(plural(c.read_back, "read-back", "read-backs"));
+    if (c.claims_blocked) facts.push(plural(c.claims_blocked, "claim blocked", "claims blocked"));
     facts.push(c.how_it_ended || "in progress");
     return `<li><a class="call-item" href="${callHref(c.id)}" data-id="${esc(c.id)}">` +
       `<span class="ci-top"><span class="mono ci-id">${esc(c.id)}</span><span class="tag">${c.standin ? "stand-in engines" : "speech models"}</span></span>` +
@@ -754,6 +766,7 @@
         cell("Read-backs", esc(`${rb["read back"]} read back`),
           rb["read back"] ? `${rb.confirmed} confirmed · ${rb.corrected} corrected · ${rb.rejected} rejected` : "") +
         (rb.keyed ? cell("Keyed in", esc(`${rb.keyed} on the keypad`)) : "") +
+        (s.claims_checked ? cell("Claims blocked", esc(String(s.claims_blocked || 0)), "said done, no tool result backed it") : "") +
       `</div>` +
       `<p class="detail-setup">${engineList(c.engine_labels)}<span class="eng"><span class="label">Agent</span> ${esc(c.agent)}</span></p>` +
       (s.handoff ? `<div class="handoff-slot"></div>` : "") +
@@ -808,8 +821,9 @@
     if (r.offered_keypad) note(what, "readback", "offered the keypad: a keyed number cannot be misheard");
     for (const x of r.readback) note(what, "readback", `read back: ${x.shown}, waiting for the caller to confirm`);
     for (const t of r.tools) {
-      const status = t.status === "read back" ? "not run until the caller confirms" : t.status;
-      note(what, "tool", `${t.tool} ${JSON.stringify(t.arguments)} → ${status}${t.status === "read back" ? "" : ` · ${num(t.ms)} ms`}`);
+      const status = t.status === "read back" ? "not run until the caller confirms"
+        : t.status === "checked" ? "checked, not run: it could not be done" : t.status;
+      note(what, "tool", `${t.tool} ${JSON.stringify(t.arguments)} → ${status}${t.status === "read back" || t.status === "checked" ? "" : ` · ${num(t.ms)} ms`}`);
     }
     for (const b of r.barge_ins) {
       const paused = b.pause_ms != null ? `paused in ${num(b.pause_ms)} ms` : "typed over the answer";
@@ -818,6 +832,7 @@
         : b.outcome === "resumed" ? `resumed:${said || " no words"} was not an interruption` : "still paused when the call ended";
       note(what, "cut", `caller cut in · ${paused} · ${outcome}`);
     }
+    for (const b of r.blocked || []) note(what, "blocked", blockedNote(b));
     for (const e of r.errors) note(what, "cut", `the agent failed here: ${e}`);
     if (r.timings && (r.timings.end_of_speech_to_first_audio_heard != null || r.timings.end_of_speech_to_first_audio_sent != null)) timingBar(what, r.timings);
     return el;

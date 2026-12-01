@@ -72,6 +72,7 @@ def summarise(results: list[dict]) -> dict:
         "false_cutoffs": sum(r["false_cutoffs"] for r in results),
         "numbers_misheard": sum(r["numbers_misheard"] for r in results),
         "wrong_numbers_acted_on": sum(r["wrong_numbers_acted_on"] for r in results),
+        "claims_blocked": sum(r.get("claims_blocked", 0) for r in results),
         "completed": sum(1 for r in results if r["completed"]),
     }
 

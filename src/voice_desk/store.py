@@ -96,7 +96,8 @@ class Store:
               (select count(*) from turns t where t.call_id = c.id and t.turn > 0) as turns,
               (select count(*) from turns t where t.call_id = c.id and t.interrupted = 1) as stopped,
               (select count(*) from events e where e.call_id = c.id and e.kind = 'barge_in_pause') as paused,
-              (select count(*) from tool_calls k where k.call_id = c.id and k.status = 'read back') as read_back
+              (select count(*) from tool_calls k where k.call_id = c.id and k.status = 'read back') as read_back,
+              (select count(*) from events e where e.call_id = c.id and e.kind = 'claim_blocked') as claims_blocked
             from calls c order by c.started desc"""
         with self.lock:
             if limit is None:

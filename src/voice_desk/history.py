@@ -108,6 +108,7 @@ def summary_row(call: dict[str, Any]) -> dict[str, Any]:
         "engine_labels": engine_labels(engines), "standin": is_standin(engines),
         "turns": call.get("turns", 0), "barge_ins": call.get("paused", 0), "stopped": call.get("stopped", 0),
         "read_back": call.get("read_back", 0), "first_audio_median_ms": call.get("first_audio_median_ms"),
+        "claims_blocked": call.get("claims_blocked", 0),
     }
 
 
@@ -164,7 +165,7 @@ def transcript(store: Store, call_id: str) -> dict[str, Any]:
         else:
             readback = readback or []
             previous_readback = readback[-1:]
-        readback = [{**r, "shown": readback_value(str(r.get("value", ""))),
+        readback = [{**r, "shown": r.get("shown") or readback_value(str(r.get("value", ""))),
                      **({"to_shown": readback_value(str(r["to"]))} if r.get("to") else {})} for r in readback]
         if n > 0:
             detail = (caller_event or {}).get("detail") or {}
@@ -201,6 +202,7 @@ def transcript(store: Store, call_id: str) -> dict[str, Any]:
                 d = e["detail"] or {}
                 last.update(outcome="stopped", words=d.get("why", ""), heard=d.get("heard", ""))
         errors = [str(e["detail"]) for e in evs if e["kind"] == "agent_error"]
+        blocked = [e["detail"] for e in evs if e["kind"] == "claim_blocked" and isinstance(e["detail"], dict)]
         stages = timings.get(n, {}) if n > 0 else {}
         if n == 0:
             at = next((e["t_ms"] for e in evs if e["kind"] in ("line", "barge_in_pause")), 0.0)
@@ -214,7 +216,7 @@ def transcript(store: Store, call_id: str) -> dict[str, Any]:
             "tools": [{"tool": t["tool"], "arguments": _load(t["arguments"]) or {}, "status": t["status"], "ms": t["ms"],
                        "result": _load(t["result"])} for t in b["tools"]],
             "readback": [r for r in readback if r.get("outcome") == "read back"],
-            "barge_ins": barge_ins, "errors": errors, "timings": dict(stages),
+            "barge_ins": barge_ins, "errors": errors, "timings": dict(stages), "blocked": blocked,
             "disclosed_again": any(e["kind"] == "disclosure_again" for e in evs),
             "offered_keypad": any(e["kind"] == "keypad_offered" for e in evs),
         })
@@ -238,8 +240,13 @@ def transcript(store: Store, call_id: str) -> dict[str, Any]:
                       "pause_median_ms": round(statistics.median(pause_ms), 1) if pause_ms else None},
         "read_backs": {k: sum(1 for x in all_readback if x.get("outcome") == k) for k in ("read back", "confirmed", "corrected", "rejected", "keyed")},
         "handoff": handoff_record(events, rows),
+        "claims_blocked": sum(len(r.get("blocked") or []) for r in rows),
+        # Calls made before 2026-12-01 had no claim check: their log says nothing about claims, rather than "0 blocked".
+        "claims_checked": any(e["kind"] == "desk" and isinstance(_load(e["detail"]), dict)
+                              and _load(e["detail"]).get("claims_checked") for e in events),
     }
     head = summary_row({**call, "turns": summary["caller_turns"], "paused": summary["barge_ins"]["paused"],
                         "stopped": summary["barge_ins"]["stopped"], "read_back": summary["read_backs"]["read back"],
+                        "claims_blocked": summary["claims_blocked"],
                         "first_audio_median_ms": summary["first_audio_ms"]["median"]})
     return {"call": head, "summary": summary, "rows": rows, "stages": list(STAGES)}

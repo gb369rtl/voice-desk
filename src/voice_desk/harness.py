@@ -428,6 +428,7 @@ async def run_call(call: TestCall, agent_factory, engines_factory, settings: Set
     return {
         "call": call.name, "engines": engines.describe(), **results,
         "false_cutoffs": session.metrics["false_cutoffs"], "false_interruptions_resumed": session.metrics["false_interruptions"],
+        "claims_blocked": session.metrics["claims_blocked"],
         "interruptions": session.metrics["interruptions"],
         "numbers_misheard": len(misheard), "wrong_numbers_acted_on": sum(1 for x in looked_up if call.order and x != call.order),
         "looked_up": looked_up, "completed": completed, "ended": session.ended,
