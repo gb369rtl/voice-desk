@@ -238,6 +238,11 @@ class Desk:
     def tools(self) -> list[ToolSpec]:
         return TOOLS + (list(self.extra.tools) if self.extra is not None else [])
 
+    @property
+    def instructions(self) -> str:
+        """What the extra back end says the desk is for, added to the agent's prompt (an MCP config's "instructions")."""
+        return str(getattr(self.extra, "instructions", "") or "")
+
     def write_kind(self, name: str) -> str | None:
         """The action a tool does ("book", "cancel", "transfer", ...), or None for a tool that only reads."""
         if name in WRITES:
@@ -320,7 +325,7 @@ class Desk:
         if name == "cancel_booking" and r.get("cancelled"):
             return f"I cancelled {r['what']} on {r['date']} at {r['time']}, under {r['name']}"
         if self.extra is not None and name not in WRITES:
-            return self.extra.describe(name, args, result)
+            return self.extra.describe_write(name, args, result)
         return f"I ran {name.replace('_', ' ')}, and it succeeded"
 
     # ---- running a tool -----------------------------------------------------------------------------------------------

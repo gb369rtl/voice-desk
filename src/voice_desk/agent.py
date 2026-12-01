@@ -412,7 +412,8 @@ class Agent:
                 result.stop = "cap"  # the call has spent its cap: no further request
                 return result
 
-            resp = self.llm.stream(system=SYSTEM, messages=self.history, tools=self.desk.tools, on_text=gate.feed,
+            system = SYSTEM + (f"\n\nAbout this desk, from its operator: {self.desk.instructions}" if self.desk.instructions else "")
+            resp = self.llm.stream(system=system, messages=self.history, tools=self.desk.tools, on_text=gate.feed,
                                    cancelled=cancelled.is_set, max_tokens=self.max_tokens, effort=self.effort)
             if self.spend is not None:
                 self.spend.add(resp.usage, bool(resp.extra.get("usage_estimated")))
