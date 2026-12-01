@@ -279,10 +279,14 @@ class PublicDesk:
         if self.line is None:
             self.line = Line(self.limits)
 
+    consent_line: str | None = None  # VOICE_DESK_CONSENT in public mode: said after the AI disclosure
+
     def call_settings(self):
         from .call import Settings
 
-        return Settings(max_call_s=self.limits.max_call_s, max_turn_s=self.limits.max_turn_s)
+        # Masked: the transcript the visitor's page gets at the end is the call log's, names and numbers masked.
+        return Settings(max_call_s=self.limits.max_call_s, max_turn_s=self.limits.max_turn_s, mask=True,
+                        consent_line=self.consent_line)
 
     def describe(self) -> dict[str, Any]:
         """The public part of /api/config: what the page shows a visitor before they call."""

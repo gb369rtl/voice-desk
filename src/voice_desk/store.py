@@ -36,6 +36,11 @@ create index if not exists timings_call on timings (call_id);
 create index if not exists events_call on events (call_id);
 """
 
+# The columns a call's text is in, and whether each holds JSON: masking (privacy.py) rewrites them when a call ends.
+TEXT = {"turns": {"caller_text": False, "agent_text": False, "heard_text": False, "readback": True},
+        "tool_calls": {"arguments": True, "result": True}, "events": {"detail": True}}
+CHILDREN = ("turns", "timings", "tool_calls", "events")
+
 # Columns added after the first release; a database made before them gets them, empty.
 ADDED = {"calls": {"agent": "text", "source": "text"}, "events": {"turn": "integer"}}
 
@@ -83,6 +88,48 @@ class Store:
     def event(self, call_id: str, t_ms: float, kind: str, detail: Any = None, turn: int | None = None) -> None:
         self._run("insert into events (call_id, t_ms, kind, detail, turn) values (?, ?, ?, ?, ?)",
                   (call_id, round(t_ms, 1), kind, json.dumps(detail, default=str), turn))
+
+    def rewrite(self, call_id: str, fn) -> None:
+        """Pass every piece of a call's text through fn (a string, or the value a JSON column holds) and store the result."""
+        with self.lock:
+            for table, columns in TEXT.items():
+                names = list(columns)
+                for row in self.db.execute(f"select rowid, {', '.join(names)} from {table} where call_id = ?", (call_id,)).fetchall():
+                    values = []
+                    for name in names:
+                        v = row[name]
+                        if v is None:
+                            values.append(None)
+                        elif columns[name]:
+                            try:
+                                values.append(json.dumps(fn(json.loads(v)), default=str))
+                            except ValueError:
+                                values.append(fn(v))
+                        else:
+                            values.append(fn(v))
+                    self.db.execute(f"update {table} set {', '.join(f'{n} = ?' for n in names)} where rowid = ?",
+                                    (*values, row["rowid"]))
+            self.db.commit()
+
+    def delete(self, call_id: str) -> None:
+        """Every row of one call, in every table."""
+        with self.lock:
+            for table in CHILDREN:
+                self.db.execute(f"delete from {table} where call_id = ?", (call_id,))
+            self.db.execute("delete from calls where id = ?", (call_id,))
+            self.db.commit()
+
+    def purge(self, older_than_days: float) -> int:
+        """Delete every call that started more than this many days ago; returns how many."""
+        cutoff = time.time() - older_than_days * 86400
+        with self.lock:
+            ids = [r[0] for r in self.db.execute("select id from calls where started < ?", (cutoff,))]
+            for call_id in ids:
+                for table in CHILDREN:
+                    self.db.execute(f"delete from {table} where call_id = ?", (call_id,))
+                self.db.execute("delete from calls where id = ?", (call_id,))
+            self.db.commit()
+        return len(ids)
 
     # ---- reading ----
     def count(self) -> int:
