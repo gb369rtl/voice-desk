@@ -16,6 +16,9 @@ services:
       VOICE_DESK_EFFORT: ${VOICE_DESK_EFFORT:-}
       VOICE_DESK_ENGINES: ${VOICE_DESK_ENGINES:-auto}
       VOICE_DESK_TURN: ${VOICE_DESK_TURN:-silence+text}
+      VOICE_DESK_MASK: ${VOICE_DESK_MASK:-1}
+      VOICE_DESK_RETENTION_DAYS: ${VOICE_DESK_RETENTION_DAYS:-}
+      VOICE_DESK_CONSENT: ${VOICE_DESK_CONSENT:-}
       PUBLIC_MODE: ${PUBLIC_MODE:-0}  # 1: public mode, for a shared server behind a TLS proxy (README, "Hosting it")
     volumes:
       - data:/app/data      # data/calls.db: the call log (public mode keeps nothing)

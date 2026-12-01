@@ -36,3 +36,39 @@ What builders and businesses report that AI voice-agent platforms do not serve w
 - The check is a list of English patterns: a claim worded in a way it does not know is spoken.
 - The diary is made up. A real calendar (Google Calendar, Cal.com, CalDAV), confirmation by SMS or email, and
   matching a callback by caller ID need a phone line and accounts this project does not have.
+
+## 2. Names and numbers in call logs, kept with no limit
+
+**The evidence**
+
+- **[Vendor]** Retell launched PII redaction in August 2025; its own HIPAA guide says its "Everything except PII" mode
+  excludes PII "when possible", and advises spot-checking.
+  [Retell](https://www.retellai.com/blog/introducing-retell-ai-pii-redaction-data-security-made-easy);
+  [Retell guide](https://www.retellai.com/learn/hipaa-compliance-for-ai-phone-agents-what-healthcare-teams-need-to-know)
+- **[Builder]** A Vapi user building their own: "building a PHI redaction middleware for Vapi — feedback wanted".
+  [Vapi support](https://support.vapi.ai/t/33359953/building-a-phi-redaction-middleware-for-vapi-feedback-wanted)
+- **[Builder]** In Dograh, the most-starred self-hosted Vapi alternative: "Langfuse traces should be private or behind
+  an environment variable". [dograh #658](https://github.com/dograh-hq/dograh/issues/658)
+- **[Vendor]** ElevenLabs has conversation-history redaction; LiveKit publishes a recording-consent recipe; vendor
+  guides count 9 to 12 US states that need every party's consent.
+  [ElevenLabs](https://elevenlabs.io/docs/eleven-agents/customization/privacy/conversation-history-redaction);
+  [LiveKit](https://docs.livekit.io/recipes/recording-consent/);
+  [Thoughtly](https://thoughtly.com/blog/call-recording-consent-ai-voice-agents-state-guide)
+
+**What voice-desk does** ([README](../README.md#privacy-what-the-call-log-keeps-and-for-how-long))
+
+- The stored call log masks names, phone numbers, emails, card-like numbers, ID numbers and references, by default on
+  the console and always in public mode ([`privacy.py`](../src/voice_desk/privacy.py)). The call itself, the live
+  view and the hand-off record a person acts on keep the real values. Names are masked by what the call learned (tool
+  arguments, "my name is ..."), and the whole call is masked again when it ends.
+- `VOICE_DESK_RETENTION_DAYS` deletes old calls; `0` keeps nothing once a call ends.
+- `VOICE_DESK_CONSENT` adds a line to the greeting saying what is kept, heard in full even if the caller cuts in.
+- Tests: [`tests/test_privacy.py`](../tests/test_privacy.py), and public mode's in
+  [`tests/test_public.py`](../tests/test_public.py).
+
+**Still open**
+
+- A name said with nothing marking it as a name, and street addresses, are not masked: masking is by pattern and by
+  what the call knows, not by a model guessing at names.
+- There is no audio recording to redact, so two-channel recording ([livekit #2310](https://github.com/livekit/agents/issues/2310))
+  is not here either.
