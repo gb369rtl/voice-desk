@@ -394,6 +394,12 @@
       : `<b>${esc(a.label)}</b>${a.effort ? ` at effort ${esc(a.effort)}` : ""}`;
     $("setup-why").textContent = [e.reason, a.reason, ...config.notes].filter(Boolean).join(" ");
     if (config.privacy) showPrivacy(config.privacy);
+    if (config.mcp && config.mcp.tools.length) {
+      const asks = config.mcp.tools.filter((t) => !t.read_only);
+      $("setup-mcp").textContent = `${config.mcp.tools.length} from ${config.mcp.servers.join(", ")}; ` +
+        (asks.length ? `read back and run only after the caller's yes: ${asks.map((t) => t.name).join(", ")}` : "every one only reads");
+      $("setup-mcp-row").hidden = false;
+    }
     if (PUBLIC && config.public) setupPublic(config.public);
     for (const x of e.stages) document.querySelectorAll(`.engine[data-kind="${x.kind}"]`).forEach((el) => { el.textContent = x.label; });
     $("engine-agent").textContent = a.label;
