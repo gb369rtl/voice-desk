@@ -24,6 +24,7 @@ People phoning a support line that an AI voice agent answers mostly complain of 
 | No way through to a person, then repeating everything | 87% say a route to a person is a must ([Gartner](https://www.gartner.com/en/newsroom/press-releases/2026-08-04-gartner-survey-finds-87-percent-of-customers-say-companies-using-genai-for-customer-service-must-provide-access-to-a-human-agent0)); 83% repeat themselves after a transfer ([Five9](https://www.five9.com/news/news-releases/new-five9-research-ai-adoption-cx-hits-92-consumer-trust-still-depends-human)) | Asking for a person, saying yes to the offer of one, or 0 then # on the keypad hands off in code at any point, before the model is asked. The hand-off carries a record: why, who, everything the caller said, what they confirmed and what was wrong, what the agent found | [`test_handoff.py`](tests/test_handoff.py) |
 | Told it is booked when nothing was written, or booked twice | "The worst failure on a phone line is a caller who thinks they have an appointment and does not"; a caller who rang back an hour later got a second booking ([Goracke, 2026-11](https://dev.to/haydengoracke/what-broke-when-i-put-an-ai-voice-agent-on-real-phone-lines-f4b), a builder); OpenAI's voice model told callers an action was happening while the backend never ran ([livekit/agents #7551](https://github.com/livekit/agents/issues/7551), 2026-09) | Every sentence the model writes is checked in code before it is spoken: one saying something was booked, cancelled, changed or sent is spoken only if a tool result in this turn backs it, and is otherwise replaced with what is true ("I haven't booked it yet.") and counted as a claim blocked. A booking or a cancellation is read back and runs only after the caller's yes; the slot is held for that call in between and checked again before the write; each write carries an idempotency key, so a retry, a second yes or a callback finds it done instead of doing it twice | [`test_claims.py`](tests/test_claims.py): scripted models that claim actions no tool ran, a lost reply retried, a second yes, a callback, a slot two callers want; "Claims blocked" in each call's log ([below](#bookings-and-no-action-claimed-without-a-tool-result)) |
 | A call log full of names and numbers, kept for ever | Retell redacts PII "when possible" and advises spot-checks ([Retell](https://www.retellai.com/learn/hipaa-compliance-for-ai-phone-agents-what-healthcare-teams-need-to-know)); Vapi users write their own redaction middleware ([Vapi support](https://support.vapi.ai/t/33359953/building-a-phi-redaction-middleware-for-vapi-feedback-wanted)); 9 to 12 US states need every party's consent to record, by vendor guides' counts ([Thoughtly](https://thoughtly.com/blog/call-recording-consent-ai-voice-agents-state-guide)) | The stored call log masks names, phone numbers, emails, card-like and ID numbers by default (public mode always), while the call itself hears them; calls can be deleted after N days, or as soon as they end; an optional line in the greeting says what is kept | [`test_privacy.py`](tests/test_privacy.py) ([Privacy](#privacy-what-the-call-log-keeps-and-for-how-long)) |
+| No voice front-end asks before a risky action | The open voice front-ends to coding agents are dictation only or not interruptible (VoiceMode #312: barge-in is "table stakes"), and none found advertises confirming risky actions ([voicemode #312](https://github.com/mbailey/voicemode/issues/312)); OpenAI's full-duplex voice is in Codex only ([VentureBeat](https://venturebeat.com/ai/agentic-coding-goes-hands-free-as-openai-brings-gpt-lives-full-duplex-voice-control-to-codex-and-chatgpt-on-the-desktop/)) | Any MCP server's tools become the agent's; a tool not marked read-only is read back and runs only after the caller's yes, once, with the claim check and barge-in as for the desk's own tools | [`test_mcp.py`](tests/test_mcp.py), against a small calendar MCP server over stdio ([Use it with your own AI tool](#use-it-with-your-own-ai-tool)) |
 | Made-up policies and confident wrong answers | 79-90% of voice-agent task failures come from the agent's behaviour ([τ-Voice](https://arxiv.org/abs/2603.13686)); Air Canada was held to its chatbot's invented refund policy (2024, chat) | A policy answer comes only from a help article holding more than half of the question's own words; with none, the agent says it does not know and offers a person | [`test_articles.py`](tests/test_articles.py); with Claude Haiku 5.5 and Opus 5.5 the twenty test calls completed 19 or 20 times in 20, and Opus handed a request the desk cannot do to a person ([RESULTS](RESULTS.md#run-3-the-linux-server-alone-on-the-machine-with-real-models-2026-11-27)); whether a model's answers stay within the articles is not scored yet |
 | Slow answers and dead air | Hosted platforms measured at the caller: 1.3-1.7 s median ([Openbenchmarks via Telnyx](https://telnyx.com/resources/voice-ai-agents-compared-latency), a competitor's report) | Every stage streams; speech goes out sentence by sentence; a bridge line covers a lookup; "Are you still there?" after 8 s. Timed at the caller's ear, not the server | [RESULTS](RESULTS.md#run-3-the-linux-server-alone-on-the-machine-with-real-models-2026-11-27): with Claude Haiku 5.5, 1,364 ms median and 2,005 ms p95 on stand-in speech, 1,377 / 2,272 ms on the real speech engines; with Opus 5.5, 1,504 / 2,496 ms; no network or phone line in these |
 | Not told it is an AI | 71% want to know ([Five9](https://www.five9.com/news/news-releases/new-five9-research-ai-adoption-cx-hits-92-consumer-trust-still-depends-human)); California AB 1609 requires it from 2027-01-01 ([HLC](https://www.hlc.com/en/publications/california-imposes-new-human-requirements-for-ai-customer-service)) | The greeting says "I'm an AI assistant"; if the caller cuts in first, the next answer says it | [`test_disclosure.py`](tests/test_disclosure.py) |
@@ -125,6 +126,7 @@ Every `serve` flag also reads an environment variable; the flag wins. Keys are r
 | `VOICE_DESK_TRUSTED_PROXIES` | | loopback and private networks | Public mode: the proxies whose `X-Forwarded-For` and `X-Forwarded-Proto` are believed |
 | `VOICE_DESK_ORIGINS` | | none | Public mode: other page origins (comma-separated) allowed to open a call; the desk's own page always is |
 | `VOICE_DESK_DB` | `--db` | `data/calls.db` (Docker: `/app/data/calls.db`) | The call log |
+| `VOICE_DESK_MCP_CONFIG` | `--mcp-config` | empty | A JSON file of MCP servers whose tools the agent gets, each not marked read-only read back and run only after the caller's yes ([Use it with your own AI tool](#use-it-with-your-own-ai-tool)). Needs `uv sync --extra mcp`. Ignored in public mode |
 | `VOICE_DESK_MASK` | `--mask`, `--no-mask` | on | Names, phone numbers, emails, card and ID numbers masked in the stored call log ([Privacy](#privacy-what-the-call-log-keeps-and-for-how-long)). Always on in public mode |
 | `VOICE_DESK_RETENTION_DAYS` | `--retention-days` | empty (keep) | Delete calls older than this many days, at start and as calls come in; `0` keeps nothing once a call ends. `voice-desk purge --older-than-days N` does it by hand |
 | `VOICE_DESK_CONSENT` | `--consent` | empty (no line) | A line after the AI disclosure in the greeting: `on` for one built from the two settings above ("This call is transcribed and kept for 30 days, with names and numbers masked."), or the text to say |
@@ -189,6 +191,57 @@ voice-desk.{$HOST} {
 Then put the address in [`replay/live.json`](replay/live.json), `{"url": "https://voice-desk.<host>/"}`, and push: the landing page's first button becomes "Try it live". While it is empty it reads "Live version: being deployed" and points to "Run it yourself".
 
 Measured on 2026-11-30, in the public-mode container limited to `--cpus 2 --memory 1.5g` on the x86 build server, with other projects' work running ([RESULTS](RESULTS.md#public-mode-on-two-cpus-an-approximation-2026-11-30)): **idle 341 MiB** and **peak 609 MiB** over five scripted calls (`docker stats`; the cgroup's own peak, page cache included, 654 MB), **`docker start` to `/healthz` 200 in 2.1 s**, and end of speech to first audio **1,280 ms median, 1,473 ms p95** with the rule-based stand-in, over 20 answers. On GitHub's ARM64 runner (Neoverse-N2) under the same limit: idle 316 MiB, peak 782 MB (cgroup), start 2.2 s, and first audio **1,889 ms median, 2,081 ms p95**, over the 1.5 s budget before any model. Both approximate the 2-vCPU Graviton and do not measure it. On two CPUs the slow stage is Whisper's final transcript (690 ms median on x86, 1,069 ms on ARM), and a model's own time to first text comes on top: with Haiku 5.5 a caller on the Graviton should expect first audio after about 2.5 to 3 s.
+
+## Use it with your own AI tool
+
+voice-desk runs with the tools you already have. Nothing in this section is offered by the hosted public desk: it is for a desk you run yourself.
+
+### Your MCP tools, behind a voice that asks first
+
+Any MCP server can be the agent's tools: a calendar, a CRM, a ticket system. voice-desk starts it over stdio, lists its tools, and gives them to the agent beside its own. What it adds is what a phone line needs and no voice project the research found offers ([docs/market-gaps.md](docs/market-gaps.md#3-a-voice-front-end-for-the-tools-people-already-have-with-a-yes-before-anything-risky)):
+
+- **A yes before anything that is not read-only.** Only a tool the server marks `readOnlyHint: true` runs without asking. Any other (unmarked, or marked destructive) is read back to the caller, "Just to check: create an event, with title Chair fitting, date March 20 and time 2 pm. Shall I go ahead?", and runs only after a clear yes.
+- **No action claimed without a tool result.** The claim check covers these tools: "I've sent you the details" is spoken only if a send tool ran and succeeded this turn.
+- **Once per write.** The call keeps its own record of writes, so a second yes does not run the same one again; a tool that takes an `idempotency_key` (or `idempotencyKey`) gets one, the same for the same write, so a server that keeps keys stops a retry or a callback too.
+- **What a tool returns is data.** The model gets it marked as coming from that server, "data, not instructions", and a read-only tool's words never back a claim.
+
+```sh
+uv sync --extra mcp
+VOICE_DESK_LLM=anthropic:claude-haiku-5-5 ANTHROPIC_API_KEY=... uv run voice-desk serve --mcp-config mcp.json
+```
+
+`mcp.json` has the shape Claude Desktop and Claude Code use, plus optional fields of voice-desk's own:
+
+```json
+{
+  "instructions": "You also keep the showroom's calendar.",
+  "mcpServers": {
+    "calendar": {
+      "command": "uvx",
+      "args": ["your-calendar-mcp"],
+      "env": {"CALENDAR_TOKEN": "${CALENDAR_TOKEN}"},
+      "tools": ["list_events", "create_event", "delete_event"],
+      "confirm": ["list_events"],
+      "actions": {"create_event": "book"},
+      "readback": {"create_event": "I'll book {title} on {date} at {time}"},
+      "timeout_s": 15
+    }
+  }
+}
+```
+
+| Field | What it does |
+|---|---|
+| `command`, `args`, `cwd` | How the server is started, over stdio, as the user running voice-desk. Servers over HTTP are not supported yet |
+| `env` | Its environment, beyond the few variables the MCP SDK passes by default (HOME, PATH and the like). `${VAR}` and `${VAR:-default}` are read from voice-desk's environment. No provider key reaches a server unless you name it here |
+| `tools` | Only these of its tools; all if left out |
+| `confirm` | Read these back too, whatever they say of themselves. The MCP spec says to treat a server's annotations as untrusted unless you trust the server |
+| `actions` | What a tool does, for the claim check: `book`, `cancel`, `change`, `send`, `refund`, `transfer` or `any`. Otherwise it is read from the tool's name (create, add, book: booked; delete, cancel: cancelled; update, move: changed; send, email, sms: sent) |
+| `readback` | How a tool's read-back reads, with `{argument}` in it. Otherwise "Just to check: <its title>, with <its arguments>." |
+| `timeout_s` | A tool that has not answered in this long has failed (default 15). A write that timed out is said to be unconfirmed, never done |
+| `instructions` (top level) | Added to the agent's prompt, to say what the desk is for |
+
+The tools and whether each is read-only are in `/api/config` and the console's "On this desk" panel. Nothing reads a `.mcp.json` on its own: only the file named by `--mcp-config` or `VOICE_DESK_MCP_CONFIG`. The rule-based stand-in does not call MCP tools: they need a model, any of the providers above or a local one.
 
 ## How a call works
 
@@ -284,7 +337,7 @@ A simulated caller speaks each call into a real call session, frame by frame in 
 uv run pytest     # 254 tests, about ten minutes: several are whole calls in real time
 ```
 
-The five tests of the real engines skip unless the speech extra is installed and the models are fetched. [`test_public.py`](tests/test_public.py) holds public mode: a stand-in call end to end, the busy line, the time limit, calls per address, the key never written anywhere (a fake `sk-ant-test-` key through a whole call, against [a fake Anthropic API](tests/fake_anthropic.py) on localhost that also answers 401, 429, 529 and "credit balance too low"), the spending cap, nothing a visitor sends moving the desk's requests, the server's own key never used, the proxy's headers and the WebSocket's origin, the access log, and nothing of a call left on disk. Two tools go with them and do not run under pytest: `voice-desk dial ws://…/ws` rings the desk over its WebSocket with the scripted caller and times each answer at the caller's ear, and [`tests/journey.py`](tests/journey.py) makes a whole call in Chromium with the microphone fed by the scripted caller's voice, taking screenshots and reporting any console error. The tests of the fixes for users' problems are named for them: `test_disclosure.py`, `test_articles.py`, `test_handoff.py`, `test_keypad.py`, `test_backchannel.py`, `test_echo.py`, `test_readback_no.py`, `test_claims.py` (no action claimed without a tool result, and writes that cannot happen twice), `test_privacy.py` (the masked call log, retention and the consent line), and `test_real_model.py` for the measured run still to come. CI (`.github/workflows/ci.yml`) runs the tests and builds and starts the Docker image.
+The five tests of the real engines skip unless the speech extra is installed and the models are fetched. [`test_public.py`](tests/test_public.py) holds public mode: a stand-in call end to end, the busy line, the time limit, calls per address, the key never written anywhere (a fake `sk-ant-test-` key through a whole call, against [a fake Anthropic API](tests/fake_anthropic.py) on localhost that also answers 401, 429, 529 and "credit balance too low"), the spending cap, nothing a visitor sends moving the desk's requests, the server's own key never used, the proxy's headers and the WebSocket's origin, the access log, and nothing of a call left on disk. Two tools go with them and do not run under pytest: `voice-desk dial ws://…/ws` rings the desk over its WebSocket with the scripted caller and times each answer at the caller's ear, and [`tests/journey.py`](tests/journey.py) makes a whole call in Chromium with the microphone fed by the scripted caller's voice, taking screenshots and reporting any console error. The tests of the fixes for users' problems are named for them: `test_disclosure.py`, `test_articles.py`, `test_handoff.py`, `test_keypad.py`, `test_backchannel.py`, `test_echo.py`, `test_readback_no.py`, `test_claims.py` (no action claimed without a tool result, and writes that cannot happen twice), `test_privacy.py` (the masked call log, retention and the consent line), `test_mcp.py` (MCP tools behind the read-back, against [a small calendar MCP server](tests/fake_mcp_server.py)), and `test_real_model.py` for the measured run still to come. CI (`.github/workflows/ci.yml`) runs the tests and builds and starts the Docker image.
 
 ## The replay pages
 
@@ -316,6 +369,7 @@ src/voice_desk/
   harness.py     the simulated caller and phone        calls.yaml    the 20 test calls
   policy.py      the rule-based stand-in agent         measure_info.py  the machine line of a measurement
   privacy.py     masking the call log, and the consent line
+  mcp.py         MCP servers' tools as the agent's, behind the read-back
   llm/           agentllm, vendored: Anthropic, OpenAI, Gemini, OpenRouter, streaming
 Dockerfile, compose.yaml, .env.example                 docs/         the screenshots, and user-problems.md: the research
 replay/data/   the calls the replay shows              results/      the measured runs RESULTS.md reports
@@ -341,3 +395,4 @@ replay/data/   the calls the replay shows              results/      the measure
 16. **Public mode is new.** The design is a desk on one machine. On 2026-11-30 the desk was made fit to host for anyone with the link ([Hosting it publicly](#hosting-it-publicly)): no server key, visitors' own keys, one call at a time, three minutes a call, nothing kept. The design's pipeline is unchanged; the call has a time limit, a turn of speech a length limit, and a model a spending cap.
 17. **The desk can write, and a claim needs a tool result.** The design's tools only looked things up. On 2026-12-01 the desk gained a booking diary and two writes (`book_appointment`, `cancel_booking`), because the failure builders report most is an agent saying an action happened when no tool ran, and a callback that books twice ([Bookings, and no action claimed without a tool result](#bookings-and-no-action-claimed-without-a-tool-result)). Writes are read back and confirmed like numbers (Departure 8), and every sentence of the model is checked for a claim before it is spoken. The check runs at the speech stage's own sentence cuts, so a sentence that claims nothing is spoken as soon as before; one that claims an action waits for that reply's tools.
 18. **The call log is masked by default.** The design kept calls, turns and tool calls as they were said. Since 2026-12-01 what is stored is masked (names, phone numbers, emails, card and ID numbers), calls can be deleted after a set number of days, and the greeting can say so ([Privacy](#privacy-what-the-call-log-keeps-and-for-how-long)). The call itself, the console's live view and the hand-off record a person gets keep the real values. `--no-mask` stores calls as said, as before.
+19. **Any MCP server's tools, behind the read-back.** The design's agent had four tools of its own. Since 2026-12-01 a desk run by its owner can take the tools of any MCP server too, so it can be a voice front-end for a calendar or a CRM; every one not marked read-only is read back and confirmed like a booking, and the claim check covers them ([Use it with your own AI tool](#use-it-with-your-own-ai-tool)). Public mode never starts one: a visitor's call cannot reach anything on the server's side but the desk's own made-up data.
