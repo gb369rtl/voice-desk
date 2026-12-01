@@ -106,8 +106,13 @@ def describe_setup(make_engines, make_agent) -> dict[str, Any]:
 
 
 def app(make_engines, make_agent, store: Store, settings: Settings | None = None, config: dict[str, Any] | None = None,
-        public=None) -> FastAPI:
-    """The desk's server. `public` (a public.PublicDesk) turns on public mode: see public.py."""
+        public=None, desk: Desk | None = None) -> FastAPI:
+    """The desk's server. `public` (a public.PublicDesk) turns on public mode: see public.py.
+
+    Every call to a console on one machine shares one back end (`desk`), so a booking made on one call is there on the
+    next, and a caller who rings back to book it again finds it booked rather than booking it twice. In public mode each
+    call has a desk of its own, dropped with the call, since nothing a visitor gives is kept."""
+    shared = desk if desk is not None else Desk()
     api = FastAPI(title="voice-desk", docs_url=None if public else "/docs", redoc_url=None,
                   openapi_url=None if public else "/openapi.json")
     api.add_middleware(SecurityHeaders)
@@ -191,7 +196,7 @@ def app(make_engines, make_agent, store: Store, settings: Settings | None = None
     async def ws(socket: WebSocket) -> None:
         await socket.accept()
         send = sender(socket)
-        agent = make_agent(Desk())
+        agent = make_agent(shared)
         session = CallSession(uuid.uuid4().hex[:10], make_engines(), agent, send, store, settings)
         await send({"type": "call", "id": session.id, "engines": session.engines.describe(), "agent": agent_card(agent)})
         await session.start()

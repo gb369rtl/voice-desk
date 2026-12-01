@@ -23,6 +23,8 @@ import time
 from typing import Any
 
 HOW = {"confirmed": "read back and confirmed", "keyed": "keyed in on the keypad"}
+# A booking or cancellation read back and confirmed is said "confirmed by the caller", whether or not it then went through:
+# what went through is under "done".
 
 
 def shown(value: str) -> str:
@@ -51,6 +53,24 @@ def describe(action: dict[str, Any]) -> str:
         if not result.get("found"):
             return f"Found no booking under {who}."
         return f"Found the booking under {who}: {result['what']} at {result['time']}, at {result['where']}."
+    if tool == "check_slots":
+        if status != "ok" or not isinstance(result, dict) or result.get("error"):
+            return f"Tried to see the free times on {args.get('date', '')}: {(result or {}).get('error') if isinstance(result, dict) else result}."
+        return f"Looked at the free times on {result['date']}: {', '.join(result['free']) or 'none'}."
+    if tool in ("book_appointment", "cancel_booking"):
+        verb = "book" if tool == "book_appointment" else "cancel"
+        r = result if isinstance(result, dict) else {}
+        what = f"{r.get('what', '')} on {r.get('date', '')} at {r.get('time', '')}, under {r.get('name', '')}"
+        if status != "ok":
+            return (f"Tried to {verb} {', '.join(str(v) for v in args.values())}: {result}. It may or may not have gone "
+                    "through: check the diary before doing it again.")
+        if r.get("already_booked") or r.get("already_cancelled") or r.get("not_repeated"):
+            return f"Asked to {verb} {what} again: it was done already, so it was not done twice."
+        if r.get("booked"):
+            return f"Booked {what} (reference {r.get('ref', 'none')})."
+        if r.get("cancelled"):
+            return f"Cancelled {what}."
+        return f"Did not {verb} it: {r.get('reason', 'the diary refused it')}."
     if tool == "search_articles":
         query = str(args.get("query", ""))
         if status != "ok":
@@ -59,11 +79,16 @@ def describe(action: dict[str, Any]) -> str:
         if not articles:
             return f"Searched the help articles for “{query}”: none answers it, so the agent said it did not know."
         return f"Searched the help articles for “{query}” and read out “{articles[0]['title']}”."
-    return f"Ran {tool}: {status}."
+    if status == "ok":
+        return f"Ran {tool.replace('__', ': ').replace('_', ' ')}, and it succeeded."
+    return f"Tried to run {tool.replace('__', ': ').replace('_', ' ')}: {result}."
 
 
 def build(reason: str, asked: list[str], readback_log: list[dict[str, Any]], pending: str | None,
           actions: list[dict[str, Any]], agent_note: str | None = None, call_id: str | None = None) -> dict[str, Any]:
+    labels = {e["value"]: e for e in readback_log if e.get("shown")}  # a write read back: its kind and how it is shown
+    show = lambda v: labels[v]["shown"] if v in labels else shown(v)  # noqa: E731
+    kind = lambda v: labels[v]["kind"] if v in labels else kind_of(v)  # noqa: E731
     confirmed: dict[str, str] = {}
     for e in readback_log:
         if e.get("outcome") in HOW:
@@ -74,20 +99,20 @@ def build(reason: str, asked: list[str], readback_log: list[dict[str, Any]], pen
         if value in confirmed or not value:
             continue
         if e.get("outcome") == "corrected":
-            wrong[value] = f"corrected to {shown(str(e.get('to', '')))}"
+            wrong[value] = f"corrected to {show(str(e.get('to', '')))}"
         elif e.get("outcome") == "rejected":
             wrong[value] = "the caller said it was wrong"
     if pending and pending not in confirmed:
         wrong.setdefault(pending, "read back, not yet confirmed")
-    name = next((shown(v).split(", ")[0] for v in confirmed if kind_of(v) == "booking"), None)
+    name = next((shown(v).split(", ")[0] for v in confirmed if v not in labels and kind_of(v) == "booking"), None)
     return {
         "call_id": call_id,
         "at": round(time.time(), 1),
         "reason": reason,
         "caller": {"name": name, "phone": None},
         "asked": list(asked),
-        "confirmed": [{"kind": kind_of(v), "value": shown(v), "how": how} for v, how in confirmed.items()],
-        "not_confirmed": [{"kind": kind_of(v), "value": shown(v), "what_happened": what} for v, what in wrong.items()],
+        "confirmed": [{"kind": kind(v), "value": show(v), "how": how} for v, how in confirmed.items()],
+        "not_confirmed": [{"kind": kind(v), "value": show(v), "what_happened": what} for v, what in wrong.items()],
         "done": [{**a, "said": describe(a)} for a in actions],
         "agent_note": agent_note or None,
     }
