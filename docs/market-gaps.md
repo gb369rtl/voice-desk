@@ -1,0 +1,38 @@
+# Market gaps voice-desk closes, and what is still open (2026-12-01)
+
+What builders and businesses report that AI voice-agent platforms do not serve well, from the research of
+2026-12-01, and what voice-desk now does about each. Every source is linked; the tags say who is speaking:
+**[Builder]** a developer on GitHub, HN or DEV; **[Vendor]** a vendor's own docs.
+
+## 1. An agent says an action happened when no tool ran, and a callback books twice
+
+**The evidence**
+
+- **[Builder]** A builder of Retell + n8n phone agents for home-service companies: "The worst failure on a phone line
+  is a caller who thinks they have an appointment and does not." His agent told callers they were booked when nothing
+  was written, and a caller who rang back an hour later got a second booking. His fix was a code gate: the agent may
+  say "booked" only when the tool returns success. [DEV: Goracke, 2026-11](https://dev.to/haydengoracke/what-broke-when-i-put-an-ai-voice-agent-on-real-phone-lines-f4b)
+- **[Builder]** LiveKit #7551 (2026-09-29), on OpenAI's GPT-Live model: "Sometimes it doesn't delegate a turn that the
+  prompt says must be delegated. The backend's tools then never run, while the caller is often told the action is
+  happening." The author asked for a code-level fallback. [livekit/agents #7551](https://github.com/livekit/agents/issues/7551)
+- **[Vendor-summary]** A Google Calendar guide for AI receptionists lists a booking that "never lands in your calendar
+  at all" among the failure modes. [OnCallClerk](https://oncallclerk.com/blog/google-calendar-ai-receptionist-setup)
+- No platform found documents a code-level "no claim without a tool result" check; Vapi, Retell and Bland rely on the
+  prompt and the builder's tool design (an inference from their docs and the issues above).
+
+**What voice-desk does** ([README](../README.md#bookings-and-no-action-claimed-without-a-tool-result))
+
+- Every sentence the model writes is checked before it is spoken ([`claims.py`](../src/voice_desk/claims.py)). One
+  that says something was booked, cancelled, changed, sent, refunded or transferred is spoken only if a tool result in
+  this turn backs it; otherwise the caller hears what is true, built in code, and the call log counts a claim blocked.
+- A write (a booking or a cancellation) is read back and runs only after the caller's yes; the slot is held for that
+  call in between and checked again before the write.
+- Every write carries an idempotency key made from what it does, so a retry after a lost reply, a second yes or a
+  callback finds it done.
+- Tests: [`tests/test_claims.py`](../tests/test_claims.py), with scripted models that claim actions no tool ran.
+
+**Still open**
+
+- The check is a list of English patterns: a claim worded in a way it does not know is spoken.
+- The diary is made up. A real calendar (Google Calendar, Cal.com, CalDAV), confirmation by SMS or email, and
+  matching a callback by caller ID need a phone line and accounts this project does not have.

@@ -1,6 +1,6 @@
 # Results
 
-Three sets of runs of the twenty scripted test calls: two on a Windows laptop (2026-11-20 and 2026-11-25) and one on a Linux server with real models (2026-11-27, Run 3 below). On 2026-11-28 the twenty calls were run again on the server, for correctness counts only, before and after a fix for the agent's own echo ([below](#the-echo-that-stopped-the-greeting-found-and-fixed-2026-11-28)). On 2026-11-30 the public-mode container was timed and its memory measured under a two-CPU limit, on the x86 server and on an ARM64 runner, an approximation of the shared server ([below](#public-mode-on-two-cpus-an-approximation-2026-11-30)). Nothing here is estimated: every number below was measured, with the date, the engines, the agent and the machine it was measured on.
+Three sets of runs of the twenty scripted test calls: two on a Windows laptop (2026-11-20 and 2026-11-25) and one on a Linux server with real models (2026-11-27, Run 3 below). On 2026-11-28 the twenty calls were run again on the server, for correctness counts only, before and after a fix for the agent's own echo ([below](#the-echo-that-stopped-the-greeting-found-and-fixed-2026-11-28)). On 2026-11-30 the public-mode container was timed and its memory measured under a two-CPU limit, on the x86 server and on an ARM64 runner, an approximation of the shared server ([below](#public-mode-on-two-cpus-an-approximation-2026-11-30)). On 2026-12-01 the claim check and the writes were checked offline ([below](#the-claim-check-and-the-writes-offline-2026-12-01)). Nothing here is estimated: every number below was measured, with the date, the engines, the agent and the machine it was measured on.
 
 | | Run 1: stand-in engines | Run 2: real speech engines |
 |---|---|---|
@@ -118,6 +118,21 @@ docker run -d --name vd-live -p 127.0.0.1:8030:8030 -e PUBLIC_MODE=1 --cpus 2 --
 uv run --extra speech voice-desk dial ws://127.0.0.1:8030/ws --calls 5 --out results/2026-11-30-public/dial-x86-cpus2.json
 docker exec vd-live cat /sys/fs/cgroup/memory.peak
 ```
+
+## The claim check and the writes, offline, 2026-12-01
+
+The check that no action is claimed without a tool result, and the writes that cannot happen twice ([README](README.md#bookings-and-no-action-claimed-without-a-tool-result)), checked offline by [`tests/test_claims.py`](tests/test_claims.py) on the Linux server (no model, no timing): `uv run pytest tests/test_claims.py`.
+
+| What was checked | Result |
+|---|---|
+| Sentences that claim an action (booked, cancelled, changed, sent, refunded, transferred, "all done"), each worded as a model might | 16 of 16 caught, each as the right action |
+| Sentences that claim nothing: questions, negations, the future, conditions, reported speech, an order's own status, the desk's own read-back and hand-off lines | 0 of 16 caught |
+| The line said in place of a claim, for each action and each case (none done, waiting for a yes, failed, no tool for it) | none of the 28 is itself a claim |
+| Scripted models that claim a booking no tool made, a booking before its read-back, after a failed write, after a refused write, or an action no tool can do | every claim replaced, counted as a claim blocked, and the model's history brought in line with what was said |
+| A booking claimed after the write ran, or after a lookup found it | spoken as written: nothing blocked |
+| A second yes; a retry after a lost reply; the same booking asked for on a second call; a slot held for another call; a hold that lapsed while another caller booked; book, cancel, book again | one booking each time, and the last books again |
+
+These count what the check does with sentences a test wrote. How often a real model claims an action no tool ran on a call is not measured yet (below).
 
 ## Run 1: stand-in engines, 2026-11-20
 
@@ -317,6 +332,8 @@ A Piper voice varies its delivery a little, and the variation depends on what th
 - **The other providers' models** (Gemini, OpenAI, OpenRouter): they need their keys.
 - **Real recorded audio**, including the browser's own echo cancellation, a real microphone, real noise, accents and more than one voice. The test calls are synthetic; their timings come from the caller's side of the simulation, and Smart Turn is measured on synthetic speech it was not trained on.
 - **Network time and a real phone line.** The simulated phone shares the server's process.
+- **Claims blocked with a real model.** How often Claude Haiku 5.5 (or any model) says an action is done when no tool ran, on calls that book and cancel. The twenty test calls have no write in them, and the rule-based stand-in claims nothing on them; its one deliberate slip ("move my booking") is in `test_claims.py`, not in the twenty.
+- **What the claim check costs in time.** A sentence that claims nothing is passed on at the same cut the speech stage made before, so none is expected; one that claims an action waits for that reply's tools. Not measured yet (shared machine).
 
 ### The commands (Run 3 used these)
 
