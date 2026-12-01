@@ -114,6 +114,8 @@ button:disabled { color: var(--ink-2); cursor: default; opacity: .6; }
 .row .tool { display: block; margin: 4px 0 0 16px; font: 13px/20px var(--mono); color: var(--s-agent); }
 .row .readback { display: block; margin: 4px 0 0 16px; font-size: 13px; color: var(--s-stt); }
 .row .cut { display: block; margin-top: 4px; font: 13px var(--mono); color: var(--ink); border-left: 3px solid var(--ink); padding-left: 6px; }
+/* The agent's own words, caught: in the agent's ink, ruled twice, so it reads as a correction and not as an interruption. */
+.row .blocked { display: block; margin-top: 4px; font: 13px/20px var(--mono); color: var(--s-agent); border-left: 4px double var(--s-agent); padding-left: 6px; }
 
 /* the per-turn timing bar: 0 to 1,500 ms, the stage inks, the budget tick */
 .bar { position: relative; display: flex; height: 12px; margin: 6px 0 2px; background: var(--strip); border-radius: 1px; max-width: 520px; }

@@ -23,6 +23,15 @@ class SentenceSplitter:
 
     def feed(self, text: str) -> list[str]:
         """Add text; return any sentences that are now complete."""
+        return [r.strip() for r in self.feed_raw(text) if r.strip()]
+
+    def flush(self) -> list[str]:
+        """The end of the answer: whatever is left is the last sentence."""
+        return [r.strip() for r in self.flush_raw() if r.strip()]
+
+    def feed_raw(self, text: str) -> list[str]:
+        """As feed, but each sentence exactly as it came, with the space after it: joined, they are the text fed so far
+        up to the last sentence's end. The claim check (agent.py) passes the model's words on unchanged this way."""
         self.buffer += text
         out = []
         while True:
@@ -32,18 +41,16 @@ class SentenceSplitter:
                 cut = comma + 2 if comma >= 0 else None
             if cut is None:
                 return out
-            sentence, self.buffer = self.buffer[:cut].strip(), self.buffer[cut:]
-            if sentence:
-                out.append(sentence)
+            raw, self.buffer = self.buffer[:cut], self.buffer[cut:]
+            out.append(raw)
+            if raw.strip():
                 self.emitted += 1
 
-    def flush(self) -> list[str]:
-        """The end of the answer: whatever is left is the last sentence."""
-        rest, self.buffer = self.buffer.strip(), ""
-        if rest:
+    def flush_raw(self) -> list[str]:
+        rest, self.buffer = self.buffer, ""
+        if rest.strip():
             self.emitted += 1
-            return [rest]
-        return []
+        return [rest] if rest else []
 
     def _find_end(self) -> int | None:
         for m in END.finditer(self.buffer):

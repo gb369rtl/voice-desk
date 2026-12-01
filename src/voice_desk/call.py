@@ -185,7 +185,8 @@ class CallSession:
         self.last_activity = time.perf_counter()
         self.prompted = False
         self.ended: str | None = None
-        self.metrics: dict[str, Any] = {"turns": [], "interruptions": [], "false_interruptions": 0, "false_cutoffs": 0}
+        self.metrics: dict[str, Any] = {"turns": [], "interruptions": [], "false_interruptions": 0, "false_cutoffs": 0,
+                                        "claims_blocked": 0}
         self.store.start_call(call_id, engines.describe(), agent=getattr(agent.llm, "spec", None), source=source)
         agent.call_id = call_id  # the hand-off record names the call it came from
         self.idle_task: asyncio.Task | None = None
@@ -218,6 +219,7 @@ class CallSession:
 
     # ---- lifecycle -----------------------------------------------------------
     async def start(self) -> None:
+        self.event("desk", {"claims_checked": True})  # what this call's log can say: a call from before the check cannot
         self.metrics["turns"].append({"turn": 0, "stages": {}, "caller": "", "agent": GREETING})
         self.disclosure = (await self.say(GREETING, interruptible=True), DISCLOSED_AT)
         self.idle_task = asyncio.create_task(self._watch_silence())
@@ -228,6 +230,8 @@ class CallSession:
         self.ended = how
         self.state = "ended"
         self.cancel.set()
+        if hasattr(self.agent, "close"):
+            self.agent.close()  # a slot held for this caller's booking is let go
         if self.agent_task is not None:
             self.agent_task.cancel()
         if self.idle_task is not None:
@@ -482,9 +486,11 @@ class CallSession:
             self.event("disclosure_again")
 
         def on_text(piece: str) -> None:
-            if not first_text and piece != preface:  # the model's first words, not the fixed line said before them
-                first_text.append(time.perf_counter())
             loop.call_soon_threadsafe(pieces.put_nowait, piece)
+
+        def on_first_text() -> None:  # the model's first words, not the fixed line said before them, nor its first checked sentence
+            if not first_text:
+                first_text.append(time.perf_counter())
 
         def on_tool(name: str, args: dict, phase: str) -> None:
             loop.call_soon_threadsafe(asyncio.ensure_future, self.emit("tool", name=name, arguments=args, phase=phase))
@@ -494,7 +500,7 @@ class CallSession:
         speaker = asyncio.create_task(self._speak_stream(speech, pieces, speech_end))
         result = None
         try:
-            result = await asyncio.to_thread(self.agent.respond, text, on_text, on_tool, self.cancel, preface, keyed)
+            result = await asyncio.to_thread(self.agent.respond, text, on_text, on_tool, self.cancel, preface, keyed, on_first_text)
         except Exception as exc:  # the model or a tool broke: say so, and offer a person
             problem = describe_failure(exc)
             self.event("agent_error", problem)
@@ -524,6 +530,10 @@ class CallSession:
         new_readbacks = self.agent.readback.log[self.agent.readback_before[2]:]  # what this turn did to the read-back
         if new_readbacks:
             self.store.turn(self.id, self.turn, readback=new_readbacks)
+        for blocked in result.blocked:  # a sentence claimed an action no tool result backed: the caller heard the truth
+            self.metrics["claims_blocked"] += 1
+            self.event("claim_blocked", blocked)
+            await self.emit("claim_blocked", turn=self.turn, **blocked)
         if result.offered_keypad:
             self.event("keypad_offered")
             await self.emit("keypad_offered", turn=self.turn)
