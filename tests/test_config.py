@@ -132,3 +132,16 @@ def test_a_downloaded_model_that_is_not_the_measured_file_is_not_kept(tmp_path, 
     assert models.fetch(tmp_path / "m", log=lambda _: None) == [] and (tmp_path / "m" / "silero_vad.onnx").read_bytes() == b"silero"
     monkeypatch.undo()
     assert all(len(entry) == 4 and len(entry[3]) == 64 for entry in models.MODEL_FILES.values())  # every real file is pinned
+
+
+def test_every_model_download_is_pinned_to_a_revision_not_a_branch():
+    """A file's SHA-256 says what it must be, but a URL on `main` or `master` stops serving it when upstream changes it:
+    on 2026-12-01 the Piper voice used for the test caller was retrained and re-licensed under the same name, and a fresh
+    `voice-desk models fetch` (and CI's on-demand measurement) failed its hash check."""
+    import re
+
+    from voice_desk import models
+
+    for name, (url, *_rest) in models.MODEL_FILES.items():
+        assert not re.search(r"/(?:resolve|raw)/(?:main|master)/", url), f"{name} is fetched from a branch: {url}"
+        assert re.search(r"/(?:resolve|raw)/[0-9a-f]{40}/", url), f"{name} is not pinned to a commit: {url}"

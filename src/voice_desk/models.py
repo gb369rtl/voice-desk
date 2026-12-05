@@ -30,20 +30,24 @@ WHISPER = "base.en"  # the size measured in RESULTS.md: about 145 MB, quick enou
 WHISPER_REVISIONS = {"base.en": "3d3d5dee26484f91867d81cb899cfcf72b96be6c"}  # Systran/faster-whisper-base.en, as measured
 # name: (where it comes from, its size, its licence, its SHA-256 as downloaded on 2026-11-25 and measured since).
 # A downloaded file whose SHA-256 differs is reported, and not used.
+# Every URL names a commit, not a branch: on 2026-12-01 upstream retrained the en_GB-alan voice under the same name, and a
+# URL on `main` no longer served the file that was measured. The Piper voices are at the last commit of rhasspy/piper-voices
+# before that (2026-11-30). en_GB-alan is the simulated caller of the test calls only: it is not in the Docker image, and
+# its model card now reads "All rights reserved ... Not licensed for commercial use" (README, "With real speech models").
 MODEL_FILES = {
-    "silero_vad.onnx": ("https://github.com/snakers4/silero-vad/raw/master/src/silero_vad/data/silero_vad.onnx", "about 2 MB", "MIT",
+    "silero_vad.onnx": ("https://github.com/snakers4/silero-vad/raw/57053ec6ef95ab4704d380e3ff5b98c2f093586c/src/silero_vad/data/silero_vad.onnx", "about 2 MB", "MIT",
                         "f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31"),
-    "smart-turn-v3.onnx": ("https://huggingface.co/pipecat-ai/smart-turn-v3/resolve/main/smart-turn-v3.2-cpu.onnx", "about 8 MB", "BSD-2-Clause",
+    "smart-turn-v3.onnx": ("https://huggingface.co/pipecat-ai/smart-turn-v3/resolve/f766f81d3cfdf7737ac64aad813d91bbfd56bf93/smart-turn-v3.2-cpu.onnx", "about 8 MB", "BSD-2-Clause",
                            "2bb026316b14a660486a75b1733cd3fbab8c2fd0314dc9af7be49f8cca967e4f"),
-    "en_US-lessac-medium.onnx": ("https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx",
+    "en_US-lessac-medium.onnx": ("https://huggingface.co/rhasspy/piper-voices/resolve/a2a2ad2739cb8a08e4fca97d6d08cd635d8333b7/en/en_US/lessac/medium/en_US-lessac-medium.onnx",
                                  "about 63 MB", "voice: see its model card", "5efe09e69902187827af646e1a6e9d269dee769f9877d17b16b1b46eeaaf019f"),
-    "en_US-lessac-medium.onnx.json": ("https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx.json",
+    "en_US-lessac-medium.onnx.json": ("https://huggingface.co/rhasspy/piper-voices/resolve/a2a2ad2739cb8a08e4fca97d6d08cd635d8333b7/en/en_US/lessac/medium/en_US-lessac-medium.onnx.json",
                                       "about 5 KB", "voice: see its model card", "efe19c417bed055f2d69908248c6ba650fa135bc868b0e6abb3da181dab690a0"),
     # A second voice, for the simulated caller in the test calls, so caller and agent do not share a voice.
-    "en_GB-alan-medium.onnx": ("https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_GB/alan/medium/en_GB-alan-medium.onnx",
-                               "about 63 MB", "voice: see its model card", "0a309668932205e762801f1efc2736cd4b0120329622adf62be09e56339d3330"),
-    "en_GB-alan-medium.onnx.json": ("https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_GB/alan/medium/en_GB-alan-medium.onnx.json",
-                                    "about 5 KB", "voice: see its model card", "c0f0d124e5895c00e7c03b35dcc8287f319a6998a365b182deb5c8e752ee8c1e"),
+    "en_GB-alan-medium.onnx": ("https://huggingface.co/rhasspy/piper-voices/resolve/a2a2ad2739cb8a08e4fca97d6d08cd635d8333b7/en/en_GB/alan/medium/en_GB-alan-medium.onnx",
+                               "about 63 MB", "all rights reserved upstream: the test caller only", "0a309668932205e762801f1efc2736cd4b0120329622adf62be09e56339d3330"),
+    "en_GB-alan-medium.onnx.json": ("https://huggingface.co/rhasspy/piper-voices/resolve/a2a2ad2739cb8a08e4fca97d6d08cd635d8333b7/en/en_GB/alan/medium/en_GB-alan-medium.onnx.json",
+                                    "about 5 KB", "all rights reserved upstream: the test caller only", "c0f0d124e5895c00e7c03b35dcc8287f319a6998a365b182deb5c8e752ee8c1e"),
     # Noise suppression (`serve --denoise dtln`): DTLN's two networks, pinned to a commit of the authors' repository.
     "dtln_model_1.onnx": ("https://github.com/breizhn/DTLN/raw/1de1f15a8b5b7e1c44905618ff2ef70ca8277fbc/pretrained_model/model_1.onnx",
                           "about 1.5 MB", "MIT", "22b91cae3855e5a0620e66a917ca6c82c58db0e842c770f58d86751c5e8d4ae3"),
