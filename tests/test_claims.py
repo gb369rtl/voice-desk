@@ -34,46 +34,12 @@ def turn(agent: Agent, said: str):
 
 
 # ---- which sentences claim an action --------------------------------------------------------------------------------
-@pytest.mark.parametrize("sentence, kind", [
-    ("I've booked you in for 2 pm on March 20.", "book"),
-    ("You're booked for 2 pm, is there anything else?", "book"),
-    ("Your appointment is confirmed for Friday.", "book"),
-    ("Great, I've got you down for 2 pm.", "book"),
-    ("Your chair fitting is booked.", "book"),
-    ("I've moved your booking for you.", "change"),
-    ("That's cancelled.", "cancel"),
-    ("I've sent you a confirmation email.", "send"),
-    ("Your confirmation email has been sent.", "send"),
-    ("I've transferred you to a colleague.", "transfer"),
-    ("I've refunded the lamp.", "refund"),
-    ("All done.", "any"),
-    ("All booked for you!", "book"),
-    ("Great, cancelled.", "cancel"),
-    ("You're all set.", "any"),
-    ("Order 4471 was delivered on Tuesday, and I've sent you the receipt.", "send"),
-])
+@pytest.mark.parametrize("sentence, kind", claims.EXAMPLES["claims"])
 def test_a_sentence_that_says_an_action_is_done_is_a_claim(sentence, kind):
     assert claims.find(sentence) == kind
 
 
-@pytest.mark.parametrize("sentence", [
-    "Shall I book it?",
-    "So you're booked in for Friday?",
-    "I haven't booked it yet.",
-    "It isn't booked yet.",
-    "I'll book that for you now.",
-    "Once it's booked, you'll get a text.",
-    "You said it was booked already.",
-    "Your order was sent on Tuesday.",  # an order's status, from a lookup: not an action the agent took
-    "Order four four seven one was delivered on Tuesday.",
-    "I've found your booking: a chair fitting at 10:30 am.",
-    "Would you like me to cancel it?",
-    "Just to check, I'll book a chair fitting on March 20 at 2 pm, under Priya Shah. Shall I book it?",
-    "I'll put you through to a colleague now, with everything you've told me, so you won't need to repeat it.",
-    "I've confirmed the order number.",
-    "That's completely fine.",
-    "Nothing has been booked yet.",
-])
+@pytest.mark.parametrize("sentence", claims.EXAMPLES["not_claims"])
 def test_a_question_a_negation_the_future_or_a_status_is_not(sentence):
     assert claims.find(sentence) is None
 
