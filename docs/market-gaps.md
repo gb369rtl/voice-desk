@@ -72,3 +72,38 @@ What builders and businesses report that AI voice-agent platforms do not serve w
   what the call knows, not by a model guessing at names.
 - There is no audio recording to redact, so two-channel recording ([livekit #2310](https://github.com/livekit/agents/issues/2310))
   is not here either.
+
+## 3. A voice front-end for the tools people already have, with a yes before anything risky
+
+**The evidence**
+
+- **[Builder]** VoiceMode (1.5k stars), the most popular open voice front-end for Claude Code: "The main pain point with
+  voicemode is that it uses VAD and its not interruptible"; its maintainer: barge-in is "table stakes". Its later fix
+  is a control channel driven by keys or keywords, not by voice. [voicemode #312](https://github.com/mbailey/voicemode/issues/312)
+- **[News]** Claude Code's `/voice` is push-to-talk dictation with text replies; OpenAI's full-duplex GPT-Live voice is
+  in Codex desktop, for OpenAI models only. [TechCrunch](https://techcrunch.com/2026/03/03/claude-code-rolls-out-a-voice-mode-capability/);
+  [VentureBeat](https://venturebeat.com/ai/agentic-coding-goes-hands-free-as-openai-brings-gpt-lives-full-duplex-voice-control-to-codex-and-chatgpt-on-the-desktop/)
+- **[Builder]** A phone route to Claude needs a Vapi account and number. [claude-code-voice-skill](https://github.com/abracadabra50/claude-code-voice-skill)
+- None of the front-ends found (VoiceMode, Ski, Smalt, TalkiTo, Jauvex, dashvox) advertises reading back and confirming
+  a risky action before it runs (from their READMEs and posts; their code was not audited).
+- **[Vendor]** The MCP spec: "Hosts must obtain explicit user consent before invoking any tool", and annotations
+  "should be considered untrusted, unless obtained from a trusted server". [MCP specification](https://modelcontextprotocol.io/specification/latest)
+
+**What voice-desk does** ([README](../README.md#use-it-with-your-own-ai-tool))
+
+- `--mcp-config` names a JSON file of MCP servers (the shape Claude Desktop and Claude Code use); voice-desk starts them
+  over stdio, lists their tools and gives them to the agent ([`mcp.py`](../src/voice_desk/mcp.py)).
+- A tool not marked `readOnlyHint` is read back and runs only after a clear yes; `confirm` asks for a yes even for a
+  tool that says it only reads. The claim check covers these tools, a write runs once per call, a tool that takes an
+  idempotency key gets one, and what a server returns is passed to the model as data.
+- Barge-in, the hand-off record, the masked call log and the read-back work as for the desk's own tools.
+- Self-hosted only: public mode never starts an MCP server.
+- Tests: [`tests/test_mcp.py`](../tests/test_mcp.py) against [a small calendar MCP server](../tests/fake_mcp_server.py)
+  over stdio.
+
+**Still open**
+
+- Servers over HTTP (Streamable HTTP with OAuth) are not supported, only stdio.
+- It is a voice front-end for MCP tools, not for a coding agent's own loop: driving Claude Code or Codex by voice, with
+  their progress spoken and a run cancelled by barge-in, is not built.
+- No phone line: calls come from the browser.

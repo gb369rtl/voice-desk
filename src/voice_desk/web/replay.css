@@ -40,6 +40,9 @@ a.button:hover { background: #EDEFEC; }
 .replay-home .setup h1 { margin: 0 0 6px; font-size: 22px; line-height: 28px; font-weight: 700; }
 .replay-home .setup p, .replay-home .strip p { margin: 0; font-size: 15px; line-height: 23px; max-width: 70ch; }
 .replay-home .strip p + p, .replay-home .strip .well + p { margin-top: 8px; }
+/* "Use it with your own AI tool": one strip, a sub-heading per way in, in the strip's own ink and size */
+.replay-home .strip h3 { margin: 14px 0 4px; font-size: 15px; font-weight: 600; color: var(--ink); }
+.replay-home .strip p + .well, .replay-home .strip .well + .well { margin-top: 8px; }
 .replay-home .well pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 21px; }
 .replay-home .log { max-height: none; }
 .log-title { margin: 0 0 8px; font-size: 16px; }

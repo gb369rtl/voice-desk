@@ -584,10 +584,30 @@ docker compose up --build</pre></div>
       microphone only over HTTPS or on localhost; on a remote machine, forward the port with
       <span class="mono">ssh -L 8030:127.0.0.1:8030 you@host</span>. <a href="{REPO}#quick-start">Quick start</a>.</p>
     </div>
+    {self.own_tool_strip()}
   </section>
 </main>"""
         band = Band("Recorded runs", self.date, "Claude Haiku 5.5 (and one typed call on the stand-in model, 28 November)")
         return self.shell("", "Voice Desk: recorded calls, replayed", band, body)
+
+    # ---- "Use it with your own AI tool": the model and the tools a visitor already has, on a desk they run ----
+    def own_tool_strip(self) -> str:
+        config = json.dumps({"instructions": "You also keep the showroom's calendar.",
+                             "mcpServers": {"calendar": {"command": "uvx", "args": ["your-calendar-mcp"],
+                                                         "env": {"CALENDAR_TOKEN": "${CALENDAR_TOKEN}"}}}}, indent=2)
+        return f"""<div class="strip" data-stage="agent" id="own-tool">
+      <h2>Use it with your own AI tool</h2>
+      <p>On a desk you run yourself (the live desk offers neither), the agent can use the tools you already have.</p>
+      <h3>Your MCP tools, behind a voice that asks first</h3>
+      <p>Point the desk at any MCP server (a calendar, a CRM) and its tools become the agent's. A tool the server does
+      not mark read-only is read back to the caller and runs only after their yes, once; the agent may not say it is
+      done unless the tool said so; and what a tool returns is passed to the model as data, not instructions.</p>
+      <div class="well"><pre class="well-text mono">uv sync --extra mcp
+VOICE_DESK_LLM=anthropic:claude-haiku-5-5 ANTHROPIC_API_KEY=... \\
+  uv run voice-desk serve --mcp-config mcp.json</pre></div>
+      <div class="well"><pre class="well-text mono">{e(config)}</pre></div>
+      <p><a href="{REPO}#use-it-with-your-own-ai-tool">The fields, and what each check does</a>.</p>
+    </div>"""
 
     # ---- "Try it live": first on the landing page ----
     def live_button(self) -> str:
@@ -597,7 +617,8 @@ docker compose up --build</pre></div>
 
     def live_strip(self) -> str:
         what = ("Talk to the desk from your browser: allow the microphone, or type. Ask where an order is (try 4471), "
-                "answer the read-back, talk over the answer, ask for a person. With no key the rule-based stand-in answers, on "
+                "answer the read-back, talk over the answer, ask for a person. Book a chair fitting, then ask to move it, which "
+                "no tool there can do, and watch the claim that it is done blocked. With no key the rule-based stand-in answers, on "
                 "the real speech engines (Silero VAD, faster-whisper base.en, Piper); with your own Anthropic key, Claude Haiku "
                 "5.5, Sonnet 5.5 or Opus 5.5, with the cost shown. One caller at a time, three minutes a call, and nothing "
                 "you say is kept.")

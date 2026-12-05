@@ -28,6 +28,9 @@ speech = [
     "onnxruntime>=1.32.0",
     "piper-tts>=1.8.0",
 ]
+mcp = [
+    "mcp>=2.3.0",
+]
 
 [build-system]
 requires = ["uv_build>=0.13.9,<0.14.0"]
@@ -42,5 +45,6 @@ testpaths = ["tests"]
 [dependency-groups]
 dev = [
     "httpx>=0.28.1",
+    "mcp>=2.3.0",
     "pytest>=9.2.0",
 ]

@@ -159,6 +159,8 @@ def parser() -> argparse.ArgumentParser:
                    help="delete calls older than this many days; 0 keeps nothing once a call ends (default: keep)")
     s.add_argument("--consent", nargs="?", const="on", default=_env("CONSENT"),
                    help="say a line after the AI disclosure: 'on' for one that says what is kept, or the text to say")
+    s.add_argument("--mcp-config", default=_env("MCP_CONFIG"),
+                   help="a JSON file of MCP servers whose tools the agent gets (mcp.py); not in public mode")
     s.add_argument("--threads", type=int, default=int(_env("THREADS", 0)) or None,
                    help="CPU threads for Whisper and Piper (default: the container's CPU limit when it is under 4, else theirs)")
     d = sub.add_parser("dial", help="ring the desk over its WebSocket with a scripted caller, and time it at the caller's ear")
@@ -326,17 +328,41 @@ def build(args: argparse.Namespace):
         setup.notes.append(f"Downloading the speech models at start failed: {first}{more}.")
     config = setup.describe()
     settings, config["privacy"] = privacy_settings(args)
+    shared = None
+    if args.mcp_config and args.public:
+        print("public mode: the MCP config is ignored; MCP tools are for a desk you run yourself", flush=True)
+    elif args.mcp_config:
+        from .desk import Desk
+        from .mcp import McpConfigError, McpTools
+
+        try:
+            hub = McpTools.start(args.mcp_config)
+        except McpConfigError as exc:
+            raise SystemExit(f"--mcp-config: {exc}") from None
+        except ImportError:
+            raise SystemExit("--mcp-config needs the MCP SDK: uv sync --extra mcp") from None
+        shared = Desk(extra=hub)
+        config["mcp"] = {"tools": hub.describe(), "servers": sorted(hub.servers)}
     store = Store() if desk is not None else Store(args.db)  # public: nothing is written; each call has its own, in memory
     if desk is not None:
         desk.consent_line = settings.consent_line
     elif settings.retention_days:
         store.purge(settings.retention_days)  # and again as each call comes in (server.app)
     api = app(setup.make_engines, setup.make_agent, store, settings=None if desk is not None else settings, config=config,
-              public=desk)
+              public=desk, desk=shared)
+    api.state.mcp = shared.extra if shared is not None else None
     if desk is not None:
         config = {**config, "agent": {"label": "rule-based stand-in, or Claude on the visitor's own key", "standin": True,
                                       "reason": "Public mode."}, "public": desk.describe()}
     return api, config
+
+
+def close(api) -> None:
+    """Stop what the server started besides itself: the MCP servers."""
+    hub = getattr(api.state, "mcp", None)
+    if hub is not None:
+        hub.close()
+        api.state.mcp = None
 
 
 def privacy_settings(args: argparse.Namespace):
@@ -369,13 +395,20 @@ def serve(args: argparse.Namespace) -> int:
     print(f"  agent:  {config['agent']['reason']}" + (f" Effort: {config['agent'].get('effort')}." if config["agent"].get("effort") else ""), flush=True)
     for note in config["notes"]:
         print(f"  note:   {note}", flush=True)
+    if config.get("mcp"):
+        tools = config["mcp"]["tools"]
+        asks = sum(1 for t in tools if not t["read_only"])
+        print(f"  mcp:    {len(tools)} tools from {', '.join(config['mcp']['servers'])}; {asks} need the caller's yes", flush=True)
     if args.public:
         limits = config["public"]["limits"]
         print(f"  public: one call at a time, {limits['max_call_s']:.0f} s each, {limits['calls_per_hour']} an hour per address; "
               "nothing kept", flush=True)
     # In public mode the proxy's headers are read by the app itself (server.app), and a WebSocket message is small.
     public = {"access_log": False, "proxy_headers": False, "server_header": False, "ws_max_size": 65_536} if args.public else {}
-    uvicorn.run(api, host=args.host, port=args.port, log_level="warning", **public)
+    try:
+        uvicorn.run(api, host=args.host, port=args.port, log_level="warning", **public)
+    finally:
+        close(api)
     return 0
 
 
