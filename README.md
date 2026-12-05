@@ -38,7 +38,7 @@ People phoning a support line that an AI voice agent answers mostly complain of 
 - **Letters in identifiers.** Order numbers are digits only, and the keypad cannot enter letters, so alphanumeric IDs, postcodes and email addresses are not handled.
 - **The echo on a real line.** The agent's own echo stopped its greeting in 7 of 8 echo calls on 2026-11-27. The cause is found and fixed: in the 8 echo calls run on the real engines after the fix, the echo stopped nothing ([RESULTS](RESULTS.md#the-echo-that-stopped-the-greeting-found-and-fixed-2026-11-28)). Those calls have one echo level and one delay (150 ms), and the check allows for an echo up to about 400 ms late. A real room, the browser's own echo cancellation and a longer delay, as some Bluetooth headsets have, are not measured; it would take calls recorded through a browser on real devices.
 - **Backchannels outside the word list.** Whisper wrote a synthetic "mm-hmm" as "Amen." and "Mm-Him.", and those still stop the answer. It would take an audio model that tells a backchannel from an interruption, as LiveKit's adaptive mode does, and a re-measured run.
-- **Accents, impaired speech and noise.** Every test call is one synthetic voice; noise was tried only at 15 and 20 dB below it. It would take recorded speakers across accents and noisier lines, with results per accent.
+- **Accents, impaired speech, and other people talking.** Every test call is one synthetic voice. Street and white noise down to 5 dB under the caller are survived (RESULTS: 8 of 9 calls, as in a quiet room), but not people talking behind the caller or a television: with six talkers 10 dB under, the agent was stopped 30 times in nine calls and five completed; at 5 dB, none did. The only suppressor tried, DTLN, did not help ([Noise](#noise-tested-at-harsher-levels-and-an-opt-in-suppressor)). It would take a voice detector that knows whose voice is the caller's, an interruption model like LiveKit's adaptive mode, and recorded speakers and rooms across accents, with results per accent.
 - **What a real model says, scored.** Claude Haiku 5.5 and Opus 5.5 have run the twenty test calls ([RESULTS](RESULTS.md#run-3-the-linux-server-alone-on-the-machine-with-real-models-2026-11-27)), which check completion, read-backs, interruptions and hand-off; whether their answers stay within the articles is not scored, and the agent's behaviour is the largest cause of failure in τ-Voice. Their 95th-percentile first audio, 2.0 to 2.5 seconds, is also still too slow for a call.
 - **Other languages.** English only, by design.
 
@@ -131,6 +131,7 @@ Every `serve` flag also reads an environment variable; the flag wins. Keys are r
 | `VOICE_DESK_ORIGINS` | | none | Public mode: other page origins (comma-separated) allowed to open a call; the desk's own page always is |
 | `VOICE_DESK_DB` | `--db` | `data/calls.db` (Docker: `/app/data/calls.db`) | The call log |
 | `VOICE_DESK_MCP_CONFIG` | `--mcp-config` | empty | A JSON file of MCP servers whose tools the agent gets, each not marked read-only read back and run only after the caller's yes ([Use it with your own AI tool](#use-it-with-your-own-ai-tool)). Needs `uv sync --extra mcp`. Ignored in public mode |
+| `VOICE_DESK_DENOISE` | `--denoise` | `off` | `dtln`: experimental noise suppression on the microphone before the voice detector and Whisper (24 ms later; real engines only). **Leave it off**: in the measured test calls it never helped, and was worse in the hardest settings ([Noise](#noise-tested-at-harsher-levels-and-an-opt-in-suppressor)). Ignored in public mode |
 | `VOICE_DESK_MASK` | `--mask`, `--no-mask` | on | Names, phone numbers, emails, card and ID numbers masked in the stored call log ([Privacy](#privacy-what-the-call-log-keeps-and-for-how-long)). Always on in public mode |
 | `VOICE_DESK_RETENTION_DAYS` | `--retention-days` | empty (keep) | Delete calls older than this many days, at start and as calls come in; `0` keeps nothing once a call ends. `voice-desk purge --older-than-days N` does it by hand |
 | `VOICE_DESK_CONSENT` | `--consent` | empty (no line) | A line after the AI disclosure in the greeting: `on` for one built from the two settings above ("This call is transcribed and kept for 30 days, with names and numbers masked."), or the text to say |
@@ -393,6 +394,38 @@ It prints one line per check, writes JUnit XML with `--junit` (one test case per
 
 **Its limits.** It gates this desk's own twenty calls, not another team's agent: `voice-desk dial` rings any agent over its WebSocket and times it, but its counts are not gated. There is no replay of a recorded real call as a regression test, no multi-voice or accented callers, and no MCP tool through which a coding agent runs the suite (it can run the command, whose exit code and JUnit file say the same).
 
+### Noise: tested at harsher levels, and an opt-in suppressor
+
+The test calls had only white noise, 15 to 20 dB below the caller. A phone line in a shop, a car or a kitchen has people talking behind the caller, a television, traffic. LiveKit's noise cancellation (Krisp) is LiveKit Cloud only and billed from May 2026, and its self-hosters are left with a third-party plugin ([livekit/agents #5507](https://github.com/livekit/agents/issues/5507)); Pipecat users have asked twice for an open one, RNNoise and DeepFilterNet ([#2374](https://github.com/pipecat-ai/pipecat/issues/2374), [#3266](https://github.com/pipecat-ai/pipecat/issues/3266)).
+
+Two things were added, and the second is **experimental and off unless you ask for it** (and, measured, not worth asking for):
+
+- **Four kinds of noise for the test calls**, at any level under the caller: `white` (as before), `babble` (six talkers at once, each a Piper voice reading a different line at its own pitch and speed), `tv` (one talker over a chord) and `street` (a rumble, cars passing, a horn). They are made from the project's own voices and numpy, the same every time, and they are stand-ins for recordings, not recordings. `voice-desk measure --engines local --noise babble --snr 5` puts one on every call; `--snr` is how far under the caller's speech it sits, in dB, as the harness has always set it.
+- **An experimental noise suppressor in front of the voice detector and Whisper**: [DTLN](https://github.com/breizhn/DTLN) (MIT, two small ONNX networks, 4 MB), run with the onnxruntime the speech extra already installs, no new dependency. `voice-desk serve --denoise dtln` (or `VOICE_DESK_DENOISE=dtln`; `voice-desk models fetch` gets its two files, pinned by hash). It adds 24 ms between the microphone and the voice detector, by construction, and holds about 18 MiB per call (one call's two networks, measured as the process's resident memory after 500 frames). Its CPU cost is not measured yet (shared machine). It is not offered by the public desk, and the browser console already asks the browser for its own noise suppression.
+
+**What was measured** (nine of the twenty test calls on the real engines, the rule-based agent, one run per setting; [RESULTS](RESULTS.md#noise-and-noise-suppression-2026-12-05) has every number and the machine):
+
+| Noise | dB under the caller | Calls completed, DTLN off / on | False stops, off / on | Numbers misheard, off / on | Wrong numbers acted on |
+|---|---:|---:|---:|---:|---:|
+| none added |  | 8 / 8 of 9 | 0 / 0 | 0 / 0 | 0 |
+| white | 5 | 8 / 6 of 9 | 1 / 2 | 2 / 2 | 0 |
+| street | 10 | 8 / 8 of 9 | 0 / 1 | 0 / 0 | 0 |
+| street | 5 | 8 / 8 of 9 | 1 / 6 | 0 / 1 | 0 |
+| street | 0 | 7 / 5 of 9 | 1 / 11 | 2 / 10 | 0 |
+| babble (people talking) | 10 | 5 / 0 of 9 | 30 / 12 | 1 / 1 | 0 |
+| babble (people talking) | 5 | 0 / not run of 9 | 17 / not run | 1 / not run | 0 |
+| TV | 5 | 0 / 0 of 9 | 9 / 9 | 0 / 0 | 0 |
+
+**What it shows, plainly.**
+
+- **At 5 to 10 dB of street or white noise the desk behaves as it does in a quiet room**: eight of the nine calls complete in every such run (the booking call fails in every run, clean ones too, because Whisper `base.en` mishears the name, as in Run 3). Below that, at 0 dB of street noise, seven complete and two numbers are misheard.
+- **Nobody talking behind the caller is the failure.** With six talkers 10 dB under the caller, the agent was stopped 30 times in nine calls, because its voice detector hears speech, which is what babble is, and only five calls completed. At 5 dB under, no call completed: 17 false stops and 16 false cut-offs, with the agent stopped by the talkers and the caller's own turns ended while they were still speaking. The double-talk check that holds back the agent's own echo has nothing to say about other people's voices.
+- **The read-back held everywhere**: no wrong number was acted on in any run, with up to 10 misheard in one.
+- **DTLN did not help in any setting.** With nothing added it changed nothing; with white noise, street noise at 10 and 5 dB, its runs differ from the plain ones by no more than two runs of the same setting differ from each other. With a television 5 dB under the caller no call completed with DTLN off or on, with the same counts (9 false stops, 4 missed barge-ins): the television is speech too, and DTLN leaves it as it was. In the two hardest settings it was worse, in the one run each: street noise at 0 dB, 5 of nine calls against 7, 11 false stops against 1 and 10 numbers misheard against 2 (the stops often single words the caller never said, "Good." three times); babble 10 dB under, no call completing against five, because it removed the caller's own words along with the talkers'.
+- **So it is off, and it stays off.** The flag is here to measure with, and for anyone who finds it helps on their own recordings, which these synthetic noises are not. For babble, what is needed is a detector that knows whose voice is the caller's (target-speaker voice activity detection) or an interruption model like LiveKit's adaptive one; neither is here ([Not solved yet](#not-solved-yet)).
+
+**Limits of the measurement.** One run of nine calls per setting: a difference of a call or two is within what a repeat of the same setting shows (the same three settings run a second time gave, in order, white noise 5 dB under, DTLN off: 8 then 8 of 9 completed, 1 then 0 false stops, 2 then 0 numbers misheard; white noise 5 dB under, DTLN on: 6 then 7 of 9 completed, 2 then 0 false stops, 2 then 4 numbers misheard; street noise 5 dB under, DTLN on: 8 then 8 of 9 completed, 6 then 0 false stops, 1 then 1 numbers misheard). The noise is synthetic, made from this project's own Piper voices and numpy, not recorded, and the speech is one synthetic voice. Timing is not reported: the machine was shared. DTLN was tried at 16 kHz on the browser's audio, not on 8 kHz telephone audio.
+
 ## Tests
 
 ```sh
@@ -418,7 +451,8 @@ Each page is `console.html` with the stored call written into it as the JSON `/a
 ```
 src/voice_desk/
   audio.py       frames, PCM, WAV                      sentences.py  the streaming sentence splitter
-  engines/       vad.py, asr.py, tts.py, turn.py: the real engines and the stand-ins
+  engines/       vad.py, asr.py, tts.py, turn.py: the real engines and the stand-ins; denoise.py: DTLN noise suppression (opt-in)
+  noise.py       babble, TV and street noise for the test calls
   agent.py       the tool loop, read-back, the keypad and hand-off rules, keep_heard, the claim check's gate
   desk.py        the tools, the diary and its holds     handoff.py    the hand-off record a person gets
   claims.py      which sentences claim an action, and what is said in their place
@@ -460,3 +494,4 @@ replay/data/   the calls the replay shows              results/      the measure
 18. **The call log is masked by default.** The design kept calls, turns and tool calls as they were said. Since 2026-12-01 what is stored is masked (names, phone numbers, emails, card and ID numbers), calls can be deleted after a set number of days, and the greeting can say so ([Privacy](#privacy-what-the-call-log-keeps-and-for-how-long)). The call itself, the console's live view and the hand-off record a person gets keep the real values. `--no-mask` stores calls as said, as before.
 19. **Any MCP server's tools, behind the read-back.** The design's agent had four tools of its own. Since 2026-12-01 a desk run by its owner can take the tools of any MCP server too, so it can be a voice front-end for a calendar or a CRM; every one not marked read-only is read back and confirmed like a booking, and the claim check covers them ([Use it with your own AI tool](#use-it-with-your-own-ai-tool)). Public mode never starts one: a visitor's call cannot reach anything on the server's side but the desk's own made-up data.
 20. **A model on your own machine.** The design's agent was the rule-based stand-in or a hosted model. Since 2026-12-05 `local:<model>` (Ollama, LM Studio, llama.cpp, vLLM) and `compat:<model>` (any OpenAI-compatible endpoint) are providers too, through the vendored agentllm, with no key and no API cost, so the whole desk can run offline ([A local model](#a-local-model-no-api-cost)). The read-back, the claim check and the hand-off are code and hold whichever model answers; how fast a local model answers, and how reliably it calls the desk's tools, is not measured yet. The public desk never runs one.
+21. **Noise was tested only with white noise; now with talkers, a television and traffic, and one suppressor was tried.** The design's noise calls were white noise 15 and 20 dB below the caller. Since 2026-12-05 the test calls can carry babble, TV and street noise at any level (`measure --noise babble --snr 5`), and an opt-in noise suppressor, DTLN (`--denoise dtln`, experimental), can be put in front of the voice detector and Whisper. Measured on nine test calls, the desk holds at 5 to 10 dB of street or white noise, fails with talkers behind the caller (babble 10 dB under: 30 false stops; 5 dB: no call completes), and DTLN did not help (and was worse in the hardest settings), so it is off ([Noise](#noise-tested-at-harsher-levels-and-an-opt-in-suppressor)). Public mode does not offer it.

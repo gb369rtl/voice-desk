@@ -1,6 +1,6 @@
 # Results
 
-Three sets of runs of the twenty scripted test calls: two on a Windows laptop (2026-11-20 and 2026-11-25) and one on a Linux server with real models (2026-11-27, Run 3 below). On 2026-11-28 the twenty calls were run again on the server, for correctness counts only, before and after a fix for the agent's own echo ([below](#the-echo-that-stopped-the-greeting-found-and-fixed-2026-11-28)). On 2026-11-30 the public-mode container was timed and its memory measured under a two-CPU limit, on the x86 server and on an ARM64 runner, an approximation of the shared server ([below](#public-mode-on-two-cpus-an-approximation-2026-11-30)). On 2026-12-01 the claim check and the writes were checked offline ([below](#the-claim-check-and-the-writes-offline-2026-12-01)). Nothing here is estimated: every number below was measured, with the date, the engines, the agent and the machine it was measured on.
+Three sets of runs of the twenty scripted test calls: two on a Windows laptop (2026-11-20 and 2026-11-25) and one on a Linux server with real models (2026-11-27, Run 3 below). On 2026-11-28 the twenty calls were run again on the server, for correctness counts only, before and after a fix for the agent's own echo ([below](#the-echo-that-stopped-the-greeting-found-and-fixed-2026-11-28)). On 2026-11-30 the public-mode container was timed and its memory measured under a two-CPU limit, on the x86 server and on an ARM64 runner, an approximation of the shared server ([below](#public-mode-on-two-cpus-an-approximation-2026-11-30)). On 2026-12-01 the claim check and the writes were checked offline ([below](#the-claim-check-and-the-writes-offline-2026-12-01)). On 2026-12-05 the regression gate was run over the recorded results ([below](#the-gate-over-the-recorded-runs)), and the desk was tried against babble, TV and street noise, with and without a noise suppressor ([below](#noise-and-noise-suppression-2026-12-05)). Nothing here is estimated: every number below was measured, with the date, the engines, the agent and the machine it was measured on.
 
 | | Run 1: stand-in engines | Run 2: real speech engines |
 |---|---|---|
@@ -150,6 +150,47 @@ The gate fails the echo regression that the test calls only began to count on 20
 The claim check over [`claims.EXAMPLES`](src/voice_desk/claims.py): 31 sentences that claim an action, each caught as the right action, and 30 that claim nothing, none caught (`uv run pytest tests/test_claims.py`).
 
 How long a gate run takes in CI, and on a runner, is not measured yet.
+
+## Noise, and noise suppression, 2026-12-05
+
+Nine of the twenty test calls (`order-status,order-asked-for-number,mid-sentence-pause,booking,interrupt-wrong-number,interrupt-early,interrupt-late,backchannel-then-interrupt,cough-during-answer`) on the real engines (Silero VAD, faster-whisper `base.en`, Piper; the caller is Piper `en_GB-alan-medium`; the rule-based agent, 400 ms to first text), with each kind of noise at each level in place of the calls' own, once with the microphone as it is and once with DTLN in front of the voice detector and Whisper (`--denoise dtln`). The noise is synthetic (README, [Noise](README.md#noise-tested-at-harsher-levels-and-an-opt-in-suppressor)); its level is its RMS under the RMS of the caller's speech while it sounds. One run of nine calls for each setting, at commit `1cdf8f4` (the code of `gb/noise-suppression`, which later changes only documentation and help text), on the Linux server (AMD EPYC 9J14, 8 logical CPUs, Linux 7.0.0-1013-oracle, Python 3.14.10, onnxruntime 1.32.0, faster-whisper 1.2.1, Piper 1.8.0) **while other projects' work was running on it**: the load average at the start of the runs was 2.2 to 5.6. So counts only: no timing is reported (not measured yet, shared machine). The raw results are in [results/2026-12-05-noise/](results/2026-12-05-noise/), the commands in `results/2026-12-05-noise/matrix.log`.
+
+| Noise | dB under caller | DTLN | Calls completed | False stops | False pauses | False cut-offs | Missed barge-ins | Numbers misheard | Wrong numbers acted on |
+|---|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| none added |  | off | 8 of 9 | 0 | 1 | 0 | 0 | 0 | 0 |
+| none added |  | on | 8 of 9 | 0 | 1 | 0 | 0 | 0 | 0 |
+| white | 5 | off | 8 of 9 | 1 | 1 | 1 | 0 | 2 | 0 |
+| white | 5 | on | 6 of 9 | 2 | 1 | 1 | 0 | 2 | 0 |
+| street | 10 | off | 8 of 9 | 0 | 1 | 0 | 0 | 0 | 0 |
+| street | 10 | on | 8 of 9 | 1 | 1 | 0 | 0 | 0 | 0 |
+| street | 5 | off | 8 of 9 | 1 | 1 | 0 | 0 | 0 | 0 |
+| street | 5 | on | 8 of 9 | 6 | 1 | 1 | 0 | 1 | 0 |
+| street | 0 | off | 7 of 9 | 1 | 1 | 0 | 0 | 2 | 0 |
+| street | 0 | on | 5 of 9 | 11 | 1 | 4 | 0 | 10 | 0 |
+| babble | 10 | off | 5 of 9 | 30 | 1 | 0 | 0 | 1 | 0 |
+| babble | 10 | on | 0 of 9 | 12 | 0 | 7 | 3 | 1 | 0 |
+| babble | 5 | off | 0 of 9 | 17 | 1 | 16 | 3 | 1 | 0 |
+| TV | 5 | off | 0 of 9 | 9 | 0 | 0 | 4 | 0 | 0 |
+| TV | 5 | on | 0 of 9 | 9 | 0 | 0 | 4 | 0 | 0 |
+
+Not run: babble at 5 dB with DTLN, and babble at 0 dB, either way: at 10 dB with DTLN no call completed, and at 5 dB without it none did, so they were left out to save hours of machine time.
+
+**Read it with these in mind.**
+- **The booking call fails in every run, quiet ones included** (Whisper `base.en` mishears the name, as in Run 3), so 8 of 9 is the quiet-room figure, and what a noise does is the distance from 8.
+- **One run per setting.** The same three settings run a second time ([results/2026-12-05-noise-repeat/](results/2026-12-05-noise-repeat/)) gave white noise 5 dB under, DTLN off: 8 then 8 of 9 completed, 1 then 0 false stops, 2 then 0 numbers misheard; white noise 5 dB under, DTLN on: 6 then 7 of 9 completed, 2 then 0 false stops, 2 then 4 numbers misheard; street noise 5 dB under, DTLN on: 8 then 8 of 9 completed, 6 then 0 false stops, 1 then 1 numbers misheard. A difference of one or two calls, or a few false stops, between two settings is not a finding; the differences at street 0 dB and babble 10 dB are larger than that, and were seen once each.
+- **The read-back held in every run**: no wrong number was acted on in any of the 18 runs (15, and the 3 repeats), including the one with 10 numbers misheard (street 0 dB, DTLN on): a misheard number was never looked up as if the caller had said it.
+- **Quiet and moderate noise**: with white noise 5 dB under, and street noise 10 and 5 dB under, eight of nine calls complete without DTLN, as in a quiet room; at street 0 dB seven, with two numbers misheard.
+- **People talking behind the caller is the failure**: babble 10 dB under the caller, 30 false stops (2 to 4 in every call) and five calls completed; at 5 dB, none, with 17 false stops and 16 false cut-offs. A television 5 dB under: none completed, 9 false stops, 4 missed barge-ins. The voice detector hears speech, and speech is what these noises are.
+- **DTLN did not help in any setting.** With nothing added it changed nothing. With white noise 5 dB under, and street noise 10 and 5 dB under, its runs differ from the plain ones by no more than two runs of one setting differ from each other (see the repeats). In the two hardest settings it was worse, in the one run each: street noise 0 dB, 5 of 9 completed against 7, 11 false stops against 1, 10 numbers misheard against 2 (the interruptions included single words the caller never said, "Good." three times, which Whisper writes for what the suppressor leaves); babble 10 dB under, none completed against 5, because it removed the caller's own words along with the talkers'. With a television 5 dB under it changed nothing (identical counts), as it cannot tell a television from the caller.
+- **What was not tried**: a suppressor for the voice detector only, the other suppressors the research names (RNNoise, DeepFilterNet), 8 kHz telephone audio, recorded noise.
+
+**Offline check of the suppressor itself** (`tests/test_denoise.py`, needs its files in `models/`): it takes at least 10 dB off steady white noise, passes a voice at 384 samples (24 ms) late, is deterministic, and starts over on `reset()`. Loaded in a process that already holds onnxruntime, one denoiser's two networks added 12.8 MiB of resident memory, and 17.5 MiB after 500 frames. Its CPU cost is not measured yet (shared machine).
+
+```sh
+uv run --extra speech voice-desk models fetch
+uv run --extra speech voice-desk measure --engines local --only order-status,order-asked-for-number,mid-sentence-pause,booking,interrupt-wrong-number,interrupt-early,interrupt-late,backchannel-then-interrupt,cough-during-answer --noise babble --snr 10 --denoise off --out results/noise
+uv run --extra speech voice-desk measure --engines local --only order-status,order-asked-for-number,mid-sentence-pause,booking,interrupt-wrong-number,interrupt-early,interrupt-late,backchannel-then-interrupt,cough-during-answer --noise babble --snr 10 --denoise dtln --out results/noise
+```
 
 ## Run 1: stand-in engines, 2026-11-20
 
