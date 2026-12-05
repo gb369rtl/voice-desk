@@ -276,8 +276,28 @@ def words(name: str) -> str:
     return re.sub(r"[_\-]+", " ", re.sub(r"([a-z])([A-Z])", r"\1 \2", name)).strip().capitalize()
 
 
+def said_value(value: Any, depth: int = 0) -> str:
+    """One argument's value as it is read back. Nothing is left out of what the caller is asked to say yes to: a list
+    is read item by item (the first five, then how many more), an object as its own fields in brackets, and a long text
+    is cut and said to go on, so a yes is never for something that was not heard."""
+    if isinstance(value, bool):
+        return "yes" if value else "no"
+    if isinstance(value, str):
+        return value.strip() if len(value.strip()) <= 120 else value.strip()[:117].rstrip() + "... and more"
+    if isinstance(value, (int, float)):
+        return f"{value:g}"
+    if isinstance(value, (list, tuple)):
+        items = [said_value(v, depth + 1) for v in value if v not in (None, "", [], {})]
+        shown = items[:5] + ([f"{len(items) - 5} more"] if len(items) > 5 else [])
+        return shown[0] if len(shown) == 1 else ", ".join(shown[:-1]) + " and " + shown[-1] if shown else ""
+    if isinstance(value, dict):
+        inner = [f"{words(k).lower()} {said_value(v, depth + 1)}" for k, v in value.items() if v not in (None, "", [], {})]
+        return "(" + ", ".join(inner) + ")" if inner else ""
+    return str(value)
+
+
 def said_args(args: dict[str, Any]) -> str:
     """The arguments as they are read back: "title Fitting, date March 20 and time 2 pm"."""
-    parts = [f"{words(k).lower()} {v}" for k, v in args.items()
-             if k not in KEY_FIELDS and v not in (None, "", [], {}) and not isinstance(v, (dict, list))]
+    parts = [f"{words(k).lower()} {said_value(v)}" for k, v in args.items()
+             if k not in KEY_FIELDS and v not in (None, "", [], {})]
     return parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1] if parts else ""

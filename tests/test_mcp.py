@@ -190,3 +190,23 @@ def test_public_mode_never_starts_an_mcp_server(tmp_path, monkeypatch):
     api, cfg = cli.build(args)
     assert cfg.get("mcp") is None
     assert not any(t.name.startswith("calendar__") for t in Desk().tools)
+
+
+def test_a_read_back_says_every_argument_it_is_asking_a_yes_for():
+    """A yes to a read-back that left something out is a yes to something the caller did not hear."""
+    from voice_desk.mcp import said_args
+
+    assert said_args({"to": ["ana@example.org", "bo@example.org"], "subject": "Fitting"}) == \
+        "to ana@example.org and bo@example.org and subject Fitting"
+    assert said_args({"attendees": list("abcdefg")}) == "attendees a, b, c, d, e and 2 more"
+    assert said_args({"event": {"title": "Fitting", "when": {"date": "March 20", "time": "2 pm"}}}) == \
+        "event (title Fitting, when (date March 20, time 2 pm))"
+    assert said_args({"note": "x" * 300}).endswith("... and more") and len(said_args({"note": "x" * 300})) < 160
+    assert said_args({"idempotency_key": "vd-1", "empty": "", "none": None, "title": "Fitting"}) == "title Fitting"
+    assert said_args({"urgent": True}) == "urgent yes"
+
+
+def test_a_long_text_is_cut_in_the_read_back_and_the_caller_is_told_there_is_more(hub):
+    prep = hub.prepare("calendar__send_sms", {"to": "07700 900123", "text": "Hello " * 100}, "call-1")
+    assert prep["ready"] and "... and more" in prep["line"] and prep["line"].endswith("Shall I go ahead?")
+    assert len(prep["line"]) < 250
