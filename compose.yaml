@@ -13,6 +13,10 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       VOICE_DESK_LLM: ${VOICE_DESK_LLM:-}
+      LOCAL_LLM_BASE_URL: ${LOCAL_LLM_BASE_URL:-http://host.docker.internal:11434/v1}  # a model server on this machine
+      LOCAL_LLM_API_KEY: ${LOCAL_LLM_API_KEY:-}
+      COMPAT_LLM_BASE_URL: ${COMPAT_LLM_BASE_URL:-}
+      COMPAT_LLM_API_KEY: ${COMPAT_LLM_API_KEY:-}
       VOICE_DESK_EFFORT: ${VOICE_DESK_EFFORT:-}
       VOICE_DESK_ENGINES: ${VOICE_DESK_ENGINES:-auto}
       VOICE_DESK_TURN: ${VOICE_DESK_TURN:-silence+text}
@@ -22,6 +26,8 @@ services:
       PUBLIC_MODE: ${PUBLIC_MODE:-0}  # 1: public mode, for a shared server behind a TLS proxy (README, "Hosting it")
     volumes:
       - data:/app/data      # data/calls.db: the call log (public mode keeps nothing)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"  # so a local: model on this machine is reachable from the container
     restart: unless-stopped
 
 volumes:
