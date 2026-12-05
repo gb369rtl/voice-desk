@@ -27,6 +27,26 @@ jobs:
       - run: uv sync --frozen
       - run: uv run pytest -q
 
+  # The regression gate (gate.py): the twenty test calls on the stand-ins, their failure counts at the caller's ear against
+  # thresholds, and the claim check over its examples. It fails the run when a change makes the desk stop on its own echo,
+  # cut a caller off, act on a misheard number or let an action claim through. No timing: a runner is not a phone.
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - run: uv run voice-desk gate --out gate-results --db gate-results/calls.db --junit gate-results/gate.xml
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gate
+          path: gate-results
+          retention-days: 14
+
   docker:
     runs-on: ubuntu-latest
     timeout-minutes: 25
