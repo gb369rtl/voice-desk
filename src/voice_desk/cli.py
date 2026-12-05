@@ -5,6 +5,7 @@
     voice-desk dial ws://127.0.0.1:8030/ws [--calls 5]   a scripted caller over the WebSocket, timed at its ear (dial.py)
     voice-desk measure [--engines standin|local] [--turn silence+text|silence|smart-turn] [--model-delay 0.4] [--out results/]
                        [--llm provider:model] [--effort low]     a real model in place of the rule-based agent
+    voice-desk gate [--results run.json] [--junit gate.xml]   the test calls' failure counts against thresholds; exit 1 on a regression (gate.py)
     voice-desk models list|fetch       the speech models' files, sizes, sources and whether they are here
     voice-desk hear "uh-huh" "no"      what Whisper writes for each line in the caller voices, and whether it is a backchannel
     voice-desk replay build [--out _site]   the recorded calls in replay/data/ as static pages (see replay.py)
@@ -132,6 +133,63 @@ def _days(value: str | None) -> float | None:
     return float(value) if value not in (None, "") else None
 
 
+def measure_args(m: argparse.ArgumentParser) -> None:
+    """The arguments that say which calls to run and how: for `measure`, and for `gate` when it runs them itself."""
+    m.add_argument("--calls", default=str(Path(__file__).with_name("calls.yaml")))
+    m.add_argument("--only", help="comma-separated call names")
+    m.add_argument("--out", type=Path, default=Path("results"))
+    m.add_argument("--db", default="data/calls.db")
+    m.add_argument("--model-delay", type=float, default=0.4, help="the stand-in agent's time to first text, in seconds")
+    m.add_argument("--llm", default=_env("LLM"), help="provider:model in place of the rule-based agent; its key must be set")
+    m.add_argument("--effort", choices=EFFORTS, default=_env("EFFORT"), help="the model's effort (default: low for Claude)")
+    m.add_argument("--tts-delay", type=float, default=0.0, help="the stand-in voice's synthesis delay, in ms")
+    m.add_argument("--turn", choices=("silence+text", "silence", "smart-turn"), default="silence+text")
+    m.add_argument("--engines", choices=("standin", "local"), default="standin",
+                   help="local: Silero VAD, faster-whisper on the CPU, Piper, and a Piper voice for the caller (models/ must be fetched)")
+    m.add_argument("--whisper", default=WHISPER, help="the faster-whisper model for --engines local")
+    m.add_argument("--models", default=None, help="the folder of speech models (default models/, or VOICE_DESK_MODELS)")
+
+
+def run_measure(args: argparse.Namespace) -> tuple[dict, Path]:
+    """Run the test calls as `measure` does, write the results file, and return the results and where they are."""
+    from .measure_info import describe
+
+    make_agent, spec, effort = agent_for_measure(args)
+    result = asyncio.run(_measure(args, make_agent))
+    agent = f"the agent: {spec}" + (f" at effort {effort}" if effort else "") if spec else "the rule-based agent"
+    result["settings"] = {"model_delay_s": None if spec else args.model_delay, "llm": spec, "effort": effort,
+                          "tts_delay_ms": args.tts_delay, "turn": args.turn, "engines": args.engines,
+                          "described": ("Silero VAD, faster-whisper " + args.whisper + " (CPU, int8), Piper en_US-lessac-medium; the caller is Piper "
+                                        "en_GB-alan-medium" if args.engines == "local" else "stand-in: loudness VAD, scripted recogniser, tone voice")
+                                       + "; " + agent}
+    result["machine"] = describe()
+    args.out.mkdir(parents=True, exist_ok=True)
+    path = args.out / f"calls-{args.engines}-{args.turn.replace('+', '-')}-{agent_tag(spec, effort, args.model_delay)}.json"
+    path.write_text(json.dumps(result, indent=2), encoding="utf-8")
+    return result, path
+
+
+def gate(args: argparse.Namespace) -> int:
+    from . import gate as checks
+
+    try:
+        if args.results:
+            run, source = checks.load_results(args.results), str(args.results)
+        else:
+            run, path = run_measure(args)
+            source = f"{run['summary']['calls']} test calls just run ({path})"
+        limits = checks.thresholds(args.thresholds, args.max_p95_ms, calls=run["summary"]["calls"])
+    except (OSError, ValueError) as exc:
+        print(f"voice-desk gate: {exc}", file=sys.stderr)
+        return 2
+    results = checks.evaluate(checks.counts(run, args.calls), limits)
+    print(checks.report(results, source))
+    if args.junit:
+        args.junit.parent.mkdir(parents=True, exist_ok=True)
+        args.junit.write_text(checks.junit(results), encoding="utf-8")
+    return 0 if all(c.passed for c in results) else 1
+
+
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="voice-desk", description=__doc__.split("\n\n")[0])
     sub = p.add_subparsers(dest="command", required=True)
@@ -172,19 +230,14 @@ def parser() -> argparse.ArgumentParser:
     d.add_argument("--origin", default=None, help="the Origin header to send, as the desk's own page would")
     d.add_argument("--out", type=Path, default=None, help="write the calls and their summary here, as JSON")
     m = sub.add_parser("measure", help="run the scripted test calls in real time and write the results")
-    m.add_argument("--calls", default=str(Path(__file__).with_name("calls.yaml")))
-    m.add_argument("--only", help="comma-separated call names")
-    m.add_argument("--out", type=Path, default=Path("results"))
-    m.add_argument("--db", default="data/calls.db")
-    m.add_argument("--model-delay", type=float, default=0.4, help="the stand-in agent's time to first text, in seconds")
-    m.add_argument("--llm", default=_env("LLM"), help="provider:model in place of the rule-based agent; its key must be set")
-    m.add_argument("--effort", choices=EFFORTS, default=_env("EFFORT"), help="the model's effort (default: low for Claude)")
-    m.add_argument("--tts-delay", type=float, default=0.0, help="the stand-in voice's synthesis delay, in ms")
-    m.add_argument("--turn", choices=("silence+text", "silence", "smart-turn"), default="silence+text")
-    m.add_argument("--engines", choices=("standin", "local"), default="standin",
-                   help="local: Silero VAD, faster-whisper on the CPU, Piper, and a Piper voice for the caller (models/ must be fetched)")
-    m.add_argument("--whisper", default=WHISPER, help="the faster-whisper model for --engines local")
-    m.add_argument("--models", default=None, help="the folder of speech models (default models/, or VOICE_DESK_MODELS)")
+    measure_args(m)
+    g = sub.add_parser("gate", help="check the test calls' failure counts against thresholds, and exit 1 on a regression (gate.py)")
+    g.add_argument("--results", type=Path, help="check a run of `measure` already made (its JSON) instead of running the calls")
+    g.add_argument("--thresholds", type=Path, help="a YAML or JSON file of limits that replace the defaults, e.g. {false_pauses: {max: 0}}")
+    g.add_argument("--max-p95-ms", type=float, help="also fail when end of speech to first audio at the 95th percentile is over this "
+                                                       "many ms (timing depends on the machine, so it is off by default)")
+    g.add_argument("--junit", type=Path, help="write the checks as JUnit XML here, one test case per check")
+    measure_args(g)
     md = sub.add_parser("models", help="list or fetch the speech model files")
     md.add_argument("action", choices=("list", "fetch"))
     md.add_argument("--models", default=None, help="the folder of speech models (default models/, or VOICE_DESK_MODELS)")
@@ -218,22 +271,11 @@ def main(argv: list[str] | None = None) -> int:
     elif args.command == "dial":
         return dial(args)
     elif args.command == "measure":
-        from .measure_info import describe
-
-        make_agent, spec, effort = agent_for_measure(args)
-        result = asyncio.run(_measure(args, make_agent))
-        agent = f"the agent: {spec}" + (f" at effort {effort}" if effort else "") if spec else "the rule-based agent"
-        result["settings"] = {"model_delay_s": None if spec else args.model_delay, "llm": spec, "effort": effort,
-                              "tts_delay_ms": args.tts_delay, "turn": args.turn, "engines": args.engines,
-                              "described": ("Silero VAD, faster-whisper " + args.whisper + " (CPU, int8), Piper en_US-lessac-medium; the caller is Piper "
-                                            "en_GB-alan-medium" if args.engines == "local" else "stand-in: loudness VAD, scripted recogniser, tone voice")
-                                           + "; " + agent}
-        result["machine"] = describe()
-        args.out.mkdir(parents=True, exist_ok=True)
-        path = args.out / f"calls-{args.engines}-{args.turn.replace('+', '-')}-{agent_tag(spec, effort, args.model_delay)}.json"
-        path.write_text(json.dumps(result, indent=2), encoding="utf-8")
+        result, path = run_measure(args)
         print(json.dumps(result["summary"], indent=2))
         print(f"wrote {path}")
+    elif args.command == "gate":
+        return gate(args)
     elif args.command == "hear":
         return hear(args)
     elif args.command == "replay":
