@@ -597,7 +597,8 @@ docker compose up --build</pre></div>
                                                          "env": {"CALENDAR_TOKEN": "${CALENDAR_TOKEN}"}}}}, indent=2)
         return f"""<div class="strip" data-stage="agent" id="own-tool">
       <h2>Use it with your own AI tool</h2>
-      <p>On a desk you run yourself (the live desk offers neither), the agent can use the tools you already have.</p>
+      <p>On a desk you run yourself (the live desk offers neither), the agent can use the tools and the model you already
+      have.</p>
       <h3>Your MCP tools, behind a voice that asks first</h3>
       <p>Point the desk at any MCP server (a calendar, a CRM) and its tools become the agent's. A tool the server does
       not mark read-only is read back to the caller and runs only after their yes, once; the agent may not say it is
@@ -607,6 +608,13 @@ VOICE_DESK_LLM=anthropic:claude-haiku-5-5 ANTHROPIC_API_KEY=... \\
   uv run voice-desk serve --mcp-config mcp.json</pre></div>
       <div class="well"><pre class="well-text mono">{e(config)}</pre></div>
       <p><a href="{REPO}#use-it-with-your-own-ai-tool">The fields, and what each check does</a>.</p>
+      <h3>A local model, no API cost</h3>
+      <p>The agent can be a model on your own machine (Ollama, LM Studio, llama.cpp, vLLM): no key, nothing billed, and
+      with the local speech engines the whole desk runs offline. The read-back, the claim check and the hand-off are
+      code, so they hold whichever model answers. Its time to first audio is not measured yet, and a small CPU is the
+      wrong place for it: <a href="{REPO}#a-local-model-no-api-cost">its limits</a>.</p>
+      <div class="well"><pre class="well-text mono">ollama pull qwen3:8b
+VOICE_DESK_LLM=local:qwen3:8b uv run voice-desk serve</pre></div>
     </div>"""
 
     # ---- "Try it live": first on the landing page ----
