@@ -391,7 +391,7 @@
       ? `<b>Stand-ins</b>: loudness, typed text and a tone. The agent's voice is a tone, not speech.`
       : `<b>Speech models</b>: ${e.stages.filter((x) => x.kind !== "turn").map((x) => esc(x.label)).join(", ")}`;
     $("setup-agent").innerHTML = a.standin ? `<b>Rule-based stand-in</b>: fixed rules, no language model`
-      : `<b>${esc(a.label)}</b>${a.effort ? ` at effort ${esc(a.effort)}` : ""}`;
+      : `<b>${esc(a.label)}</b>${a.effort ? ` at effort ${esc(a.effort)}` : ""}${/^local:/.test(a.label) ? ": a local model, no API cost" : ""}`;
     $("setup-why").textContent = [e.reason, a.reason, ...config.notes].filter(Boolean).join(" ");
     if (config.privacy) showPrivacy(config.privacy);
     if (config.mcp && config.mcp.tools.length) {
@@ -661,7 +661,8 @@
   function showSpend(m) {
     $("setup-spend-row").hidden = false;
     const n = (x) => x.toLocaleString("en-US");
-    $("setup-spend").textContent = `${money(m.usd)}${m.cap_usd != null ? ` of the ${money(m.cap_usd)} cap` : ""} · ` +
+    const cost = m.billing === "local" ? "local model, no API cost" : `${money(m.usd)}${m.cap_usd != null ? ` of the ${money(m.cap_usd)} cap` : ""}`;
+    $("setup-spend").textContent = `${cost} · ` +
       `${n(m.input_tokens + m.cache_read_tokens + m.cache_write_tokens)} tokens in, ${n(m.output_tokens)} out, ${m.requests} ${m.requests === 1 ? "request" : "requests"}` +
       (m.estimated ? " · about: an answer cut off before Anthropic reported all of its use" : "");
   }

@@ -12,6 +12,11 @@ The agent (`--llm`, or VOICE_DESK_LLM, as provider:model):
 
 - a model named there is used when its provider's key is in the environment; without
   the key the rule-based stand-in answers, and the console says why;
+- `local:<model>` is a model server on the user's own machine (Ollama by default, at
+  LOCAL_LLM_BASE_URL), and `compat:<model>` any OpenAI-compatible endpoint (COMPAT_LLM_BASE_URL).
+  No key is needed for local, and it costs nothing in API fees. The server is asked for its
+  models at start (one request, three seconds at most): if it is not there, or lacks the
+  model, the rule-based stand-in answers and the console says where it looked;
 - with no model named, ANTHROPIC_API_KEY alone selects Claude Haiku 5.5, the model this
   project suggests for the live voice loop; with no key at all, the rule-based stand-in.
 - effort (`--effort`, or VOICE_DESK_EFFORT): how hard the model thinks before it writes. A
@@ -153,7 +158,7 @@ def choose_agent(spec: str | None, first_text_delay: float = 0.0, env: dict[str,
     """The agent factory, the model spec (None for the rule-based stand-in), and the reason. `effort` is as asked
     (see effort_for); the agent gets the effort that applies to the chosen model."""
     from .agent import Agent
-    from .llm import make_llm, parse_spec
+    from .llm import check_endpoint, has_credentials, make_llm, parse_spec
     from .llm.factory import KEY_VARS as KEY_VARS_BY_PROVIDER
     from .policy import policy_llm
 
@@ -162,16 +167,31 @@ def choose_agent(spec: str | None, first_text_delay: float = 0.0, env: dict[str,
     def rule_based(desk):
         return Agent(policy_llm(first_text_delay=first_text_delay), desk)
 
-    has_key = lambda provider: provider == "scripted" or any(env.get(v) for v in KEY_VARS_BY_PROVIDER[provider])  # noqa: E731
+    def has_key(provider: str) -> bool:
+        if env is os.environ:
+            return has_credentials(provider)  # the key is optional for local:, and compat: needs its base URL instead
+        # An environment given for a test: has_credentials's own rule, read from it.
+        if provider in ("scripted", "local"):
+            return True
+        if provider == "compat":
+            return bool(env.get("COMPAT_LLM_BASE_URL"))
+        return any(env.get(v) for v in KEY_VARS_BY_PROVIDER[provider])
+
     if spec:
         try:
-            provider, _ = parse_spec(spec)
+            provider, model = parse_spec(spec)
         except ValueError as exc:
             raise SystemExit(f"--llm / VOICE_DESK_LLM: {exc}") from exc
         if not has_key(provider):
-            keys = " or ".join(KEY_VARS_BY_PROVIDER[provider])
+            keys = "COMPAT_LLM_BASE_URL" if provider == "compat" else " or ".join(KEY_VARS_BY_PROVIDER[provider])
             return rule_based, None, f"{spec} was asked for, but {keys} is not set, so the rule-based stand-in answers."
         reason = f"{spec}, as asked."
+        if provider in ("local", "compat"):  # a server of the user's: is it there, with that model?
+            check = check_endpoint(provider, model=model)
+            if not check.ok:
+                return rule_based, None, f"{check.message} So the rule-based stand-in answers."
+            reason = (f"{spec}, as asked: a local model, no API cost. {check.message}" if provider == "local"
+                      else f"{spec}, as asked, through an OpenAI-compatible endpoint. {check.message}")
     elif has_key("anthropic"):
         spec, reason = VOICE_MODEL, "ANTHROPIC_API_KEY is set and no model was named, so Claude Haiku 5.5, the model suggested for the voice loop."
     else:
