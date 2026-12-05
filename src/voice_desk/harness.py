@@ -103,6 +103,7 @@ class TestCall:
     steps: list[Step]
     order: str | None = None  # the order number the caller means (the truth read-backs are checked against)
     noise_snr_db: float | None = None
+    noise: str = "white"  # white | babble | tv | street (noise.py), at noise_snr_db against the caller's speech
     echo_gain: float = 0.0  # what is left of the agent's voice in the microphone after echo cancellation
     echo_delay_ms: float = 0.0  # the echo path: the agent's voice reaches the microphone this long after the phone plays it
     mishear_rate: float = 0.0
@@ -217,8 +218,9 @@ class Phone:
 class Caller:
     """Speaks the call's lines into the session, frame by frame, and records what happened."""
 
-    def __init__(self, call: TestCall, session: CallSession, phone: Phone, asr, voice=None):
+    def __init__(self, call: TestCall, session: CallSession, phone: Phone, asr, voice=None, noise=None):
         self.call, self.session, self.phone, self.asr = call, session, phone, asr
+        self.noise = noise  # a NoiseSource for the call's kind of noise; None for white noise
         self.voice = voice or ToneVoice()
         self.said: list[str] = []
         self.rng = np.random.default_rng(call.seed)
@@ -246,7 +248,7 @@ class Caller:
         self.echo_buffer = self.echo_buffer[FRAME:] if len(self.echo_buffer) > FRAME else np.zeros(0, dtype=np.float32)
         if self.call.noise_snr_db is not None:
             level = self.voice.rms * 10 ** (-self.call.noise_snr_db / 20)  # SNR against the caller's speech level, as RMS
-            mic += self.rng.normal(0, level, FRAME).astype(np.float32)
+            mic += (self.rng.normal(0, level, FRAME) if self.noise is None else self.noise.next(FRAME) * level).astype(np.float32)
         await self.session.on_audio(float_to_pcm16(mic))
         self.pos += FRAME
         await asyncio.sleep(max(0.0, self.next_due - time.perf_counter()))
@@ -398,7 +400,7 @@ class Caller:
 
 
 async def run_call(call: TestCall, agent_factory, engines_factory, settings: Settings | None = None, store: Store | None = None,
-                   voice=None) -> dict[str, Any]:
+                   voice=None, noise=None) -> dict[str, Any]:
     asr = ScriptedAsr(mishear=digit_mishear(call.mishear_rate, call.seed) if call.mishear_rate else None)
     engines = engines_factory(asr)  # a real engine set ignores the scripted recogniser
     desk = Desk(latency_s=call.tool_latency_s, failing=set(call.failing))
@@ -407,7 +409,7 @@ async def run_call(call: TestCall, agent_factory, engines_factory, settings: Set
     session = CallSession(f"{call.name}-{uuid.uuid4().hex[:6]}", engines, agent, phone.receive, store or Store(), settings,
                           source="test call")
     phone.session = session
-    caller = Caller(call, session, phone, engines.asr, voice)
+    caller = Caller(call, session, phone, engines.asr, voice, noise)
     await session.start()
     results = await caller.run()
     await asyncio.sleep(0.05)
@@ -448,11 +450,14 @@ def scripted_engines(tts_first_audio_ms: float = 0.0, turn=None):
     return make
 
 
-def local_engines(turn: str = "silence+text", whisper: str = "base.en", models: str | Path = "models", threads: int | None = None):
+def local_engines(turn: str = "silence+text", whisper: str = "base.en", models: str | Path = "models", threads: int | None = None,
+                  denoise: str | None = None):
     """Silero VAD, faster-whisper on the CPU (int8), Piper and the chosen end-of-turn policy. The heavy models are
-    loaded once and shared by every call; the voice detector and the turn policy are new for each call. `threads`
-    caps Whisper's and Piper's CPU threads (None: the libraries' defaults)."""
+    loaded once and shared by every call; the voice detector, the noise suppressor (`denoise="dtln"`, engines/denoise.py)
+    and the turn policy are new for each call. `threads` caps Whisper's and Piper's CPU threads (None: the libraries'
+    defaults)."""
     from .engines.asr import FasterWhisperAsr
+    from .engines.denoise import DtlnDenoiser
     from .engines.tts import PiperTts
     from .engines.turn import SilencePolicy, SilenceTextPolicy, SmartTurnPolicy
     from .engines.vad import SileroVad
@@ -468,7 +473,8 @@ def local_engines(turn: str = "silence+text", whisper: str = "base.en", models: 
 
     def make(_scripted) -> Engines:
         policy = smart if smart is not None else (SilencePolicy(600) if turn == "silence" else SilenceTextPolicy())
-        return Engines(SileroVad(models / "silero_vad.onnx"), asr, tts, policy)
+        denoiser = DtlnDenoiser(models / "dtln_model_1.onnx", models / "dtln_model_2.onnx") if denoise == "dtln" else None
+        return Engines(SileroVad(models / "silero_vad.onnx"), asr, tts, policy, denoiser)
 
     return make
 
