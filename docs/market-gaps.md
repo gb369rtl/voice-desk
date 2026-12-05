@@ -140,3 +140,34 @@ What builders and businesses report that AI voice-agent platforms do not serve w
 - A local model on the hosted desk's two ARM CPUs would compete with Whisper, so the public desk does not offer one.
 - LiveKit's adaptive interruption model has no local equivalent here either: barge-in is a double-talk check, a
   backchannel word list and a 200 ms rule. Noise suppression is not built (below).
+## 5. Tests that pass on hand-made input and fail at the caller's ear, and no gate to catch it
+
+**The evidence**
+
+- **[Builder]** "Tests passed, production failed": live tool arguments arrived nested differently from the hand-typed
+  ones his tests used; he now replays captured bodies. [DEV: Goracke, 2026-11](https://dev.to/haydengoracke/what-broke-when-i-put-an-ai-voice-agent-on-real-phone-lines-f4b)
+- **[Builder]** In the Cekura Launch HN thread: testing "against real APIs is a nightmare, you get flakiness"; text
+  injection "is not enough"; and a wish for "closing the dev-test-debug loop so that Claude Code can develop on its own".
+  [HN 47232903](https://news.ycombinator.com/item?id=47232903)
+- **[Builder]** Pipecat users ask to test in text, skipping speech. [pipecat #1335](https://github.com/pipecat-ai/pipecat/issues/1335)
+- **[Vendor]** Commercial testing (Cekura, Hamming, Coval) is a funded category; the open harnesses found (PanchoVoice,
+  callbench, livekit_agent_simulator, EVA-Bench) are weeks old and advertise latency, barge-in stop time and WER, not
+  false-stop or echo counts (from their READMEs; their code was not audited).
+  [DeepEval's roundup](https://deepeval.com/blog/top-5-open-source-voice-ai-evaluation-tools)
+
+**What voice-desk does** ([README](../README.md#a-regression-gate-for-ci))
+
+- `voice-desk gate` runs the twenty test calls (or reads a run already made), checks the failure counts taken at the
+  simulated caller's ear (false stops, echo false stops, false pauses, false cut-offs, missed barge-ins, wrong numbers
+  acted on, claims blocked, calls completed) and the claim check over a fixed set of sentences
+  ([`claims.EXAMPLES`](../src/voice_desk/claims.py)) against thresholds, writes JUnit XML and exits 1 on a regression
+  ([`gate.py`](../src/voice_desk/gate.py)). Timing is checked only when asked for.
+- CI runs it as its own job. Over the recorded runs it fails the four from before the echo fix of 2026-11-28 (18 to 32
+  false stops each) and passes the four after ([RESULTS](../RESULTS.md#the-gate-over-the-recorded-runs)).
+- Tests: [`tests/test_gate.py`](../tests/test_gate.py).
+
+**Still open**
+
+- It gates this desk's calls, not another team's agent over a WebSocket or a phone number.
+- No replay of a recorded real call as a regression test, no accented or multi-voice callers.
+- No MCP tool for a coding agent to run the suite and read the failures: it can run the command and read the JUnit file.

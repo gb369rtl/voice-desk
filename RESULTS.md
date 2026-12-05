@@ -125,14 +125,31 @@ The check that no action is claimed without a tool result, and the writes that c
 
 | What was checked | Result |
 |---|---|
-| Sentences that claim an action (booked, cancelled, changed, sent, refunded, transferred, "all done"), each worded as a model might | 16 of 16 caught, each as the right action |
-| Sentences that claim nothing: questions, negations, the future, conditions, reported speech, an order's own status, the desk's own read-back and hand-off lines | 0 of 16 caught |
+| Sentences that claim an action (booked, cancelled, changed, sent, refunded, transferred, "all done"), each worded as a model might | 31 of 31 caught, each as the right action (16 when first checked; 15 sentences were added with the gate) |
+| Sentences that claim nothing: questions, negations, the future, conditions, reported speech, an order's own status, the desk's own read-back and hand-off lines | 0 of 30 caught (0 of 16 when first checked) |
 | The line said in place of a claim, for each action and each case (none done, waiting for a yes, failed, no tool for it) | none of the 28 is itself a claim |
 | Scripted models that claim a booking no tool made, a booking before its read-back, after a failed write, after a refused write, or an action no tool can do | every claim replaced, counted as a claim blocked, and the model's history brought in line with what was said |
 | A booking claimed after the write ran, or after a lookup found it | spoken as written: nothing blocked |
 | A second yes; a retry after a lost reply; the same booking asked for on a second call; a slot held for another call; a hold that lapsed while another caller booked; book, cancel, book again | one booking each time, and the last books again |
 
 These count what the check does with sentences a test wrote. How often a real model claims an action no tool ran on a call is not measured yet (below).
+
+## The gate over the recorded runs
+
+The regression gate ([README](README.md#a-regression-gate-for-ci)) read result files already in this repository, with its default limits. No new call was made: this counts what the recorded runs hold, by `voice-desk gate --results <file>` on each. Every file is a run of the twenty test calls.
+
+| Run (result files) | Gate | What failed |
+|---|---|---|
+| Before the echo fix, 2026-11-28 (the test calls counting the echo, the old check): the run and its three repeats, real engines | **fail**, all four | `false_stops` and `echo_false_stops`: 18, 32, 24 and 26 |
+| After the echo fix: the run and its three repeats, real engines | **pass**, all four | |
+| The same day's first run, with the test calls as they were, which did not count the echo | pass | it could not see the echo: the failure was there and the count was not |
+| Run 3, 2026-11-27, the eight files as first written (stand-in and real engines; rule-based, Haiku 5.5, Opus 5.5) | 5 pass, 3 fail | `false_cutoffs` 1 in the run with silence alone and the one with Smart Turn v3.2, both in `mid-sentence-pause`, as Run 3 says; `completed` 18 for Opus 5.5 at low effort (the hand-off it made in `interrupt-with-echo`, and the booking bug of that day) |
+
+The gate fails the echo regression that the test calls only began to count on 2026-11-28: before the fix it fails every run, after it every run passes. The Run 3 files are those first written, before the booking call was run again alone (`booking-after-fix/`, one call each, which is too few to gate); the gate allows one call in twenty not to complete, so the booking bug of that day, which failed one call in each run, passes it, and only Opus's second failure does not.
+
+The claim check over [`claims.EXAMPLES`](src/voice_desk/claims.py): 31 sentences that claim an action, each caught as the right action, and 30 that claim nothing, none caught (`uv run pytest tests/test_claims.py`).
+
+How long a gate run takes in CI, and on a runner, is not measured yet.
 
 ## Run 1: stand-in engines, 2026-11-20
 
