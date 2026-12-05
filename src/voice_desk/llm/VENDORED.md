@@ -1,7 +1,10 @@
 # Vendored copy of agentllm
 
 One interface over Anthropic, OpenAI, Gemini and OpenRouter, plus a scripted model for tests.
-Copied from agentllm commit `8a41dfc`. Edit it there and re-copy, so every project stays the same.
+Copied from agentllm commit `8a41dfc`; on 2026-12-01 `__init__.py`, `datatypes.py`, `prices.py`, `prices.json`,
+`factory.py`, `openai_llm.py` and `README.md` were copied again from `244e241`, which adds the `local:` and `compat:`
+providers (any OpenAI-compatible server: Ollama, LM Studio, llama.cpp, vLLM, a gateway) and `Usage.billing`. Edit it
+there and re-copy, so every project stays the same.
 
 ## Local changes (voice-desk)
 

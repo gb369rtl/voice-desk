@@ -266,6 +266,7 @@ def test_the_front_door_says_how_to_use_it_with_your_own_ai_tool(site):
     config = re.search(r'<pre class="well-text mono">(\{.*?\})</pre>', section, re.S)
     assert config and "mcpServers" in json.loads(html.unescape(config.group(1)))
     assert "#use-it-with-your-own-ai-tool" in section
+    assert "A local model, no API cost" in section and "VOICE_DESK_LLM=local:" in section and "not measured yet" in section
 
 
 def test_every_page_carries_a_content_security_policy(site):

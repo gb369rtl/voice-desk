@@ -152,8 +152,11 @@ class Spend:
     usd: float = 0.0
     estimated: bool = False
     unpriced: bool = False  # a request whose model is not in the price table: its cost is not in `usd`
+    billing: str | None = None  # "api", "local" (a model on the user's own machine: no API cost) or "mixed"
 
     def add(self, usage: Usage, estimated: bool = False) -> None:
+        billing = getattr(usage, "billing", "api") or "api"
+        self.billing = billing if self.billing in (None, billing) else "mixed"
         self.requests += 1
         self.input_tokens += usage.input_tokens
         self.output_tokens += usage.output_tokens
@@ -173,7 +176,7 @@ class Spend:
         return {"requests": self.requests, "input_tokens": self.input_tokens, "output_tokens": self.output_tokens,
                 "cache_read_tokens": self.cache_read_tokens, "cache_write_tokens": self.cache_write_tokens,
                 "usd": round(self.usd, 6), "cap_usd": self.cap_usd, "exceeded": self.exceeded, "estimated": self.estimated,
-                "unpriced": self.unpriced}
+                "unpriced": self.unpriced, "billing": self.billing}
 
 
 @dataclass

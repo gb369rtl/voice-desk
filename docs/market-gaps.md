@@ -107,3 +107,36 @@ What builders and businesses report that AI voice-agent platforms do not serve w
 - It is a voice front-end for MCP tools, not for a coding agent's own loop: driving Claude Code or Codex by voice, with
   their progress spoken and a run cancelled by barge-in, is not built.
 - No phone line: calls come from the browser.
+
+## 4. Any model, a local one included, and a stack that runs offline
+
+**The evidence**
+
+- **[Builder]** In the Launch HN for Speko (2026-08): teams said swapping providers "always looked like an R&D project",
+  and "DeepSeek-V4-Pro plus a small dedicated STT beat an end-to-end frontier voice model on cost-per-minute by ~10x".
+  [HN 49332751](https://news.ycombinator.com/item?id=49332751)
+- **[Builder]** "Ask HN: What's the current best local/open speech-to-speech setup?" (2026-01, 265 points): fully local,
+  low latency, with barge-in; "I have 4 vCPU threadripper CPU only"; "For that use case, low latency beats smarts."
+  [HN 46731068](https://news.ycombinator.com/item?id=46731068)
+- **[Builder]** Self-hosters lose LiveKit's adaptive interruption and Krisp noise cancellation, which need LiveKit
+  Cloud. [livekit/agents #6033](https://github.com/livekit/agents/issues/6033);
+  [livekit/agents #5507](https://github.com/livekit/agents/issues/5507)
+- **[Vendor]** Ollama, LM Studio, llama.cpp and vLLM all serve the OpenAI chat API.
+  [Ollama](https://docs.ollama.com/api/openai-compatibility)
+
+**What voice-desk does** ([README](../README.md#a-local-model-no-api-cost))
+
+- `VOICE_DESK_LLM=local:<model>` uses a model server on the user's own machine, through agentllm's `local:` provider
+  (`LOCAL_LLM_BASE_URL`, Ollama by default), with no key and no API cost; `compat:<model>` any OpenAI-compatible
+  endpoint. The server is asked for its models at start, and if it is not there the console says where it looked.
+- With the local speech engines (Silero VAD, faster-whisper, Piper), nothing leaves the machine.
+- The rules in code (read-back, claim check, hand-off) hold whichever model answers.
+- Tests: [`tests/test_local.py`](../tests/test_local.py), against [a fake local model server](../tests/fake_openai.py).
+
+**Still open**
+
+- **Time to first audio on a local model is not measured yet**, on any hardware; nor which local models call the
+  desk's tools reliably.
+- A local model on the hosted desk's two ARM CPUs would compete with Whisper, so the public desk does not offer one.
+- LiveKit's adaptive interruption model has no local equivalent here either: barge-in is a double-talk check, a
+  backchannel word list and a 200 ms rule. Noise suppression is not built (below).
