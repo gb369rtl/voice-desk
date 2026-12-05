@@ -237,8 +237,9 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("--mcp-config", default=_env("MCP_CONFIG"),
                    help="a JSON file of MCP servers whose tools the agent gets (mcp.py); not in public mode")
     s.add_argument("--denoise", choices=("off", "dtln"), default=_env("DENOISE", "off"),
-                   help="noise suppression on the microphone before the voice detector and the recogniser: dtln (adds 24 ms); "
-                        "default off; not in public mode")
+                   help="experimental noise suppression on the microphone before the voice detector and the recogniser: dtln "
+                        "(adds 24 ms). Off by default, because in the measured test calls it never helped (README, "
+                        "Noise); not in public mode")
     s.add_argument("--threads", type=int, default=int(_env("THREADS", 0)) or None,
                    help="CPU threads for Whisper and Piper (default: the container's CPU limit when it is under 4, else theirs)")
     d = sub.add_parser("dial", help="ring the desk over its WebSocket with a scripted caller, and time it at the caller's ear")
