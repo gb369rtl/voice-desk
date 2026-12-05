@@ -53,13 +53,13 @@ def agent_label(spec: str | None, source: str | None = None) -> str:
     return spec or "not recorded"
 
 
-STAGE_NAMES = {"vad": "Voice detection", "asr": "Speech to text", "tts": "Voice", "turn": "End of turn"}
+STAGE_NAMES = {"vad": "Voice detection", "asr": "Speech to text", "tts": "Voice", "turn": "End of turn", "denoise": "Noise suppression"}
 
 
 def engine_label(kind: str, name: str) -> str:
     """A stored engine name as a person would read it: 'faster-whisper:base.en' is 'faster-whisper base.en'."""
     fixed = {"energy": "loudness over a noise floor (stand-in)", "silero": "Silero VAD",
-             "scripted": "typed text (stand-in)", "tone": "a tone, not speech (stand-in)"}
+             "scripted": "typed text (stand-in)", "tone": "a tone, not speech (stand-in)", "dtln": "DTLN noise suppression (adds 24 ms)"}
     if name in fixed:
         return fixed[name]
     if m := re.fullmatch(r"silence\+text-(\d+)/(\d+)ms", name):

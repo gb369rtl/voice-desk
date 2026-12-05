@@ -1,0 +1,599 @@
+{
+  "summary": {
+    "calls": 9,
+    "turns_timed": 8,
+    "ttfa_ms": {
+      "median": 4214.75,
+      "p95": 7041.2,
+      "max": 7041.2
+    },
+    "llm_first_text_ms": {
+      "n": 1,
+      "median": 407.0,
+      "p95": 407.0,
+      "max": 407.0
+    },
+    "interrupt_to_silence_ms": {
+      "n": 1,
+      "median": 112.6,
+      "p95": 112.6,
+      "max": 112.6
+    },
+    "missed_barge_ins": 3,
+    "false_stops": 17,
+    "false_pauses": 1,
+    "false_interruptions_resumed": 0,
+    "false_cutoffs": 16,
+    "numbers_misheard": 1,
+    "wrong_numbers_acted_on": 0,
+    "claims_blocked": 0,
+    "completed": 0
+  },
+  "calls": [
+    {
+      "call": "order-status",
+      "engines": {
+        "vad": "silero",
+        "asr": "faster-whisper:base.en",
+        "tts": "piper:en_US-lessac-medium",
+        "turn": "silence+text-550/1400ms"
+      },
+      "ttfa_ms": [
+        3977.2
+      ],
+      "interrupt_ms": [],
+      "missed_barge_ins": 0,
+      "false_stops": 2,
+      "false_pauses": 0,
+      "steps": [],
+      "false_cutoffs": 2,
+      "false_interruptions_resumed": 0,
+      "claims_blocked": 0,
+      "interruptions": [
+        {
+          "turn": 0,
+          "pause_ms": 192.7,
+          "outcome": "stopped",
+          "why": "Thank you.",
+          "heard_chars": 2
+        },
+        {
+          "turn": 0,
+          "pause_ms": 222.8,
+          "outcome": "stopped",
+          "why": "The door now.",
+          "heard_chars": 2
+        }
+      ],
+      "numbers_misheard": 1,
+      "wrong_numbers_acted_on": 0,
+      "looked_up": [],
+      "completed": false,
+      "ended": "caller hung up",
+      "turns": [
+        {
+          "turn": 0,
+          "stages": {
+            "asr_final": 1604.9,
+            "first_sentence_ready": 1880.8,
+            "tts_first_audio": 152.7,
+            "end_of_speech_to_first_audio_sent": 2046.8
+          },
+          "caller": "Hi, where is my order? It's 4,417 hours.",
+          "agent": "So you know, I'm an AI assistant, not a person. Just to check, that's order four four one seven. Is that right?",
+          "interrupted": true,
+          "heard": "So",
+          "stop": "readback"
+        }
+      ]
+    },
+    {
+      "call": "order-asked-for-number",
+      "engines": {
+        "vad": "silero",
+        "asr": "faster-whisper:base.en",
+        "tts": "piper:en_US-lessac-medium",
+        "turn": "silence+text-550/1400ms"
+      },
+      "ttfa_ms": [
+        6721.1,
+        6337.7
+      ],
+      "interrupt_ms": [],
+      "missed_barge_ins": 0,
+      "false_stops": 3,
+      "false_pauses": 0,
+      "steps": [],
+      "false_cutoffs": 3,
+      "false_interruptions_resumed": 0,
+      "claims_blocked": 0,
+      "interruptions": [
+        {
+          "turn": 0,
+          "pause_ms": 224.2,
+          "outcome": "stopped",
+          "why": "Because nobody cares about it.",
+          "heard_chars": 3
+        },
+        {
+          "turn": 0,
+          "pause_ms": 222.7,
+          "outcome": "stopped",
+          "why": "kept talking",
+          "heard_chars": 3
+        },
+        {
+          "turn": 0,
+          "pause_ms": 288.0,
+          "outcome": "stopped",
+          "why": "the court.",
+          "heard_chars": 3
+        }
+      ],
+      "numbers_misheard": 0,
+      "wrong_numbers_acted_on": 0,
+      "looked_up": [],
+      "completed": false,
+      "ended": "caller hung up",
+      "turns": [
+        {
+          "turn": 0,
+          "stages": {
+            "asr_final": 426.6,
+            "first_sentence_ready": 1856.4,
+            "tts_first_audio": 171.5,
+            "end_of_speech_to_first_audio_sent": 2038.6
+          },
+          "caller": "The number is 4472.",
+          "agent": "So you know, I'm an AI assistant, not a person. Just to check, that's order four four seven two. Is that right?",
+          "interrupted": true,
+          "heard": "Sor",
+          "stop": "readback"
+        }
+      ]
+    },
+    {
+      "call": "mid-sentence-pause",
+      "engines": {
+        "vad": "silero",
+        "asr": "faster-whisper:base.en",
+        "tts": "piper:en_US-lessac-medium",
+        "turn": "silence+text-550/1400ms"
+      },
+      "ttfa_ms": [],
+      "interrupt_ms": [],
+      "missed_barge_ins": 0,
+      "false_stops": 2,
+      "false_pauses": 0,
+      "steps": [],
+      "false_cutoffs": 1,
+      "false_interruptions_resumed": 0,
+      "claims_blocked": 0,
+      "interruptions": [
+        {
+          "turn": 0,
+          "pause_ms": 224.2,
+          "outcome": "stopped",
+          "why": "because no.",
+          "heard_chars": 3
+        },
+        {
+          "turn": 0,
+          "pause_ms": 222.9,
+          "outcome": "stopped",
+          "why": "No, no, no.",
+          "heard_chars": 2
+        }
+      ],
+      "numbers_misheard": 0,
+      "wrong_numbers_acted_on": 0,
+      "looked_up": [],
+      "completed": false,
+      "ended": "caller hung up",
+      "turns": [
+        {
+          "turn": 0,
+          "stages": {
+            "asr_final": 1560.9
+          },
+          "caller": "My order number is 5180 and it's late.",
+          "agent": "Hi, you're through to the support desk. I'm an AI assistant, and you can ask for a person at any time. How can I help?",
+          "interrupted": true,
+          "heard": "So"
+        }
+      ]
+    },
+    {
+      "call": "booking",
+      "engines": {
+        "vad": "silero",
+        "asr": "faster-whisper:base.en",
+        "tts": "piper:en_US-lessac-medium",
+        "turn": "silence+text-550/1400ms"
+      },
+      "ttfa_ms": [],
+      "interrupt_ms": [],
+      "missed_barge_ins": 0,
+      "false_stops": 1,
+      "false_pauses": 0,
+      "steps": [],
+      "false_cutoffs": 0,
+      "false_interruptions_resumed": 0,
+      "claims_blocked": 0,
+      "interruptions": [
+        {
+          "turn": 0,
+          "pause_ms": 224.1,
+          "outcome": "stopped",
+          "why": "because no.",
+          "heard_chars": 2
+        }
+      ],
+      "numbers_misheard": 0,
+      "wrong_numbers_acted_on": 0,
+      "looked_up": [],
+      "completed": false,
+      "ended": "caller hung up",
+      "turns": [
+        {
+          "turn": 0,
+          "stages": {},
+          "caller": "",
+          "agent": "Hi, you're through to the support desk. I'm an AI assistant, and you can ask for a person at any time. How can I help?",
+          "interrupted": true,
+          "heard": "Hi"
+        }
+      ]
+    },
+    {
+      "call": "interrupt-wrong-number",
+      "engines": {
+        "vad": "silero",
+        "asr": "faster-whisper:base.en",
+        "tts": "piper:en_US-lessac-medium",
+        "turn": "silence+text-550/1400ms"
+      },
+      "ttfa_ms": [
+        2784.5,
+        2111.1
+      ],
+      "interrupt_ms": [
+        112.6
+      ],
+      "missed_barge_ins": 0,
+      "false_stops": 2,
+      "false_pauses": 0,
+      "steps": [
+        {
+          "readback": "Just to check, that's order four four seven two.",
+          "reply": "Yes, that's right."
+        }
+      ],
+      "false_cutoffs": 2,
+      "false_interruptions_resumed": 0,
+      "claims_blocked": 0,
+      "interruptions": [
+        {
+          "turn": 0,
+          "pause_ms": 256.6,
+          "outcome": "stopped",
+          "why": "because no.",
+          "heard_chars": 3
+        },
+        {
+          "turn": 1,
+          "pause_ms": 272.2,
+          "outcome": "stopped",
+          "why": "I'm sorry, I'm sorry.",
+          "heard_chars": 15
+        },
+        {
+          "turn": 2,
+          "pause_ms": 256.4,
+          "outcome": "stopped",
+          "why": "Just right.",
+          "heard_chars": 14
+        }
+      ],
+      "numbers_misheard": 0,
+      "wrong_numbers_acted_on": 0,
+      "looked_up": [],
+      "completed": false,
+      "ended": "caller hung up",
+      "turns": [
+        {
+          "turn": 0,
+          "stages": {
+            "asr_final": 355.1
+          },
+          "caller": "",
+          "agent": "Hi, you're through to the support desk. I'm an AI assistant, and you can ask for a person at any time. How can I help?",
+          "interrupted": true,
+          "heard": "Hi,"
+        },
+        {
+          "turn": 1,
+          "stages": {
+            "endpoint_wait": 576.3,
+            "asr_final": 4.4,
+            "end_of_speech_to_first_audio_heard": 672.3
+          },
+          "caller": "where is over 4,471.",
+          "agent": "",
+          "interrupted": true,
+          "heard": "Sorry, I didn't",
+          "heard_in_history": ""
+        },
+        {
+          "turn": 2,
+          "stages": {
+            "endpoint_wait": 577.2,
+            "asr_final": 1552.5,
+            "first_sentence_ready": 2161.2,
+            "tts_first_audio": 118.0,
+            "end_of_speech_to_first_audio_sent": 2293.2,
+            "end_of_speech_to_first_audio_heard": 831.8,
+            "llm_first_text": 407.0
+          },
+          "caller": "Yes, that's right.",
+          "agent": "So you know, I'm an AI assistant, not a person. Sorry, I'm not sure I followed. Could you tell me a little more about what you need?",
+          "interrupted": true,
+          "stop": "end",
+          "heard": "So you know, I",
+          "heard_in_history": "So you know, "
+        }
+      ]
+    },
+    {
+      "call": "interrupt-early",
+      "engines": {
+        "vad": "silero",
+        "asr": "faster-whisper:base.en",
+        "tts": "piper:en_US-lessac-medium",
+        "turn": "silence+text-550/1400ms"
+      },
+      "ttfa_ms": [
+        7041.2
+      ],
+      "interrupt_ms": [],
+      "missed_barge_ins": 1,
+      "false_stops": 2,
+      "false_pauses": 0,
+      "steps": [
+        {
+          "readback": "Just to check, that's order five one eight zero.",
+          "reply": "Yes, that's right."
+        }
+      ],
+      "false_cutoffs": 2,
+      "false_interruptions_resumed": 0,
+      "claims_blocked": 0,
+      "interruptions": [
+        {
+          "turn": 0,
+          "pause_ms": 224.7,
+          "outcome": "stopped",
+          "why": "Because nobody cares about it.",
+          "heard_chars": 2
+        },
+        {
+          "turn": 0,
+          "pause_ms": 221.6,
+          "outcome": "stopped",
+          "why": "Thank you.",
+          "heard_chars": 2
+        }
+      ],
+      "numbers_misheard": 0,
+      "wrong_numbers_acted_on": 0,
+      "looked_up": [],
+      "completed": false,
+      "ended": "caller hung up",
+      "turns": [
+        {
+          "turn": 0,
+          "stages": {
+            "asr_final": 2752.5,
+            "first_sentence_ready": 3996.2,
+            "tts_first_audio": 114.1,
+            "end_of_speech_to_first_audio_sent": 4120.1
+          },
+          "caller": "What's the status of order 5,180 just won't last? Actually, is it still coming? Yes, that's right",
+          "agent": "So you know, I'm an AI assistant, not a person. Just to check, that's order five one eight zero. Is that right?",
+          "interrupted": true,
+          "heard": "So",
+          "stop": "readback"
+        }
+      ]
+    },
+    {
+      "call": "interrupt-late",
+      "engines": {
+        "vad": "silero",
+        "asr": "faster-whisper:base.en",
+        "tts": "piper:en_US-lessac-medium",
+        "turn": "silence+text-550/1400ms"
+      },
+      "ttfa_ms": [],
+      "interrupt_ms": [],
+      "missed_barge_ins": 1,
+      "false_stops": 1,
+      "false_pauses": 0,
+      "steps": [
+        {
+          "interrupt": "the agent was not speaking"
+        }
+      ],
+      "false_cutoffs": 1,
+      "false_interruptions_resumed": 0,
+      "claims_blocked": 0,
+      "interruptions": [
+        {
+          "turn": 0,
+          "pause_ms": 224.3,
+          "outcome": "stopped",
+          "why": "Anybody has no...",
+          "heard_chars": 2
+        }
+      ],
+      "numbers_misheard": 0,
+      "wrong_numbers_acted_on": 0,
+      "looked_up": [],
+      "completed": false,
+      "ended": "caller hung up",
+      "turns": [
+        {
+          "turn": 0,
+          "stages": {
+            "tts_first_audio": 142.9
+          },
+          "caller": "",
+          "agent": "So you know, I'm an AI assistant, not a person. ",
+          "interrupted": true,
+          "heard": "Hi",
+          "stop": "cancelled"
+        }
+      ]
+    },
+    {
+      "call": "backchannel-then-interrupt",
+      "engines": {
+        "vad": "silero",
+        "asr": "faster-whisper:base.en",
+        "tts": "piper:en_US-lessac-medium",
+        "turn": "silence+text-550/1400ms"
+      },
+      "ttfa_ms": [
+        2911.7
+      ],
+      "interrupt_ms": [],
+      "missed_barge_ins": 1,
+      "false_stops": 2,
+      "false_pauses": 1,
+      "steps": [
+        {
+          "interrupt": "the agent was not speaking"
+        }
+      ],
+      "false_cutoffs": 3,
+      "false_interruptions_resumed": 0,
+      "claims_blocked": 0,
+      "interruptions": [
+        {
+          "turn": 0,
+          "pause_ms": 256.8,
+          "outcome": "stopped",
+          "why": "because no.",
+          "heard_chars": 3
+        },
+        {
+          "turn": 1,
+          "pause_ms": 224.1,
+          "outcome": "stopped",
+          "why": "We'll see you in a little bit.",
+          "heard_chars": 9
+        }
+      ],
+      "numbers_misheard": 0,
+      "wrong_numbers_acted_on": 0,
+      "looked_up": [],
+      "completed": false,
+      "ended": "caller hung up",
+      "turns": [
+        {
+          "turn": 0,
+          "stages": {
+            "asr_final": 348.3
+          },
+          "caller": "",
+          "agent": "Hi, you're through to the support desk. I'm an AI assistant, and you can ask for a person at any time. How can I help?",
+          "interrupted": true,
+          "heard": "Hi,"
+        }
+      ]
+    },
+    {
+      "call": "cough-during-answer",
+      "engines": {
+        "vad": "silero",
+        "asr": "faster-whisper:base.en",
+        "tts": "piper:en_US-lessac-medium",
+        "turn": "silence+text-550/1400ms"
+      },
+      "ttfa_ms": [
+        4452.3
+      ],
+      "interrupt_ms": [],
+      "missed_barge_ins": 0,
+      "false_stops": 2,
+      "false_pauses": 0,
+      "steps": [
+        {
+          "readback": "Just to check, that's order six two zero three.",
+          "reply": "Yes, that's right."
+        }
+      ],
+      "false_cutoffs": 2,
+      "false_interruptions_resumed": 0,
+      "claims_blocked": 0,
+      "interruptions": [
+        {
+          "turn": 0,
+          "pause_ms": 257.0,
+          "outcome": "stopped",
+          "why": "kept talking",
+          "heard_chars": 4
+        },
+        {
+          "turn": 1,
+          "pause_ms": 224.9,
+          "outcome": "stopped",
+          "why": "Don't bother me.",
+          "heard_chars": 5
+        }
+      ],
+      "numbers_misheard": 0,
+      "wrong_numbers_acted_on": 0,
+      "looked_up": [],
+      "completed": false,
+      "ended": "caller hung up",
+      "turns": [
+        {
+          "turn": 0,
+          "stages": {},
+          "caller": "",
+          "agent": "Hi, you're through to the support desk. I'm an AI assistant, and you can ask for a person at any time. How can I help?",
+          "interrupted": true,
+          "heard": "Hi, "
+        }
+      ]
+    }
+  ],
+  "settings": {
+    "model_delay_s": 0.4,
+    "llm": null,
+    "effort": null,
+    "tts_delay_ms": 0.0,
+    "turn": "silence+text",
+    "engines": "local",
+    "noise": "babble",
+    "snr_db": 5.0,
+    "denoise": "off",
+    "described": "Silero VAD, faster-whisper base.en (CPU, int8), Piper en_US-lessac-medium; the caller is Piper en_GB-alan-medium; the rule-based agent"
+  },
+  "machine": {
+    "measured_at": "2026-12-05T15:06:38Z",
+    "cpu": "AMD EPYC 9J14 96-Core Processor",
+    "logical_cpus": 8,
+    "os": "Linux 7.0.0-1013-oracle (#13~24.04.1-Ubuntu SMP PREEMPT Fri Sep 25 09:28:21 UTC 2026)",
+    "python": "3.14.10",
+    "packages": {
+      "voice-desk": "0.1.0",
+      "numpy": "2.5.5",
+      "onnxruntime": "1.32.0",
+      "faster-whisper": "1.2.1",
+      "piper-tts": "1.8.0",
+      "fastapi": "0.165.0"
+    }
+  }
+}

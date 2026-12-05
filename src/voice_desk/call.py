@@ -43,6 +43,7 @@ import numpy as np
 from .agent import PERSON, Agent
 from .audio import FRAME, FRAME_MS, SAMPLE_RATE, float_to_pcm16, pcm16_to_float, rms_dbfs
 from .engines.asr import Asr, Transcript
+from .engines.denoise import Denoiser
 from .engines.tts import Tts
 from .engines.turn import TurnCheck, TurnPolicy
 from .engines.vad import Vad
@@ -100,9 +101,13 @@ class Engines:
     asr: Asr
     tts: Tts
     turn: TurnPolicy
+    denoise: Denoiser | None = None  # noise suppression on the microphone before the voice detector and the recogniser (opt-in)
 
     def describe(self) -> dict[str, str]:
-        return {"vad": self.vad.name, "asr": self.asr.name, "tts": self.tts.name, "turn": self.turn.name}
+        names = {"vad": self.vad.name, "asr": self.asr.name, "tts": self.tts.name, "turn": self.turn.name}
+        if self.denoise is not None:
+            names["denoise"] = self.denoise.name
+        return names
 
 
 @dataclass
@@ -323,6 +328,8 @@ class CallSession:
         frame = pcm16_to_float(pcm)
         if len(frame) != FRAME:
             frame = np.pad(frame, (0, max(FRAME - len(frame), 0)))[:FRAME]
+        if self.engines.denoise is not None:  # what everything below hears: the voice detector, the echo check, Whisper
+            frame = self.engines.denoise.process(frame)
         self.mic_pos += FRAME
         self.history_audio.append(frame)
         del self.history_audio[: -int(SAMPLE_RATE * 2 / FRAME)]

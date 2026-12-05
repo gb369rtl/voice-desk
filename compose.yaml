@@ -20,6 +20,7 @@ services:
       VOICE_DESK_EFFORT: ${VOICE_DESK_EFFORT:-}
       VOICE_DESK_ENGINES: ${VOICE_DESK_ENGINES:-auto}
       VOICE_DESK_TURN: ${VOICE_DESK_TURN:-silence+text}
+      VOICE_DESK_DENOISE: ${VOICE_DESK_DENOISE:-off}  # off: dtln is experimental and never helped in the measured noisy calls (README, "Noise")
       VOICE_DESK_MASK: ${VOICE_DESK_MASK:-1}
       VOICE_DESK_RETENTION_DAYS: ${VOICE_DESK_RETENTION_DAYS:-}
       VOICE_DESK_CONSENT: ${VOICE_DESK_CONSENT:-}

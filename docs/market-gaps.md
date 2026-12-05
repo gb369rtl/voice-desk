@@ -139,7 +139,8 @@ What builders and businesses report that AI voice-agent platforms do not serve w
   desk's tools reliably.
 - A local model on the hosted desk's two ARM CPUs would compete with Whisper, so the public desk does not offer one.
 - LiveKit's adaptive interruption model has no local equivalent here either: barge-in is a double-talk check, a
-  backchannel word list and a 200 ms rule. Noise suppression is not built (below).
+  backchannel word list and a 200 ms rule. Noise suppression is section 6.
+
 ## 5. Tests that pass on hand-made input and fail at the caller's ear, and no gate to catch it
 
 **The evidence**
@@ -171,3 +172,37 @@ What builders and businesses report that AI voice-agent platforms do not serve w
 - It gates this desk's calls, not another team's agent over a WebSocket or a phone number.
 - No replay of a recorded real call as a regression test, no accented or multi-voice callers.
 - No MCP tool for a coding agent to run the suite and read the failures: it can run the command and read the JUnit file.
+
+## 6. Noise: the desk tested only 15 to 20 dB below the caller, and no open noise suppression
+
+**The evidence**
+
+- **[Builder]** LiveKit's noise cancellation (Krisp) needs LiveKit Cloud and is billed from May 2026; for a self-hoster
+  the only open option is a third-party DTLN plugin. [livekit/agents #5507](https://github.com/livekit/agents/issues/5507)
+- **[Builder]** Pipecat users asked twice for open noise suppression, RNNoise and DeepFilterNet (both issues closed).
+  [pipecat #2374](https://github.com/pipecat-ai/pipecat/issues/2374); [pipecat #3266](https://github.com/pipecat-ai/pipecat/issues/3266)
+- **[Vendor]** Krisp's own post says noise cancellation improves turn-taking (2025-03; a vendor selling it).
+  [HN 43467988](https://news.ycombinator.com/item?id=43467988)
+- **[Builder]** "Not too much success with voice in noisy environments" (from the earlier notes).
+
+**What voice-desk does** ([README](../README.md#noise-tested-at-harsher-levels-and-an-opt-in-suppressor))
+
+- The test calls can now carry babble, TV or street noise as well as white, at any level under the caller
+  (`voice-desk measure --engines local --noise babble --snr 5`), and `--denoise dtln` puts an open suppressor, DTLN
+  (MIT, 4 MB, onnxruntime), in front of the voice detector and Whisper ([`denoise.py`](../src/voice_desk/engines/denoise.py),
+  [`noise.py`](../src/voice_desk/noise.py)). It is off by default and not offered by the public desk.
+- Both were measured on nine test calls on the real engines ([RESULTS](../RESULTS.md#noise-and-noise-suppression-2026-12-05)).
+  Result: the desk holds at 5 to 10 dB of street or white noise (8 of 9 calls, as in a quiet room), and fails with people talking behind the caller (babble 10 dB under: 30 false stops, 5 of 9 completed; 5 dB: none; a television: none). DTLN, tried as the open suppressor, did not help anywhere and was worse in the two hardest settings (street 0 dB, babble 10 dB), so it is off and not recommended; no wrong number was acted on in any run.
+- Tests: [`tests/test_noise.py`](../tests/test_noise.py), [`tests/test_denoise.py`](../tests/test_denoise.py).
+
+**Still open**
+
+- **The gap is not closed.** The desk is not robust to people talking behind the caller or a television, and the one
+  open suppressor tried does not fix it. What would is a voice detector that knows whose voice is the caller's
+  (target-speaker detection) or an interruption model like LiveKit's adaptive mode (the gap of section 4); neither is here.
+- The noise is synthetic: babble and TV are made from this project's own Piper voices, street from numpy. No recorded
+  babble, television or street, and no real microphone.
+- One run per configuration, nine calls each: a difference of a call or two is not a finding, and the results say so.
+- RNNoise and DeepFilterNet were not tried. A suppressor that helps the recogniser, or one used only for the voice
+  detector, is not found here.
+- Its CPU cost is not measured yet (shared machine); it holds about 18 MiB per call.

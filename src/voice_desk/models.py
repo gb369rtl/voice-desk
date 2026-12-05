@@ -44,8 +44,14 @@ MODEL_FILES = {
                                "about 63 MB", "voice: see its model card", "0a309668932205e762801f1efc2736cd4b0120329622adf62be09e56339d3330"),
     "en_GB-alan-medium.onnx.json": ("https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_GB/alan/medium/en_GB-alan-medium.onnx.json",
                                     "about 5 KB", "voice: see its model card", "c0f0d124e5895c00e7c03b35dcc8287f319a6998a365b182deb5c8e752ee8c1e"),
+    # Noise suppression (`serve --denoise dtln`): DTLN's two networks, pinned to a commit of the authors' repository.
+    "dtln_model_1.onnx": ("https://github.com/breizhn/DTLN/raw/1de1f15a8b5b7e1c44905618ff2ef70ca8277fbc/pretrained_model/model_1.onnx",
+                          "about 1.5 MB", "MIT", "22b91cae3855e5a0620e66a917ca6c82c58db0e842c770f58d86751c5e8d4ae3"),
+    "dtln_model_2.onnx": ("https://github.com/breizhn/DTLN/raw/1de1f15a8b5b7e1c44905618ff2ef70ca8277fbc/pretrained_model/model_2.onnx",
+                          "about 2.5 MB", "MIT", "e20c92f9233fccf29cddf86970d0d0161a03aebccc26d6f4d5639c4d5ec2e639"),
 }
 SERVE_FILES = ("silero_vad.onnx", "en_US-lessac-medium.onnx", "en_US-lessac-medium.onnx.json")
+DENOISE_FILES = ("dtln_model_1.onnx", "dtln_model_2.onnx")  # 4 MB; in the image so `--denoise dtln` works with no network
 SPEECH_PACKAGES = {"onnxruntime": "onnxruntime", "faster_whisper": "faster-whisper", "piper": "piper-tts"}
 
 
@@ -69,6 +75,11 @@ def whisper_present(models: Path, name: str = WHISPER) -> bool:
 def present(models: Path, name: str) -> bool:
     f = models / name
     return f.is_file() and f.stat().st_size > 0
+
+
+def missing_denoiser(models: Path) -> list[str]:
+    """The noise suppressor's files that are not here."""
+    return [f for f in DENOISE_FILES if not present(models, f)]
 
 
 def missing_for_serving(models: Path, whisper: str = WHISPER, turn: str = "silence+text") -> list[str]:
@@ -105,7 +116,7 @@ def fetch(models: Path, whisper: str = WHISPER, log: Callable[[str], None] = pri
     problems: list[str] = []
     for name, (url, size, _, *checksum) in MODEL_FILES.items():
         target = models / name
-        if present(models, name) or (serve_only and name not in SERVE_FILES):
+        if present(models, name) or (serve_only and name not in SERVE_FILES + DENOISE_FILES):
             continue
         log(f"fetching {name} ({size}) ...")
         part = target.with_name(target.name + ".part")
