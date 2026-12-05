@@ -119,6 +119,24 @@ uv run --extra speech voice-desk dial ws://127.0.0.1:8030/ws --calls 5 --out res
 docker exec vd-live cat /sys/fs/cgroup/memory.peak
 ```
 
+## Public mode again, after the market-gap round, 2026-12-05
+
+The same measurement as [2026-11-30](#public-mode-on-two-cpus-an-approximation-2026-11-30), on the image built from `main` after the round (`081e147`: the claim check and writes, the masked call log, MCP tools and local models, which public mode never starts, the regression gate, and the noise tools and DTLN's two files, 4 MB, which public mode never loads): `docker run -e PUBLIC_MODE=1 --cpus 2 --memory 1.5g` on the x86 build server (AMD EPYC 9J14, 8 logical CPUs), called over its WebSocket by `voice-desk dial`, five scripted calls one after another, all five ended as scripted (handed off). The raw output is in [results/2026-12-05-public/container.txt](results/2026-12-05-public/container.txt). The machine was quiet while it ran (load average 0.71, 0.62, 1.03 at the end; nothing else was running in a container), but it is shared, so the first-audio times of these calls are not published here (not measured yet, shared machine).
+
+| | 2026-11-30 | 2026-12-05 |
+|---|---:|---:|
+| Memory idle, 10 s after the start (`docker stats`; the cgroup's `memory.current`) | 341 MiB; 358 MB | **337 MiB**; 354 MB |
+| Memory at peak, highest `docker stats` sample over the five calls (every 0.5 s); the cgroup's `memory.peak`, page cache included | 609 MiB; 654 MB | **692 MiB**; **739 MB** |
+| `docker start` to `/healthz` 200, three times | 2.13, 2.11, 2.10 s | **3.38** (the first start after the container was created), **2.08, 2.08 s** |
+| Image size | 1.57 GB | 1.58 GB |
+
+**What it shows.**
+- **Idle memory is the same**, 337 MiB against 341: nothing this round added loads at start in public mode.
+- **The peak is 83 MiB (14%) higher** than on 2026-11-30, 692 MiB against 609, and 739 MB in the cgroup against 654. Which of the round's changes, if any, did it, or whether it is the spread between runs (the ARM64 run of the 30th peaked at 782 MB), is not known: the claim check and the call-log masking add work per call, and no run was repeated. It is still about half of the 1.5 GB limit. A deploy kit that budgets by measured peak should use the larger: **about 0.75 GB** on x86 (and 782 MB, measured on 2026-11-30, on ARM64: not re-measured there yet).
+- **The first start of a container is slower** (3.4 s against 2.1): its files were not yet in the page cache.
+
+**Journeys in a browser.** With Chromium's microphone fed by the scripted caller ([`tests/journey.py`](tests/journey.py)), a whole call against this container, desktop and at 390 px wide: the greeting, the read-back, a "yes", a barge-in over the answer, a question about returns, and the hand-off, with the transcript in "Your calls" and the hand-off record masked ("order [number ending 71]"); no console error, page error or failed request in either. The page's screenshots (the desk and the landing page, desktop and 390 px) show no clipped or overlapping text.
+
 ## The claim check and the writes, offline, 2026-12-01
 
 The check that no action is claimed without a tool result, and the writes that cannot happen twice ([README](README.md#bookings-and-no-action-claimed-without-a-tool-result)), checked offline by [`tests/test_claims.py`](tests/test_claims.py) on the Linux server (no model, no timing): `uv run pytest tests/test_claims.py`.
