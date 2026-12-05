@@ -31,6 +31,7 @@ import sys
 from pathlib import Path
 
 from .models import WHISPER, models_dir
+from .noise import KINDS as NOISE_KINDS
 from .runtime import EFFORTS
 
 
@@ -103,23 +104,32 @@ def agent_tag(spec: str | None, effort: str | None, model_delay: float) -> str:
 
 
 async def _measure(args: argparse.Namespace, make_agent) -> dict:
-    from .harness import PiperVoice, load_calls, local_engines, run_call, scripted_engines
+    from .harness import PiperVoice, ToneVoice, load_calls, local_engines, run_call, scripted_engines
+    from .noise import make_noise
     from .store import Store
 
     store = Store(args.db)
     models = models_dir(args.models)
+    if args.denoise != "off" and args.engines != "local":
+        raise SystemExit("measure --denoise needs --engines local: the stand-ins take typed text and a loudness threshold")
     if args.engines == "local":
-        engines = local_engines(args.turn, args.whisper, models)
+        engines = local_engines(args.turn, args.whisper, models, denoise=None if args.denoise == "off" else args.denoise)
         voice = PiperVoice(models / "en_GB-alan-medium.onnx")  # the caller speaks with a second Piper voice
+        crowd = [voice, PiperVoice(models / "en_US-lessac-medium.onnx")]  # who talks in the babble and on the TV
     else:
         engines, voice = scripted_engines(args.tts_delay, make_turn(args.turn, models)), None
+        crowd = [ToneVoice()]
     calls = load_calls(args.calls)
     if args.only:
         calls = [c for c in calls if c.name in args.only.split(",")]
+    if args.noise:  # every call gets this noise, at this level, whatever it had
+        for c in calls:
+            c.noise, c.noise_snr_db = args.noise, 10.0 if args.snr is None else args.snr
     results = []
     for call in calls:
         print(f"  {call.name} ...", end="", flush=True)
-        r = await run_call(call, make_agent, engines, store=store, voice=voice)
+        r = await run_call(call, make_agent, engines, store=store, voice=voice,
+                           noise=make_noise(call.noise, crowd, seed=call.seed) if call.noise_snr_db is not None else None)
         print(f" first audio {r['ttfa_ms']} ms, interruptions {r['interrupt_ms']} ms, completed {r['completed']}", flush=True)
         results.append(r)
     return {"summary": summarise(results), "calls": results}
@@ -148,6 +158,10 @@ def measure_args(m: argparse.ArgumentParser) -> None:
                    help="local: Silero VAD, faster-whisper on the CPU, Piper, and a Piper voice for the caller (models/ must be fetched)")
     m.add_argument("--whisper", default=WHISPER, help="the faster-whisper model for --engines local")
     m.add_argument("--models", default=None, help="the folder of speech models (default models/, or VOICE_DESK_MODELS)")
+    m.add_argument("--noise", choices=NOISE_KINDS, default=None,
+                   help="put this kind of background noise on every call (with --snr), in place of the calls' own white noise")
+    m.add_argument("--snr", type=float, default=None, help="the noise's level under the caller's speech, in dB (with --noise; default 10)")
+    m.add_argument("--denoise", choices=("off", "dtln"), default="off", help="noise suppression on the microphone (--engines local only)")
 
 
 def run_measure(args: argparse.Namespace) -> tuple[dict, Path]:
@@ -159,12 +173,15 @@ def run_measure(args: argparse.Namespace) -> tuple[dict, Path]:
     agent = f"the agent: {spec}" + (f" at effort {effort}" if effort else "") if spec else "the rule-based agent"
     result["settings"] = {"model_delay_s": None if spec else args.model_delay, "llm": spec, "effort": effort,
                           "tts_delay_ms": args.tts_delay, "turn": args.turn, "engines": args.engines,
+                          "noise": args.noise, "snr_db": args.snr if args.noise else None, "denoise": args.denoise,
                           "described": ("Silero VAD, faster-whisper " + args.whisper + " (CPU, int8), Piper en_US-lessac-medium; the caller is Piper "
                                         "en_GB-alan-medium" if args.engines == "local" else "stand-in: loudness VAD, scripted recogniser, tone voice")
                                        + "; " + agent}
     result["machine"] = describe()
     args.out.mkdir(parents=True, exist_ok=True)
-    path = args.out / f"calls-{args.engines}-{args.turn.replace('+', '-')}-{agent_tag(spec, effort, args.model_delay)}.json"
+    noisy = f"-{args.noise}-{args.snr:g}db" if args.noise and args.snr is not None else f"-{args.noise}" if args.noise else ""
+    cleaned = f"-{args.denoise}" if args.denoise != "off" else ""
+    path = args.out / f"calls-{args.engines}-{args.turn.replace('+', '-')}-{agent_tag(spec, effort, args.model_delay)}{noisy}{cleaned}.json"
     path.write_text(json.dumps(result, indent=2), encoding="utf-8")
     return result, path
 
@@ -219,6 +236,9 @@ def parser() -> argparse.ArgumentParser:
                    help="say a line after the AI disclosure: 'on' for one that says what is kept, or the text to say")
     s.add_argument("--mcp-config", default=_env("MCP_CONFIG"),
                    help="a JSON file of MCP servers whose tools the agent gets (mcp.py); not in public mode")
+    s.add_argument("--denoise", choices=("off", "dtln"), default=_env("DENOISE", "off"),
+                   help="noise suppression on the microphone before the voice detector and the recogniser: dtln (adds 24 ms); "
+                        "default off; not in public mode")
     s.add_argument("--threads", type=int, default=int(_env("THREADS", 0)) or None,
                    help="CPU threads for Whisper and Piper (default: the container's CPU limit when it is under 4, else theirs)")
     d = sub.add_parser("dial", help="ring the desk over its WebSocket with a scripted caller, and time it at the caller's ear")
@@ -352,6 +372,9 @@ def build(args: argparse.Namespace):
         if removed:
             print(f"public mode: removed {', '.join(sorted(removed))} from the environment; no key of the server's is used", flush=True)
         args.llm = None
+        if args.denoise != "off":
+            print("public mode: noise suppression is ignored; it is for a desk you run yourself", flush=True)
+            args.denoise = "off"
         if args.engines == "auto":
             args.engines = "local"
         desk = PublicDesk(trusted_proxies=os.environ.get("VOICE_DESK_TRUSTED_PROXIES") or PublicDesk.trusted_proxies,
@@ -363,7 +386,8 @@ def build(args: argparse.Namespace):
         fetch_problems = models.fetch(folder, args.whisper, log=lambda line: print("  " + line, flush=True))
         for p in fetch_problems:
             print(f"  problem: {p}", flush=True)
-    setup = resolve(args.engines, folder, args.whisper, args.turn, args.llm, args.model_delay, args.effort, threads=args.threads)
+    setup = resolve(args.engines, folder, args.whisper, args.turn, args.llm, args.model_delay, args.effort, threads=args.threads,
+                    denoise=args.denoise)
     if fetch_problems and setup.describe()["engines"]["standin"]:
         first = fetch_problems[0].split("\n")[0]
         more = f" (and {len(fetch_problems) - 1} more)" if len(fetch_problems) > 1 else ""

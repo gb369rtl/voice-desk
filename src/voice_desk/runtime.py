@@ -39,7 +39,7 @@ from typing import Any
 from importlib.metadata import PackageNotFoundError, version
 
 from .history import engine_labels, is_standin
-from .models import WHISPER, missing_for_serving, missing_packages
+from .models import WHISPER, missing_denoiser, missing_for_serving, missing_packages
 
 
 def _version() -> str:
@@ -116,15 +116,20 @@ def cpu_threads(asked: int | None = None) -> int | None:
 
 
 def choose_engines(mode: str, models: Path, whisper: str = WHISPER, turn: str = "silence+text",
-                   threads: int | None = None) -> tuple[Callable[[], Any], str, list[str]]:
-    """The engine factory, the reason it was chosen, and any notes. Raises SystemExit for `local` when it cannot run."""
+                   threads: int | None = None, denoise: str | None = None) -> tuple[Callable[[], Any], str, list[str]]:
+    """The engine factory, the reason it was chosen, and any notes. Raises SystemExit for `local` when it cannot run.
+    `denoise="dtln"` puts noise suppression (engines/denoise.py) in front of the voice detector and the recogniser."""
     notes: list[str] = []
+    if denoise == "off":
+        denoise = None
     if turn == "smart-turn" and mode != "local":
         smart_note = "Smart Turn needs the real engines, so with the stand-ins the turn ends by silence and text."
     else:
         smart_note = ""
     if mode == "standin":
-        return standins(turn), "Stand-ins, as asked (--engines standin).", [smart_note] if smart_note else notes
+        if denoise:
+            notes.append("Noise suppression was asked for, but the stand-ins take typed text and a loudness threshold: it needs the real engines.")
+        return standins(turn), "Stand-ins, as asked (--engines standin).", ([smart_note] if smart_note else []) + notes
     packages = missing_packages()
     missing = missing_for_serving(models, whisper, turn)
     if mode == "auto" and turn == "smart-turn" and missing == ["smart-turn-v3.onnx"]:
@@ -139,18 +144,27 @@ def choose_engines(mode: str, models: Path, whisper: str = WHISPER, turn: str = 
     if why and mode == "local":
         raise SystemExit(f"--engines local cannot run: {why}.")
     if why:
+        if denoise:
+            notes.append("Noise suppression was asked for, but it needs the real engines.")
         return standins(turn), f"Stand-ins, because {why}.", notes + ([smart_note] if smart_note else [])
+    if denoise and (lost := missing_denoiser(models)):
+        problem = f"--denoise {denoise} needs {', '.join(lost)} in {models} (voice-desk models fetch)"
+        if mode == "local":
+            raise SystemExit(f"--engines local cannot run: {problem}.")
+        notes.append(f"{problem[0].upper()}{problem[1:]}, so the microphone is not cleaned.")
+        denoise = None
     if mode == "local" and missing:
         notes.append(f"Missing at start: {', '.join(missing)}. faster-whisper downloads its model on first use.")
     from .harness import local_engines
 
     try:
-        make = local_engines(turn, whisper, models, threads=cpu_threads(threads))
+        make = local_engines(turn, whisper, models, threads=cpu_threads(threads), denoise=denoise)
     except Exception as exc:  # a broken or partial model file, an onnxruntime that will not load
         if mode == "local":
             raise SystemExit(f"--engines local could not load the speech models: {type(exc).__name__}: {exc}") from exc
         return standins(turn), f"Stand-ins, because the speech models in {models} failed to load ({type(exc).__name__}: {exc}).", notes
-    return (lambda: make(None)), f"Real speech models, loaded from {models.as_posix().rstrip('/')}/.", notes
+    reason = f"Real speech models, loaded from {models.as_posix().rstrip('/')}/."
+    return (lambda: make(None)), reason + (" The microphone is cleaned of noise first (DTLN)." if denoise else ""), notes
 
 
 def choose_agent(spec: str | None, first_text_delay: float = 0.0, env: dict[str, str] | None = None,
@@ -207,8 +221,9 @@ def choose_agent(spec: str | None, first_text_delay: float = 0.0, env: dict[str,
 
 
 def resolve(engines: str = "auto", models: str | Path = "models", whisper: str = WHISPER, turn: str = "silence+text",
-            llm: str | None = None, first_text_delay: float = 0.0, effort: str | None = None, threads: int | None = None) -> Setup:
-    make_engines, engines_reason, notes = choose_engines(engines, Path(models), whisper, turn, threads)
+            llm: str | None = None, first_text_delay: float = 0.0, effort: str | None = None, threads: int | None = None,
+            denoise: str | None = None) -> Setup:
+    make_engines, engines_reason, notes = choose_engines(engines, Path(models), whisper, turn, threads, denoise)
     make_agent, spec, agent_reason = choose_agent(llm, first_text_delay, effort=effort)
     names = make_engines().describe()
     return Setup(make_engines, make_agent, names, engines_reason, spec, agent_reason, notes, effort_for(spec, effort))
