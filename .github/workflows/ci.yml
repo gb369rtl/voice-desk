@@ -25,6 +25,9 @@ jobs:
       # Without the speech extra and the model files, the five real-engine tests skip;
       # everything else runs, including the whole calls in real time (about four minutes).
       - run: uv sync --frozen
+      # tests/test_web_client.py runs the console's JavaScript tests with Node; pytest would skip them, not fail, where
+      # there is none, so a runner without Node must fail here.
+      - run: node --version
       - run: uv run pytest -q
 
   # The regression gate (gate.py): the twenty test calls on the stand-ins, their failure counts at the caller's ear against

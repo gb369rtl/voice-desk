@@ -5,6 +5,12 @@
   const $ = (id) => document.getElementById(id);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let ws = null, ctx = null, mic = null, node = null, analyser = null;
+  // The line is the caller's only once the socket is open AND the desk has said "call". Until then nothing typed, keyed or
+  // spoken can be sent (a socket that is still connecting cannot send), so none of it is accepted: the controls stay off,
+  // the page says "connecting…", and a connection that fails or never answers says so. Microphone audio is not queued
+  // either: it is real time, the greeting (with any recording notice) comes first, and the hosted desk refuses audio ahead of the clock.
+  let answered = false, micOn = null, connectTimer = null;
+  const CONNECT_TIMEOUT_MS = 15000;
   let scheduled = [];   // {id, rate, samples, buffer, source, start, offset, playingSent, done}
   let paused = false, nextTime = 0, t0 = 0;
   const ttfa = [], its = [];
@@ -14,7 +20,8 @@
   const clock = () => (((performance.now() - t0) / 1000) | 0);
   const mmss = () => { const s = clock(); return `${String((s / 60) | 0).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; };
   const median = (xs) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[(s.length - 1) >> 1] : null; };
-  const send = (obj) => ws && ws.readyState === 1 && ws.send(JSON.stringify(obj));
+  const lineOpen = () => !!ws && ws.readyState === 1;
+  const send = (obj) => { if (!lineOpen()) return false; ws.send(JSON.stringify(obj)); return true; };  // true: it went out
   const lamp = (on) => $("lamp").classList.toggle("on", on);
   // A replay (`voice-desk replay build`) is this page with recorded calls written into it and no server behind it:
   // the call log reads them instead of the API, links go to one page per call, and nothing can start a call.
@@ -115,6 +122,7 @@
         $("agent-text").textContent = "greeting the caller";
         if (m.agent) { $("engine-agent").textContent = m.agent.label; if (PUBLIC) showAgent(m.agent); }
         if (m.limits && m.limits.max_call_s) startCountdown(m.limits.max_call_s);
+        lineAnswered();
         break;
       case "refused": refuse(m); break;
       case "spend": showSpend(m); break;
@@ -324,11 +332,11 @@
     }
   }
   function press(key) {
-    if (!ws || !(key in DTMF)) return;
+    if (!answered || !(key in DTMF)) return;
     keyTone(key);
     if (key === "*") keyed = "";
     else if (key === "#") {
-      if (keyed) send({ type: "keypad", digits: keyed });
+      if (keyed && !send({ type: "keypad", digits: keyed })) { notSent("The digits are still in the entry."); return; }
       keyed = "";
     } else if (keyed.length < 24) keyed += key;
     showKeyed();
@@ -362,6 +370,10 @@
     }
     $("notice").hidden = !text;
   }
+  const notSent = (what) => notice(`Not sent: the line to the desk is closed. ${what}`);
+  const couldNotConnect = (waited = "") => PUBLIC
+    ? `The call could not connect: the desk did not answer${waited}. It sleeps when nobody calls and may be waking up: try again in a few seconds.`
+    : `The call could not connect: the voice-desk server did not answer${waited}. Is it still running?`;
   const micUsable = () => window.isSecureContext && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   const forward = () => `ssh -L ${location.port || 8030}:127.0.0.1:${location.port || 8030} you@this-server`;
   function insecureNote() {
@@ -471,7 +483,8 @@
     ctx = new AudioContext();
     if (stream) {
       const ec = stream.getAudioTracks()[0].getSettings().echoCancellation;
-      micState(`on · echo cancellation ${ec}`);
+      micOn = `on · echo cancellation ${ec}`;  // said once the line is open
+      micState("connecting…");
       $("echo-note").textContent = ec === "all" ? "" : `echo cancellation: ${ec} (the agent's own voice may reach the microphone; use headphones if it interrupts itself)`;
       await ctx.audioWorklet.addModule("/static/capture-worklet.js");
       mic = ctx.createMediaStreamSource(stream);
@@ -481,13 +494,22 @@
       mic.connect(node);
       mic.connect(analyser);
     } else {
+      micOn = null;
       micState("off: this call is typed");
       $("echo-note").textContent = "";
       $("vad-text").textContent = "microphone off: typing only";
     }
     let opened = false;
+    answered = false;
     ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
     ws.binaryType = "arraybuffer";
+    $("line-state").textContent = "connecting…";
+    clearTimeout(connectTimer);
+    connectTimer = setTimeout(() => {  // a connection that never answers must not leave the controls off for ever
+      if (answered || refused) return;
+      notice(couldNotConnect(` within ${CONNECT_TIMEOUT_MS / 1000} seconds`));
+      hangup(false);
+    }, CONNECT_TIMEOUT_MS);
     ws.onopen = () => {
       opened = true;
       if (PUBLIC) send(hello());  // who answers, first: the key goes in this message, never in a URL
@@ -495,20 +517,24 @@
     ws.onmessage = onMessage;
     ws.onclose = () => {
       if (refused) { /* the reason is on screen already */ }
-      else if (!opened) notice(PUBLIC ? "The call could not connect: the desk did not answer. It sleeps when nobody calls and may be waking up: try again in a few seconds."
-        : "The call could not connect: the voice-desk server did not answer. Is it still running?");
+      else if (!opened) notice(couldNotConnect());
       else if ($("line-state").textContent.indexOf("ended") !== 0) notice(PUBLIC ? "The call was cut off: the connection to the desk closed, perhaps because the server restarted. Nothing from the call was kept. Start a new call."
         : "The line dropped: the connection to the server closed.");
       hangup(false);
     };
     if (PUBLIC) $("byok").disabled = true;
-    if (node) node.port.onmessage = (e) => { if (ws && ws.readyState === 1) ws.send(e.data); };
-    $("hangup").disabled = false;
+    if (node) node.port.onmessage = (e) => { if (answered && lineOpen()) ws.send(e.data); };
+    $("hangup").disabled = false;  // on from the start: it cancels a connection that is taking long
+    if (analyser) meter();
+  }
+  function lineAnswered() {  // the desk has said "call": the line is the caller's, and everything may be sent
+    answered = true;
+    clearTimeout(connectTimer);
+    if (micOn) micState(micOn);
     $("typed-text").disabled = false;
     $("typed-send").disabled = false;
     keypadOn(true);
-    if (!stream) $("typed-text").focus();
-    if (analyser) meter();
+    if (!micOn) $("typed-text").focus();
   }
   function hangup(tell = true) {
     if (tell && PUBLIC && ws && ws.readyState === WebSocket.OPEN) {
@@ -522,6 +548,10 @@
       return;
     }
     if (tell) send({ type: "hangup" });
+    clearTimeout(connectTimer);
+    if ($("line-state").textContent.startsWith("connecting")) $("line-state").textContent = "idle";  // it never connected
+    answered = false;
+    micOn = null;
     if (ws) { ws.onclose = null; try { ws.close(); } catch (_) {} ws = null; }
     if (mic) { mic.mediaStream.getTracks().forEach((t) => t.stop()); mic = null; micState("off"); }
     node = null; analyser = null;
@@ -945,7 +975,9 @@
   $("typed").addEventListener("submit", (e) => {
     e.preventDefault();
     const text = $("typed-text").value.trim();
-    if (text) { send({ type: "typed", text }); $("typed-text").value = ""; }
+    if (!text) return;
+    if (send({ type: "typed", text })) $("typed-text").value = "";
+    else notSent("Your text is still in the box.");  // never emptied the box on a message that did not go
   });
   $("calls-more").addEventListener("click", () => loadCalls(true));
   loadConfig();
